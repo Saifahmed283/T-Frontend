@@ -237,13 +237,24 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             }`}
           >
           <div className="brand">
-            <img
-              className="brand-logo"
-              src="/logo.svg"
-              alt="TerraMorph"
-              width={152}
-              height={52}
-            />
+            <div className="brand-expanded">
+              <img
+                className="brand-logo-expanded"
+                src="/letters.svg"
+                alt="TerraMorph"
+                width={220}
+                height={73}
+              />
+            </div>
+            <div className="brand-collapsed">
+              <img
+                className="brand-logo-collapsed"
+                src="/logo.svg"
+                alt="TerraMorph"
+                width={40}
+                height={40}
+              />
+            </div>
           </div>
 
           <nav aria-label="Dashboard navigation">
