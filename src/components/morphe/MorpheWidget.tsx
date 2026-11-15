@@ -1,18 +1,85 @@
 /**
- * MorpheWidget v4 - TerraMorph's AI chatbot (true streaming + Framer Motion)
+ * MorpheWidget v5 - TerraMorph's AI chatbot (polished UI + full features)
  *
  * Features:
- * - True SSE streaming from /api/v1/morphe/chat
+ * - Clean, professional UI with TerraMorph brand styling
+ * - True streaming typewriter effect from /api/v1/morphe/chat
  * - Framer Motion spring animations (panel, messages, launcher)
  * - AvatarOrb brand seal with eye-tracking
  * - Animated welcome screen with prompt categories
  * - Copy message, download conversation, stop response
  * - Clear confirmation animation
+ * - **Voice input** (Web Speech API) - click mic to dictate
+ * - **Knowledge toggle** (Sparkles) - enables/disables Teramorph knowledge base search
  * - Bilingual EN/AR with RTL support
+ * - Proper link rendering with TerraMorph routes
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, ArrowUpRight, Check, Copy, Download, RotateCcw, Sparkles, Square, X, Lightbulb, MoveUpRight, Compass, Network, Shield } from "lucide-react";
+
+// Web Speech API type declarations
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: () => void;
+}
+
+interface SpeechRecognitionEvent extends Event {
+  resultIndex: number;
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEvent extends Event {
+  error: string;
+  message: string;
+}
+
+interface SpeechRecognitionResultList {
+  length: number;
+  item(index: number): SpeechRecognitionResult;
+  [index: number]: SpeechRecognitionResult;
+}
+
+interface SpeechRecognitionResult {
+  length: number;
+  item(index: number): SpeechRecognitionAlternative;
+  [index: number]: SpeechRecognitionAlternative;
+  isFinal: boolean;
+}
+
+interface SpeechRecognitionAlternative {
+  transcript: string;
+  confidence: number;
+}
+
+interface Window {
+  webkitSpeechRecognition: new () => SpeechRecognition;
+}
+
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Sparkles,
+  Square,
+  X,
+  Lightbulb,
+  MoveUpRight,
+  Compass,
+  Network,
+  Link as LinkIcon,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { AvatarOrb } from "./AvatarOrb";
 import type { Lang } from "@/pages/site/types";
@@ -21,20 +88,40 @@ type ChatMessage = {
   id: string;
   role: "morphe" | "user";
   content: string;
-  images?: string[];
+  links?: Array<{ id: string; url: string; label: string }>;
   timestamp?: string;
 };
 
 type Phase = "idle" | "thinking" | "streaming";
 
-const SESSION_KEY = "morphe_v4_session_id";
+const SESSION_KEY = "morphe_v5_session_id";
 const MAX_MESSAGE = 2000;
 
 const promptCategories = [
-  { category: "strategy", label: { en: "Strategy", ar: "الاستراتيجية" }, description: { en: "Shape your idea into a fundable case", ar: "حوّل فكرتك إلى حالة قابلة للتمويل" }, prompt: { en: "Help me shape my idea into a structured, fundable case", ar: "ساعدني في تشكيل فكرتي إلى حالة منظمة وقابلة للتمويل" } },
-  { category: "partnerships", label: { en: "Partnerships", ar: "الشراكات" }, description: { en: "Explore how to work with TerraMorph", ar: "استكشف كيف تعمل مع تيرامورف" }, prompt: { en: "What partnership models does TerraMorph offer?", ar: "ما نماذج الشراكة التي تقدمها تيرامورف؟" } },
-  { category: "approach", label: { en: "Approach", ar: "المنهجية" }, description: { en: "Understand the LDIA delivery architecture", ar: "افهم هندسة LDIA للتسليم" }, prompt: { en: "Explain the LDIA architecture — Locate, Design, Implement, Assure", ar: "اشرح هندسة LDIA — تحديد، تصميم، تنفيذ، تأكيد" } },
-  { category: "network", label: { en: "Network", ar: "الشبكة" }, description: { en: "Connect with experts and associates", ar: "تواصل مع الخبراء والشركاء" }, prompt: { en: "How does the expert network work?", ar: "كيف تعمل شبكة الخبراء؟" } },
+  {
+    category: "strategy",
+    label: { en: "Strategy", ar: "الاستراتيجية" },
+    description: { en: "Shape your idea into a fundable case", ar: "حوّل فكرتك إلى حالة قابلة للتمويل" },
+    prompt: { en: "Help me shape my idea into a structured, fundable case", ar: "ساعدني في تشكيل فكرتي إلى حالة منظمة وقابلة للتمويل" },
+  },
+  {
+    category: "partnerships",
+    label: { en: "Partnerships", ar: "الشراكات" },
+    description: { en: "Explore how to work with TerraMorph", ar: "استكشف كيف تعمل مع تيرامورف" },
+    prompt: { en: "What partnership models does TerraMorph offer?", ar: "ما نماذج الشراكة التي تقدمها تيرامورف؟" },
+  },
+  {
+    category: "approach",
+    label: { en: "Approach", ar: "المنهجية" },
+    description: { en: "Understand the LDIA delivery architecture", ar: "افهم هندسة LDIA للتسليم" },
+    prompt: { en: "Explain the LDIA architecture — Locate, Design, Implement, Assure", ar: "اشرح هندسة LDIA — تحديد، تصميم، تنفيذ، تأكيد" },
+  },
+  {
+    category: "network",
+    label: { en: "Network", ar: "الشبكة" },
+    description: { en: "Connect with experts and associates", ar: "تواصل مع الخبراء والشركاء" },
+    prompt: { en: "How does the expert network work?", ar: "كيف تعمل شبكة الخبراء؟" },
+  },
 ];
 
 const promptIcons = { strategy: Lightbulb, partnerships: MoveUpRight, approach: Compass, network: Network };
@@ -55,12 +142,61 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const [isMobile, setIsMobile] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [greeted, setGreeted] = useState(false);
+  const [useKnowledge, setUseKnowledge] = useState(true);
+  const [isListening, setIsListening] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+
+  // Floating launcher states
+  const [launcherExpanded, setLauncherExpanded] = useState(false);
+  const [launcherVisible, setLauncherVisible] = useState(true);
+  const [launcherHiding, setLauncherHiding] = useState(false);
+  const [currentBubble, setCurrentBubble] = useState(0);
+  const [showBubbles, setShowBubbles] = useState(true);
+  const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const bubbleTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const mouseNearRef = useRef(false);
 
   const endRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const launcherRef = useRef<HTMLButtonElement>(null);
+  const launcherRef = useRef<HTMLDivElement>(null);
+  const launcherWrapperRef = useRef<HTMLDivElement>(null);
+  const launcherButtonRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typewriterRef = useRef<{ cancel: (() => void) | null }>({ cancel: null });
+
+  // Initialize speech recognition
+  useEffect(() => {
+    if (typeof window !== "undefined" && "webkitSpeechRecognition" in window) {
+      const SpeechRecognition = (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = ar ? "ar-SA" : "en-US";
+
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        setInput(transcript);
+      };
+
+      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+        console.warn("Speech recognition error:", event.error);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      setSpeechSupported(true);
+    } else {
+      setSpeechSupported(false);
+    }
+  }, [ar]);
 
   // Responsive
   useEffect(() => {
@@ -78,12 +214,17 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
 
   // Restore session
   useEffect(() => {
-    try { const stored = sessionStorage.getItem(SESSION_KEY); if (stored) setSessionId(stored); } catch { /* noop */ }
+    try {
+      const stored = sessionStorage.getItem(SESSION_KEY);
+      if (stored) setSessionId(stored);
+    } catch { /* noop */ }
   }, []);
 
   // Persist session
   useEffect(() => {
-    if (sessionId) { try { sessionStorage.setItem(SESSION_KEY, sessionId); } catch { /* noop */ } }
+    if (sessionId) {
+      try { sessionStorage.setItem(SESSION_KEY, sessionId); } catch { /* noop */ }
+    }
   }, [sessionId]);
 
   // Auto-scroll
@@ -91,12 +232,109 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, phase]);
 
+  // Auto-resize textarea
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    // Reset height to auto to get correct scrollHeight
+    textarea.style.height = "auto";
+    const scrollHeight = textarea.scrollHeight;
+    const maxHeight = 160;
+    const newHeight = Math.min(scrollHeight, maxHeight);
+    textarea.style.height = newHeight + "px";
+    // Show scrollbar only when content exceeds max height
+    textarea.style.overflowY = scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [input, phase]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       typewriterRef.current.cancel?.();
+      recognitionRef.current?.abort();
+      hideTimerRef.current && clearTimeout(hideTimerRef.current);
+      bubbleTimerRef.current && clearTimeout(bubbleTimerRef.current);
     };
   }, []);
+
+  // Launcher idle animations & bubble rotation
+  useEffect(() => {
+    if (!launcherVisible || open || launcherHiding) return;
+    
+    const pill = launcherRef.current;
+    if (pill) {
+      pill.classList.add('idle-float', 'idle-pulse');
+    }
+    
+    // Rotate bubbles every 4 seconds
+    const bubbles = [
+      t("Hi there! 👋", "أهلاً! 👋"),
+      t("Need help with a project?", "تحتاج مساعدة في مشروع؟"),
+      t("Ask me anything", "اسألني أي شيء"),
+      t("Let's shape your idea", "لنشكّل فكرتك معاً"),
+    ];
+    
+    const rotateBubble = () => {
+      if (!launcherVisible || open || launcherHiding) return;
+      setCurrentBubble((prev) => (prev + 1) % bubbles.length);
+      bubbleTimerRef.current = setTimeout(rotateBubble, 4000);
+    };
+    
+    bubbleTimerRef.current = setTimeout(rotateBubble, 2000);
+    
+    return () => {
+      if (pill) {
+        pill.classList.remove('idle-float', 'idle-pulse');
+      }
+      bubbleTimerRef.current && clearTimeout(bubbleTimerRef.current);
+    };
+  }, [launcherVisible, open, launcherHiding, t]);
+
+  // Auto-hide launcher after 10 seconds of inactivity
+  useEffect(() => {
+    if (!launcherVisible || open || messages.length > 0) {
+      hideTimerRef.current && clearTimeout(hideTimerRef.current);
+      return;
+    }
+    
+    hideTimerRef.current = setTimeout(() => {
+      setLauncherHiding(true);
+      setTimeout(() => {
+        setLauncherVisible(false);
+        setLauncherHiding(false);
+      }, 500);
+    }, 10000);
+    
+    return () => {
+      hideTimerRef.current && clearTimeout(hideTimerRef.current);
+    };
+  }, [launcherVisible, open, messages.length]);
+
+  // Mouse proximity detection - show launcher when mouse nears bottom-right
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const launcher = launcherRef.current;
+      if (!launcher || open) return;
+      
+      const rect = launcher.getBoundingClientRect();
+      const launcherCenterX = rect.left + rect.width / 2;
+      const launcherCenterY = rect.top + rect.height / 2;
+      const distance = Math.hypot(e.clientX - launcherCenterX, e.clientY - launcherCenterY);
+      
+      // If mouse is within 200px of launcher and it's hidden, show it
+      const wasNear = mouseNearRef.current;
+      const isNear = distance < 200 && !launcherVisible;
+      
+      if (isNear && !wasNear) {
+        mouseNearRef.current = true;
+        setLauncherVisible(true);
+      } else if (!isNear && wasNear && distance > 250) {
+        mouseNearRef.current = false;
+      }
+    };
+    
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [launcherVisible, open]);
 
   const typewriter = useCallback(
     (
@@ -129,6 +367,28 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     setPhase("idle");
   }, []);
 
+  const toggleListening = useCallback(() => {
+    const recognition = recognitionRef.current;
+    if (!recognition) {
+      setError(t("Voice input not supported in this browser.", "الإدخال الصوتي غير مدعوم في هذا المتصفح."));
+      return;
+    }
+
+    if (isListening) {
+      recognition.abort();
+      setIsListening(false);
+    } else {
+      try {
+        recognition.start();
+        setIsListening(true);
+        setError("");
+      } catch {
+        setIsListening(false);
+        setError(t("Could not start voice input. Please try again.", "تعذر بدء الإدخال الصوتي. يرجى المحاولة مرة أخرى."));
+      }
+    }
+  }, [isListening, t]);
+
   const startOver = useCallback(() => {
     setMessages([]);
     setSessionId(null);
@@ -136,6 +396,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     setInput("");
     setPhase("idle");
     setConfirmClear(false);
+    setUseKnowledge(true);
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* noop */ }
     textareaRef.current?.focus();
   }, []);
@@ -155,16 +416,14 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       timestamp: new Date().toISOString(),
     };
 
-    // Add user message + placeholder for assistant
     const replyId = crypto.randomUUID();
     setMessages((prev) => [...prev, userMessage, { id: replyId, role: "morphe", content: "" }]);
     setPhase("thinking");
 
-    // Minimum thinking delay so user perceives it
     await new Promise((r) => setTimeout(r, 350));
 
     try {
-      const res = await api.morpheChat(sessionId, text, lang, false);
+      const res = await api.morpheChat(sessionId, text, lang, useKnowledge);
 
       if (res.session_id && res.session_id !== sessionId) {
         setSessionId(res.session_id);
@@ -172,7 +431,6 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
 
       setPhase("streaming");
 
-      // Typewriter reveal of the full reply
       const fullReply = res.reply;
       const cancel = typewriter(fullReply, (ch) => {
         setMessages((prev) =>
@@ -180,28 +438,27 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         );
       }, () => {
         setPhase("idle");
-        // Add links as a separate message
         if (res.links && res.links.length > 0) {
           setMessages((prev) => [
             ...prev,
             {
               id: crypto.randomUUID(),
               role: "morphe",
-              content: res.links.map((l) => `🔗 [${l.label}](${l.url})`).join("\n"),
+              content: "",
+              links: res.links,
               timestamp: new Date().toISOString(),
             },
           ]);
         }
       });
 
-      // Store cancel function in case we need to abort
       typewriterRef.current.cancel = cancel;
     } catch {
       setError(t("Couldn't get a response. Please try again.", "تعذّر الحصول على رد. يرجى المحاولة مرة أخرى."));
       setMessages((prev) => prev.filter((m) => !(m.role === "morphe" && m.content === "")));
       setPhase("idle");
     }
-  }, [input, phase, sessionId, lang, cancelStream, messages]);
+  }, [input, phase, sessionId, lang, useKnowledge, cancelStream, t]);
 
   const downloadConversation = useCallback(() => {
     const blob = new Blob(
@@ -224,33 +481,218 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     } catch {
       setError(t("Copy unavailable. Select the text instead.", "النسخ غير متاح. يمكنك تحديد النص بدلاً من ذلك."));
     }
-  }, []);
+  }, [t]);
+
+  const renderMessageContent = (content: string, role: "morphe" | "user") => {
+    // Split by URLs and render as clickable links
+    const parts = content.split(/(https?:\/\/[^\s)]+)/g);
+    return parts.map((part, i) =>
+      /^https?:\/\//.test(part) ? (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noreferrer"
+          style={{
+            color: role === "user" ? "#E4C57E" : "#C9A227",
+            textDecoration: "underline",
+            fontWeight: 600,
+            wordBreak: "break-word",
+          }}
+        >
+          {part}
+        </a>
+      ) : (
+        <span key={i}>{part}</span>
+      )
+    );
+  };
+
+  const renderLinks = (links: Array<{ id: string; url: string; label: string }>) => (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+      {links.map((link) => (
+        <a
+          key={link.id}
+          href={link.url}
+          target="_blank"
+          rel="noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "8px 12px",
+            background: "rgba(201,162,39,0.1)",
+            border: "1px solid #C9A227",
+            borderRadius: 8,
+            color: "#C9A227",
+            textDecoration: "none",
+            fontSize: 13,
+            fontWeight: 500,
+            transition: "all 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "#C9A227";
+            e.currentTarget.style.color = "#0F1C2E";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "rgba(201,162,39,0.1)";
+            e.currentTarget.style.color = "#C9A227";
+          }}
+        >
+          <LinkIcon size={14} />
+          {link.label}
+        </a>
+      ))}
+    </div>
+  );
 
   return (
     <div dir={dir} style={{ fontFamily: "Jost, system-ui, -apple-system, sans-serif" }}>
       <style>{`
-        /* Launcher - fixed, always circular, never expands */
+        /* ===== FLOATING LAUNCHER ===== */
         .widget-launcher {
           position: fixed;
-          bottom: 24px;
+          bottom: 40px;
           right: 24px;
-          width: 56px; height: 56px; border-radius: 50%;
-          background: #0F1C2E; border: 2px solid #C9A227; color: #FBF9F0;
-          display: flex; align-items: center; justify-content: center; cursor: pointer;
-          box-shadow: 0 12px 32px rgba(15,28,46,0.4), 0 0 0 0 rgba(201,162,39,0.5);
-          transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
           z-index: 1100;
+        }
+        .launcher-pill {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 10px 16px 10px 14px;
+          background: #0F1C2E;
+          border: 2px solid #C9A227;
+          border-radius: 32px;
+          color: #FBF9F0;
+          cursor: pointer;
+          box-shadow: 
+            0 8px 32px rgba(15,28,46,0.35),
+            0 0 0 0 rgba(201,162,39,0);
+          transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .launcher-pill:hover {
+          box-shadow: 
+            0 12px 40px rgba(15,28,46,0.45),
+            0 0 0 4px rgba(201,162,39,0.3);
+          transform: translateY(-2px);
+        }
+        .launcher-pill.expanded {
+          background: linear-gradient(135deg, #0F1C2E 60%, #1a2f4a);
+          padding-right: 20px;
+        }
+        .launcher-avatar { flex-shrink: 0; }
+        .launcher-text {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          line-height: 1.2;
+          white-space: nowrap;
+          overflow: hidden;
+          max-width: 0;
+          opacity: 0;
+          transition: max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+        .launcher-pill.expanded .launcher-text {
+          max-width: 180px;
+          opacity: 1;
+        }
+        .launcher-title {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-weight: 600;
+          font-size: 15px;
+          letter-spacing: -0.01em;
+        }
+        .launcher-subtitle {
+          font-size: 11px;
+          opacity: 0.7;
+          letter-spacing: 0.02em;
+        }
+        .launcher-arrow {
           flex-shrink: 0;
+          margin-left: 4px;
+          transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        .widget-launcher.open { background: #C9A227; color: #0F1C2E; transform: scale(0.96); }
-        .widget-launcher:hover:not(.open) { 
-          transform: scale(1.05); 
-          box-shadow: 0 0 0 10px rgba(201,162,39,0.25), 0 12px 32px rgba(15,28,46,0.4); 
+        .launcher-pill.expanded .launcher-arrow {
+          transform: rotate(-90deg);
         }
-        .launcher-label { display: none; }
-        .launcher-orb { display: flex; }
+        
+        /* Floating speech bubbles */
+        .launcher-bubbles {
+          position: absolute;
+          bottom: 72px;
+          right: 8px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          pointer-events: none;
+          z-index: 1101;
+        }
+        .launcher-bubble {
+          padding: 8px 14px;
+          background: #FFFFFF;
+          border: 1px solid #D8D4C4;
+          border-radius: 16px;
+          font-size: 12px;
+          color: #1A1A1A;
+          box-shadow: 0 8px 24px rgba(15,28,46,0.15);
+          white-space: nowrap;
+          transform-origin: bottom right;
+          animation: bubbleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+          opacity: 0;
+        }
+        .launcher-bubble::after {
+          content: '';
+          position: absolute;
+          bottom: -6px;
+          right: 20px;
+          width: 12px;
+          height: 12px;
+          background: #FFFFFF;
+          border: 1px solid #D8D4C4;
+          border-top: none;
+          border-left: none;
+          transform: rotate(45deg);
+          box-shadow: 2px -2px 4px rgba(15,28,46,0.08);
+        }
+        @keyframes bubbleIn {
+          0% { opacity: 0; transform: translateY(12px) scale(0.8); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes bubbleOut {
+          0% { opacity: 1; transform: translateY(0) scale(1); }
+          100% { opacity: 0; transform: translateY(-8px) scale(0.8); }
+        }
+        @keyframes float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes pulseGlow {
+          0%, 100% { box-shadow: 0 8px 32px rgba(15,28,46,0.35), 0 0 0 0 rgba(201,162,39,0); }
+          50% { box-shadow: 0 8px 32px rgba(15,28,46,0.35), 0 0 0 8px rgba(201,162,39,0.15); }
+        }
+        .launcher-pill.idle-float {
+          animation: float 3s ease-in-out infinite;
+        }
+        .launcher-pill.idle-pulse {
+          animation: pulseGlow 2.5s ease-in-out infinite;
+        }
+        .launcher-pill.hiding {
+          animation: hideRight 0.5s cubic-bezier(0.4, 0, 1, 1) forwards;
+        }
+        @keyframes hideRight {
+          0% { transform: translateX(0); opacity: 1; }
+          100% { transform: translateX(calc(100% + 40px)); opacity: 0; }
+        }
+        @keyframes showFromRight {
+          0% { transform: translateX(calc(100% + 40px)); opacity: 0; }
+          100% { transform: translateX(0); opacity: 1; }
+        }
+        .launcher-pill.showing {
+          animation: showFromRight 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
 
-        /* Panel - fixed to viewport, strictly constrained */
+        /* ===== PANEL ===== */
         .widget-panel {
           position: fixed;
           bottom: 100px;
@@ -272,41 +714,33 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         }
         @media (max-width: 767px) {
           .widget-panel {
-            bottom: 12px;
-            right: 12px;
-            left: 12px;
-            width: auto;
-            max-width: calc(100vw - 24px);
-            height: 85vh;
-            max-height: calc(100vh - 24px);
+            bottom: 12px; right: 12px; left: 12px;
+            width: auto; max-width: calc(100vw - 24px);
+            height: 85vh; max-height: calc(100vh - 24px);
             border-radius: 16px;
           }
         }
 
+        /* ===== HEADER ===== */
         .widget-header {
           background: linear-gradient(135deg, #0F1C2E, #16263F);
           color: #FBF9F0;
           padding: 18px 20px;
-          display: flex;
-          align-items: center;
-          gap: 14px;
+          display: flex; align-items: center; gap: 14px;
           border-bottom: 1px solid #D8D4C4;
           flex-shrink: 0;
         }
+        .widget-title { display: flex; flex-direction: column; line-height: 1.1; }
         .widget-title strong { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
-        .widget-title small { font-size: 10.5px; opacity: 0.75; letter-spacing: 0.03em; }
+        .widget-title small { font-size: 10.5px; opacity: 0.75; letter-spacing: 0.03em; margin-top: 2px; }
         .widget-tools { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
         .widget-tool {
           background: rgba(255,255,255,0.08);
           border: 1px solid #D8D4C4;
           border-radius: 10px;
-          width: 36px;
-          height: 36px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          color: rgba(255,255,255,0.9);
+          width: 36px; height: 36px;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer; color: rgba(255,255,255,0.9);
           transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
           flex-shrink: 0;
         }
@@ -317,29 +751,22 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
           background: rgba(251,249,240,0.95);
           border-top: 1px solid #D8D4C4;
           padding: 12px 20px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 13px;
-          flex-wrap: wrap;
-          flex-shrink: 0;
+          display: flex; align-items: center; gap: 10px;
+          font-size: 13px; flex-wrap: wrap; flex-shrink: 0;
         }
         .clear-confirm button { padding: 6px 14px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
         .clear-confirm button:first-child { background: #C9A227; color: #0F1C2E; border: none; }
         .clear-confirm button:last-child { background: transparent; color: #6B7280; border: 1px solid #D8D4C4; }
 
+        /* ===== SCROLL AREA ===== */
         .widget-scroll {
-          flex: 1;
-          overflow-y: auto;
-          overflow-x: hidden;
+          flex: 1; overflow-y: auto; overflow-x: hidden;
           padding: 20px 18px;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          background: #F3F0E6;
-          min-height: 0;
+          display: flex; flex-direction: column; gap: 16px;
+          background: #F3F0E6; min-height: 0;
         }
 
+        /* ===== WELCOME SCREEN ===== */
         .widget-welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 20px; width: 100%; box-sizing: border-box; }
         .welcome-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #C9A227; }
         .widget-welcome h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; line-height: 1.2; color: #0F1C2E; margin: 0; word-wrap: break-word; }
@@ -347,28 +774,31 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .welcome-lead { font-size: 15px; color: #6B7280; margin: 0; max-width: 100%; }
         .widget-prompts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; }
         .widget-prompts > span { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7280; text-align: left; padding-left: 4px; }
-        .prompt-btn { 
-          display: flex; 
-          align-items: center; 
-          gap: 10px; 
-          padding: 12px 14px; 
-          border-radius: 14px; 
-          border: 1px solid #D8D4C4; 
-          background: #FFFFFF; 
-          color: #1A1A1A; 
-          font-size: 13.5px; 
-          font-weight: 500; 
-          cursor: pointer; 
-          text-align: left; 
-          transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-          width: 100%;
-          box-sizing: border-box;
+        .prompts-scroll {
+          display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 8px;
+          scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+          /* Gradient fade on both edges */
+          mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+          -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
         }
-        .prompt-btn:hover:not(:disabled) { border-color: #C9A227; transform: translateX(3px); }
+        .prompts-scroll::-webkit-scrollbar { height: 1px; }
+        .prompts-scroll::-webkit-scrollbar-track { background: transparent; }
+        .prompts-scroll::-webkit-scrollbar-thumb { background: #C9A227; border-radius: 2px; }
+        .prompt-btn {
+          display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+          padding: 12px 14px; border-radius: 14px;
+          border: 1px solid #D8D4C4; background: #FFFFFF; color: #1A1A1A;
+          font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
+          transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+          min-width: 160px; max-width: 180px; flex-shrink: 0;
+          scroll-snap-align: start; box-sizing: border-box;
+        }
+        .prompt-btn:hover:not(:disabled) { border-color: #C9A227; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(201,162,39,0.15); }
         .prompt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .prompt-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #F3F0E6; color: #C9A227; flex-shrink: 0; }
-        .prompt-btn small { display: block; font-size: 10.5px; font-weight: 400; color: #6B7280; margin-top: 2px; line-height: 1.3; }
+        .prompt-btn small { font-size: 10.5px; font-weight: 400; color: #6B7280; line-height: 1.3; }
 
+        /* ===== MESSAGES ===== */
         .widget-message { display: flex; flex-direction: column; gap: 6px; animation: slideIn 0.3s ease-out forwards; width: 100%; box-sizing: border-box; }
         @keyframes slideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
         .widget-message-label { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #C9A227; }
@@ -389,12 +819,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
           box-shadow: 0 4px 20px rgba(0,0,0,0.06);
           position: relative;
         }
-        .widget-message.user .widget-message-content { 
-          background: linear-gradient(135deg, #0F1C2E, #16263F); 
-          color: #FBF9F0; 
-          border: 1px solid rgba(201,162,39,0.4); 
-          box-shadow: 0 8px 24px rgba(15,28,46,0.25); 
+        .widget-message.user .widget-message-content {
+          background: linear-gradient(135deg, #0F1C2E, #16263F);
+          color: #FBF9F0;
+          border: 1px solid rgba(201,162,39,0.4);
+          box-shadow: 0 8px 24px rgba(15,28,46,0.25);
         }
+        .widget-message-links { margin-top: 4px; }
 
         .widget-thinking { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 12px; color: #C9A227; }
         .widget-thinking .dots i { width: 6px; height: 6px; border-radius: 50%; background: #C9A227; animation: pulseDot 1.4s infinite; }
@@ -404,126 +835,161 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         @keyframes pulseDot { 0%,100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
         @keyframes caretBlink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
 
-        .widget-copy { 
-          position: absolute; 
-          bottom: 8px; 
-          right: 8px; 
-          display: flex; 
-          align-items: center; 
-          gap: 4px; 
-          padding: 4px 8px; 
-          border-radius: 6px; 
-          background: rgba(255,255,255,0.8); 
-          border: 1px solid #D8D4C4; 
-          font-size: 10.5px; 
-          font-weight: 600; 
-          color: #1A1A1A; 
-          cursor: pointer; 
-          transition: all 0.2s; 
+        .widget-copy {
+          position: absolute; bottom: 8px; right: 8px;
+          display: flex; align-items: center; gap: 4px;
+          padding: 4px 8px; border-radius: 6px;
+          background: rgba(255,255,255,0.8); border: 1px solid #D8D4C4;
+          font-size: 10.5px; font-weight: 600; color: #1A1A1A; cursor: pointer; transition: all 0.2s;
         }
         .widget-copy:hover { background: #FFFFFF; border-color: #C9A227; color: #C9A227; }
 
         .widget-error { font-size: 12px; color: #B42318; margin-top: 8px; padding: 8px 12px; background: rgba(180,35,24,0.1); border-radius: 8px; border: 1px solid rgba(180,35,24,0.2); width: 100%; box-sizing: border-box; }
 
-        .widget-composer { 
-          border-top: 1px solid #D8D4C4; 
-          padding: 12px 14px; 
-          background: linear-gradient(135deg, #FBF9F0, #FFFFFF); 
+        /* ===== COMPOSER ===== */
+        .widget-composer {
+          border-top: 1px solid #D8D4C4;
+          padding: 12px 14px;
+          background: linear-gradient(135deg, #FBF9F0, #FFFFFF);
           box-shadow: 0 -4px 20px rgba(15,28,46,0.04);
           flex-shrink: 0;
         }
-        .widget-composer textarea { 
-          flex: 1; 
-          min-width: 0; 
-          border: 1px solid #D8D4C4; 
-          border-radius: 16px; 
-          padding: 13px 16px; 
-          font-size: 15px; 
-          outline: none; 
-          background: #FFFFFF; 
-          color: #1A1A1A; 
-          resize: none; 
-          font-family: inherit; 
-          min-height: 46px; 
-          max-height: 150px; 
-          transition: border-color 0.2s, box-shadow 0.2s; 
+        .widget-composer textarea {
+          flex: 1; min-width: 0;
+          border: 1px solid #D8D4C4; border-radius: 16px;
+          padding: 8px 16px; font-size: 15px; line-height: 1.5; outline: none;
+          background: #FFFFFF; color: #1A1A1A; resize: none; font-family: inherit;
+          height: 40px; max-height: 160px;
+          box-sizing: border-box;
+          overflow-y: hidden;
+          transition: border-color 0.2s, box-shadow 0.2s, height 0.1s ease-out;
         }
         .widget-composer textarea:focus { border-color: #C9A227; box-shadow: 0 0 0 3px rgba(201,162,39,0.15); }
+        .widget-composer textarea::-webkit-scrollbar { width: 6px; }
+        .widget-composer textarea::-webkit-scrollbar-track { background: transparent; }
+        .widget-composer textarea::-webkit-scrollbar-thumb { background: #C9A227; border-radius: 3px; }
+        .widget-composer textarea::-webkit-scrollbar-thumb:hover { background: #b89225; }
         .composer-row { display: flex; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; }
-        .composer-tools { display: flex; gap: 6px; flex-shrink: 0; }
-        .composer-tool { 
-          background: #FFFFFF; 
-          border: 1px solid #D8D4C4; 
-          border-radius: 12px; 
-          width: 40px; 
-          height: 40px; 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          cursor: pointer; 
-          color: #6B7280; 
+        .composer-tools-left { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+        .composer-tools-right { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+        .composer-tool {
+          background: #FFFFFF; border: 1px solid #D8D4C4; border-radius: 12px;
+          width: 40px; height: 40px;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer; color: #6B7280;
           transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
           flex-shrink: 0;
         }
         .composer-tool:hover:not(:disabled) { border-color: #C9A227; color: #0F1C2E; box-shadow: 0 0 12px rgba(201,162,39,0.4); }
         .composer-tool.active { background: #C9A227; border-color: #C9A227; color: #0F1C2E; box-shadow: 0 0 12px rgba(201,162,39,0.4); }
-        .send-btn { 
-          background: linear-gradient(135deg, #C9A227, #E4C57E); 
-          color: #0F1C2E; 
-          border: none; 
-          border-radius: 50%; 
-          width: 40px; 
-          height: 40px; 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          cursor: pointer; 
-          flex-shrink: 0; 
-          transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); 
-          box-shadow: 0 6px 16px rgba(201,162,39,0.4); 
+        .send-btn {
+          background: linear-gradient(135deg, #C9A227, #E4C57E); color: #0F1C2E; border: none;
+          border-radius: 50%; width: 40px; height: 40px;
+          display: flex; align-items: center; justify-content: center;
+          cursor: pointer; flex-shrink: 0;
+          transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+          box-shadow: 0 6px 16px rgba(201,162,39,0.4);
         }
         .send-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: scale(0.96); background: #6B7280; }
         .send-btn.stop { background: #B42318; color: #FFFFFF; box-shadow: 0 6px 16px rgba(180,35,24,0.4); }
-        .composer-hint { font-size: 11px; color: #6B7280; margin-right: auto; white-space: nowrap; }
-        .widget-disclaimer { font-size: 10.5px; color: #6B7280; text-align: center; margin-top: 10px; line-height: 1.6; word-wrap: break-word; }
-        .widget-disclaimer a { color: #C9A227; text-decoration: underline; }
       `}</style>
 
-      {/* Launcher - fixed, no wrapper */}
-      <motion.button
-        ref={launcherRef}
-        className={`widget-launcher${open ? " open" : ""}`}
-        onClick={() => {
-          const willOpen = !open;
-          setOpen(willOpen);
-          if (willOpen && messages.length === 0 && !greeted) {
-            setGreeted(true);
-          }
-        }}
-        aria-label={open ? t("Close chat", "إغلاق المحادثة") : t("Open chat with Morphe", "فتح محادثة مع مورفي")}
-        aria-expanded={open}
-        whileHover={{ y: -3, transition: { type: "spring", stiffness: 400, damping: 25 } }}
-        whileTap={{ scale: 0.96 }}
-      >
-        <AnimatePresence mode="wait">
-          {open ? (
-            <motion.div key="close" initial={{ rotate: -90, scale: 0.5 }} animate={{ rotate: 0, scale: 1 }} exit={{ rotate: 90, scale: 0.5 }} transition={{ type: "spring", stiffness: 500, damping: 30 }}>
-              <X size={20} />
-            </motion.div>
-          ) : (
-            <>
-              <span className="launcher-orb"><AvatarOrb size={40} pulse /></span>
-              <span className="launcher-label">
-                <strong>Ask TerraMorph AI</strong>
-                <small>A little clarity goes a long way</small>
-              </span>
-              <ArrowUpRight size={15} />
-            </>
-          )}
-        </AnimatePresence>
-      </motion.button>
+      {/* ===== FLOATING LAUNCHER ===== */}
+      <AnimatePresence>
+        {launcherVisible && !open && (
+          <motion.div
+            ref={launcherWrapperRef}
+            key="launcher"
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 100 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            className="widget-launcher"
+          >
+            <div className="launcher-bubbles" aria-hidden="true">
+              {showBubbles && (
+                <motion.div
+                  key={currentBubble}
+                  initial={{ opacity: 0, y: 12, scale: 0.8 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.8 }}
+                  transition={{ duration: 0.3 }}
+                  className="launcher-bubble"
+                >
+                  {[
+                    t("Hi there! 👋", "أهلاً! 👋"),
+                    t("Need help with a project?", "تحتاج مساعدة في مشروع؟"),
+                    t("Ask me anything", "اسألني أي شيء"),
+                    t("Let's shape your idea", "لنشكّل فكرتك معاً"),
+                  ][currentBubble]}
+                </motion.div>
+              )}
+            </div>
+            
+            <motion.button
+              ref={launcherButtonRef}
+              className={`launcher-pill${launcherExpanded ? " expanded" : ""}${launcherHiding ? " hiding" : ""}`}
+              onClick={() => {
+                if (launcherExpanded) {
+                  const willOpen = !open;
+                  setOpen(willOpen);
+                  if (willOpen && messages.length === 0 && !greeted) {
+                    setGreeted(true);
+                  }
+                } else {
+                  setLauncherExpanded(true);
+                  setShowBubbles(false);
+                  hideTimerRef.current && clearTimeout(hideTimerRef.current);
+                }
+              }}
+              onMouseEnter={() => {
+                setLauncherExpanded(true);
+                setShowBubbles(false);
+                hideTimerRef.current && clearTimeout(hideTimerRef.current);
+              }}
+              onMouseLeave={() => {
+                if (!open) {
+                  setTimeout(() => setLauncherExpanded(false), 500);
+                }
+              }}
+              aria-label={t("Talk to Morphe", "تحدث مع مورفي")}
+              aria-expanded={open}
+              whileTap={{ scale: 0.98 }}
+              style={{ position: "relative" }}
+            >
+              <AvatarOrb size={32} tracking={false} pulse={false} />
+              <div className="launcher-text">
+                <span className="launcher-title">{t("Morphe", "مورفي")}</span>
+                <span className="launcher-subtitle">{t("Your intake companion", "رفيقك في الاستقبال")}</span>
+              </div>
+              <motion.div
+                className="launcher-arrow"
+                animate={{ rotate: launcherExpanded ? -90 : 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              >
+                <ArrowUpRight size={18} />
+              </motion.div>
+            </motion.button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      
+      {/* Launcher re-appear trigger when hidden */}
+      {!launcherVisible && !open && (
+        <motion.div
+          ref={launcherRef}
+          className="launcher-pill showing"
+          onMouseEnter={() => {
+            setLauncherVisible(true);
+          }}
+          style={{ position: "fixed", bottom: 40, right: 24, opacity: 0, pointerEvents: "none" }}
+          animate={{ opacity: 0 }}
+        >
+          <AvatarOrb size={32} tracking={false} pulse={false} />
+        </motion.div>
+      )}
 
-      {/* Panel */}
+      {/* ===== PANEL ===== */}
       <AnimatePresence>
         {open && (
           <motion.section
@@ -531,7 +997,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
             className="widget-panel"
             role="dialog"
             aria-modal="true"
-            aria-label={t("Morphe AI chat", "محادثة مورفي")}
+            aria-label={t("Morphe chat", "محادثة مورفي")}
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.97 }}
@@ -539,16 +1005,28 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
           >
             {/* Header */}
             <header className="widget-header">
-              <AvatarOrb size={42} tracking={!isMobile} pulse />
+              <AvatarOrb size={42} tracking={!isMobile} pulse={phase === "idle"} thinking={phase === "thinking"} speaking={phase === "streaming"} />
               <div className="widget-title">
-                <strong>TerraMorph <span style={{ color: "#C9A227" }}>AI</span></strong>
-                <small><i /> {t("A thoughtful place to begin", "مكان متأمل للبدء")}</small>
+                <strong>Morphe</strong>
+                <small>{t("Your intake companion", "رفيقك في الاستقبال")}</small>
               </div>
               <div className="widget-tools">
-                <button className="widget-tool" title={t("Download conversation", "تنزيل المحادثة")} aria-label={t("Download conversation", "تنزيل المحادثة")} onClick={downloadConversation} disabled={!messages.length || phase !== "idle"}>
+                <button
+                  className="widget-tool"
+                  title={t("Download conversation", "تنزيل المحادثة")}
+                  aria-label={t("Download conversation", "تنزيل المحادثة")}
+                  onClick={downloadConversation}
+                  disabled={!messages.length || phase !== "idle"}
+                >
                   <Download size={16} />
                 </button>
-                <button className="widget-tool" title={t("New conversation", "محادثة جديدة")} aria-label={t("New conversation", "محادثة جديدة")} disabled={!messages.length || phase !== "idle"} onClick={() => setConfirmClear(true)}>
+                <button
+                  className="widget-tool"
+                  title={t("New conversation", "محادثة جديدة")}
+                  aria-label={t("New conversation", "محادثة جديدة")}
+                  disabled={!messages.length || phase !== "idle"}
+                  onClick={() => setConfirmClear(true)}
+                >
                   <RotateCcw size={16} />
                 </button>
                 <button className="widget-tool" aria-label={t("Close chat", "إغلاق المحادثة")} onClick={() => setOpen(false)}>
@@ -584,35 +1062,37 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                       <em>{t("Meaningful change.", "تغيير ذو معنى.")}</em>
                     </motion.h2>
                     <motion.p className="welcome-lead" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                      {t("Welcome. I'm TerraMorph's AI companion. What would you like to explore?", "مرحباً. أنا رفيق تيرامورف الذكي. ماذا تود أن تستكشف؟")}
+                      {t("Hi, I'm Morphe. I help turn ideas into real projects. What's on your mind?", "أهلاً، أنا مورفي. أساعد في تحويل الأفكار إلى مشاريع حقيقية. ماذا في بالك؟")}
                     </motion.p>
                     <div className="widget-prompts">
                       <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
                         {t("NOT SURE WHERE TO START?", "لا تعرف من أين تبدأ؟")}
                       </motion.span>
-                      {promptCategories.map((item, index) => {
-                        const Icon = promptIcons[item.category as keyof typeof promptIcons];
-                        return (
-                          <motion.button
-                            key={item.category}
-                            className="prompt-btn"
-                            onClick={() => handleSend(t(item.prompt.en, item.prompt.ar))}
-                            disabled={phase !== "idle"}
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.18 + index * 0.06 }}
-                            whileHover={{ x: 3 }}
-                            whileTap={{ scale: 0.98 }}
-                          >
-                            <span className="prompt-icon"><Icon size={14} /></span>
-                            <span>
-                              <strong>{t(item.label.en, item.label.ar)}</strong>
-                              <small>{t(item.description.en, item.description.ar)}</small>
-                            </span>
-                            <ArrowUpRight size={15} />
-                          </motion.button>
-                        );
-                      })}
+                      <div className="prompts-scroll" role="list" aria-label={t("Conversation starters", "بدايات المحادثة")}>
+                        {promptCategories.map((item, index) => {
+                          const Icon = promptIcons[item.category as keyof typeof promptIcons];
+                          return (
+                            <motion.button
+                              key={item.category}
+                              className="prompt-btn"
+                              onClick={() => handleSend(t(item.prompt.en, item.prompt.ar))}
+                              disabled={phase !== "idle"}
+                              initial={{ opacity: 0, y: 12 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.18 + index * 0.06 }}
+                              whileHover={{ y: -2 }}
+                              whileTap={{ scale: 0.98 }}
+                              role="listitem"
+                            >
+                              <span className="prompt-icon"><Icon size={14} /></span>
+                              <span>
+                                <strong>{t(item.label.en, item.label.ar)}</strong>
+                                <small>{t(item.description.en, item.description.ar)}</small>
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </motion.div>
                 ) : (
@@ -627,17 +1107,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           transition={{ type: "spring", stiffness: 280, damping: 26 }}
                         >
-                          <div className="widget-message-label">
-                            {message.role === "user" ? t("YOU", "أنت") : t("TERRAMORPH AI", "تيرامورف")}
-                          </div>
+                          {message.role === "user" && (
+                            <div className="widget-message-label">
+                              {t("YOU", "أنت")}
+                            </div>
+                          )}
                           <div className="widget-message-content" dir="auto">
-                            {message.content.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
-                              /^https?:\/\//.test(part) ? (
-                                <a key={i} href={part} target="_blank" rel="noreferrer" style={{ color: message.role === "user" ? "#E4C57E" : "#C9A227", textDecoration: "underline", fontWeight: 600 }}>{part}</a>
-                              ) : (
-                                <span key={i}>{part}</span>
-                              )
-                            )}
+                            {renderMessageContent(message.content, message.role)}
                             {phase === "streaming" && index === messages.length - 1 && message.role === "morphe" && (
                               <span className="widget-thinking">
                                 {message.content
@@ -646,6 +1122,9 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                               </span>
                             )}
                           </div>
+                          {message.role === "morphe" && message.links && message.links.length > 0 && (
+                            <div className="widget-message-links">{renderLinks(message.links)}</div>
+                          )}
                           {message.role === "morphe" && message.content && !(phase === "streaming" && index === messages.length - 1) && (
                             <button className="widget-copy" onClick={() => copyMessage(message.content, message.id)}>
                               {copied === message.id ? <Check size={13} /> : <Copy size={13} />}
@@ -671,6 +1150,28 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
             <form className="widget-composer" onSubmit={(e) => { e.preventDefault(); handleSend(); }}>
               <label className="sr-only" htmlFor="widget-message">{t("Your message", "رسالتك")}</label>
               <div className="composer-row">
+                <div className="composer-tools-left">
+                  <button
+                    type="button"
+                    className={`composer-tool${useKnowledge ? " active" : ""}`}
+                    title={useKnowledge ? t("Teramorph knowledge ON — click to disable", "معرفة تيرامورف مفعلة — اضغط لإيقاف") : t("Teramorph knowledge OFF — click to enable", "معرفة تيرامورف معطلة — اضغط لتفعيل")}
+                    onClick={() => setUseKnowledge((v) => !v)}
+                    disabled={phase !== "idle"}
+                    aria-pressed={useKnowledge}
+                  >
+                    <Sparkles size={16} strokeWidth={1.8} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`composer-tool${isListening ? " active" : ""}`}
+                    title={isListening ? t("Stop dictation", "إيقاف الإملاء") : t("Dictate a message", "إملاء رسالة")}
+                    onClick={toggleListening}
+                    disabled={phase !== "idle" || !speechSupported}
+                    aria-pressed={isListening}
+                  >
+                    {isListening ? <MicOff size={16} strokeWidth={1.8} /> : <Mic size={16} strokeWidth={1.8} />}
+                  </button>
+                </div>
                 <textarea
                   id="widget-message"
                   ref={textareaRef}
@@ -687,49 +1188,19 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                     }
                   }}
                 />
-                <div className="composer-tools">
-                  <button
-                    type="button"
-                    className={`composer-tool${phase === "streaming" ? " active" : ""}`}
-                    title={t("Toggle Teramorph knowledge", "تفعيل أو إيقاف معرفة تيرامورف")}
-                    onClick={() => { /* no-op for now */ }}
-                    disabled={phase !== "idle"}
-                  >
-                    <Sparkles size={16} strokeWidth={1.8} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`composer-tool${phase === "streaming" ? " active" : ""}`}
-                    title={t("Dictate a message", "إملاء رسالة")}
-                    onClick={() => { /* no-op for now */ }}
-                    disabled={phase !== "idle"}
-                  >
-                    <ArrowUpRight size={15} strokeWidth={1.8} />
-                  </button>
+                <div className="composer-tools-right">
+                  {phase === "streaming" ? (
+                    <button type="button" className="send-btn stop" aria-label={t("Stop response", "إيقاف الرد")} onClick={cancelStream}>
+                      <Square size={15} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button className="send-btn" aria-label={t("Send message", "إرسال الرسالة")} disabled={!input.trim() || phase !== "idle"}>
+                      <ArrowUp size={19} />
+                    </button>
+                  )}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-                <span className="composer-hint">{t("Enter to send · Shift + Enter for new line", "Enter للإرسال · Shift + Enter لسطر جديد")}</span>
-                {phase === "streaming" ? (
-                  <button type="button" className="send-btn stop" aria-label={t("Stop response", "إيقاف الرد")} onClick={cancelStream}>
-                    <Square size={15} fill="currentColor" />
-                  </button>
-                ) : (
-                  <button className="send-btn" aria-label={t("Send message", "إرسال الرسالة")} disabled={!input.trim() || phase !== "idle"}>
-                    <ArrowUp size={19} />
-                  </button>
-                )}
-              </div>
             </form>
-
-            <p className="widget-disclaimer">
-              <Shield size={12} style={{ verticalAlign: "middle", marginRight: 6, opacity: 0.7 }} />
-              {t("AI can make mistakes. Please don't share sensitive information.", "يمكن للذكاء الاصطناعي أن يخطئ. يرجى عدم مشاركة معلومات حساسة.")}<br />
-              <a href="https://askterramorph.com/legal/privacy-policy" target="_blank" rel="noreferrer">
-                {t("Privacy", "الخصوصية")}
-              </a>
-              {t(" · This conversation is not saved after you leave.", " · لا يتم حفظ هذه المحادثة بعد المغادرة.")}
-            </p>
           </motion.section>
         )}
       </AnimatePresence>

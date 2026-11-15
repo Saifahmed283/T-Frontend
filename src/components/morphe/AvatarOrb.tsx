@@ -1,28 +1,30 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 /**
- * TerraMorph AI — a living version of the house seal.
+ * Morphe — a friendly robot/AI avatar.
  *
- * The brand mark is a classical column inside a thin gold ring: the pillar
- * that holds the ground economies stand on. The companion keeps that column
- * as its face, and gives it a mind. A gold iris sits where the capital of the
- * column would be, and it follows the visitor's cursor — the small, well-placed
- * attention the practice is named for. Concentric survey rings (the same
- * contour language as the site's globe) orbit it, and a single gold meridian
- * sweeps like a diagnostic being drawn.
+ * Clean, approachable robot face with expressive eyes that track cursor
+ * and react to conversation state (idle, thinking, speaking).
  */
 export function AvatarOrb({
   size = 44,
   tracking = true,
   pulse = true,
+  thinking = false,
+  speaking = false,
 }: {
   size?: number;
   pulse?: boolean;
   tracking?: boolean;
+  thinking?: boolean;
+  speaking?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
   const uid = useId().replace(/:/g, "");
+
+  // Eye expression based on state
+  const eyeState = thinking ? "thinking" : speaking ? "speaking" : "idle";
 
   useEffect(() => {
     if (!tracking) return;
@@ -32,126 +34,447 @@ export function AvatarOrb({
       const rect = el.getBoundingClientRect();
       const dx = event.clientX - (rect.left + rect.width / 2);
       const dy = event.clientY - (rect.top + rect.height / 2);
-      const reach = 260;
+      const reach = 200;
       const strength = Math.max(0, 1 - Math.hypot(dx, dy) / reach);
-      const max = size * 0.085;
+      const max = size * 0.08;
       setGaze({
-        x: Math.max(-max, Math.min(max, (dx / reach) * max * 6 * strength)),
-        y: Math.max(-max, Math.min(max, (dy / reach) * max * 6 * strength)),
+        x: Math.max(-max, Math.min(max, (dx / reach) * max * 5 * strength)),
+        y: Math.max(-max, Math.min(max, (dy / reach) * max * 5 * strength)),
       });
     };
     window.addEventListener("mousemove", handle, { passive: true });
     return () => window.removeEventListener("mousemove", handle);
   }, [tracking, size]);
 
+  const stateClass = [
+    "avatar-orb",
+    pulse && (thinking ? "pulse-thinking" : speaking ? "pulse-speaking" : "pulse-idle"),
+    thinking && "state-thinking",
+    speaking && "state-speaking",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <span
       ref={ref}
-      className={`avatar-orb${pulse ? " pulse" : ""}`}
+      className={stateClass}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 120 120" width={size} height={size}>
+      <svg viewBox="0 0 100 100" width={size} height={size}>
         <defs>
-          <radialGradient id={`${uid}-face`} cx="50%" cy="42%" r="62%">
-            <stop offset="0%" stopColor="#1d3a58" />
-            <stop offset="72%" stopColor="#10253d" />
-            <stop offset="100%" stopColor="#081624" />
-          </radialGradient>
-          <radialGradient id={`${uid}-iris`} cx="38%" cy="34%" r="66%">
-            <stop offset="0%" stopColor="#f4e7c4" />
-            <stop offset="46%" stopColor="#c4a868" />
-            <stop offset="100%" stopColor="#7d6230" />
-          </radialGradient>
-          <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#e6d3a2" />
-            <stop offset="55%" stopColor="#c4a868" />
-            <stop offset="100%" stopColor="#8d6e38" />
+          {/* Head gradient */}
+          <linearGradient id={`${uid}-head`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E8E8E8" />
+            <stop offset="100%" stopColor="#D0D0D0" />
           </linearGradient>
+          <linearGradient id={`${uid}-head-speak`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFF3E0" />
+            <stop offset="100%" stopColor="#FFE0B2" />
+          </linearGradient>
+          <linearGradient id={`${uid}-head-think`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E8F0FE" />
+            <stop offset="100%" stopColor="#D0E0F8" />
+          </linearGradient>
+
+          {/* Eye gradients */}
+          <radialGradient id={`${uid}-eye-white`} cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#F0F0F0" />
+          </radialGradient>
+          <radialGradient id={`${uid}-iris-idle`} cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#4A90E2" />
+            <stop offset="60%" stopColor="#2E6BCE" />
+            <stop offset="100%" stopColor="#1A4A8C" />
+          </radialGradient>
+          <radialGradient id={`${uid}-iris-thinking`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#F5A623" />
+            <stop offset="60%" stopColor="#E0901A" />
+            <stop offset="100%" stopColor="#B87414" />
+          </radialGradient>
+          <radialGradient id={`${uid}-iris-speaking`} cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#7ED321" />
+            <stop offset="60%" stopColor="#5CB81A" />
+            <stop offset="100%" stopColor="#3E8E14" />
+          </radialGradient>
+
+          {/* Pupil */}
+          <radialGradient id={`${uid}-pupil`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1A1A2E" />
+            <stop offset="100%" stopColor="#0D0D1A" />
+          </radialGradient>
+
+          {/* Glint */}
+          <radialGradient id={`${uid}-glint`} cx="30%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          </radialGradient>
+
+          {/* Ear/antenna gradient */}
+          <linearGradient id={`${uid}-ear`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#C0C0C0" />
+            <stop offset="100%" stopColor="#A0A0A0" />
+          </linearGradient>
+
+          {/* Glow for speaking */}
+          <radialGradient id={`${uid}-glow`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#7ED321" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#7ED321" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={`${uid}-glow-think`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#F5A623" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#F5A623" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
-        <circle className="orb-survey s1" cx="60" cy="60" r="56" />
-        <circle className="orb-survey s2" cx="60" cy="60" r="49" />
-        <circle className="orb-survey s3" cx="60" cy="60" r="42.5" />
+        {/* Outer glow when speaking/thinking */}
+        <circle
+          className="robot-glow"
+          cx="50"
+          cy="50"
+          r="48"
+          fill={speaking ? `url(#${uid}-glow)` : thinking ? `url(#${uid}-glow-think)` : "none"}
+        />
 
-        <g className="orb-sweep">
-          <path d="M60 8 A52 52 0 0 1 108 48" />
+        {/* Head - rounded rectangle */}
+        <rect
+          className="robot-head"
+          x="12"
+          y="10"
+          width="76"
+          height="78"
+          rx="24"
+          ry="24"
+          fill={speaking ? `url(#${uid}-head-speak)` : thinking ? `url(#${uid}-head-think)` : `url(#${uid}-head)`}
+          stroke="#B0B0B0"
+          strokeWidth="1.5"
+        />
+
+        {/* Ears / antennas */}
+        <rect
+          className="robot-ear"
+          x="4"
+          y="28"
+          width="8"
+          height="28"
+          rx="4"
+          fill="url(#${uid}-ear)"
+          stroke="#B0B0B0"
+          strokeWidth="1"
+        />
+        <rect
+          className="robot-ear"
+          x="88"
+          y="28"
+          width="8"
+          height="28"
+          rx="4"
+          fill="url(#${uid}-ear)"
+          stroke="#B0B0B0"
+          strokeWidth="1"
+        />
+
+        {/* Ear lights */}
+        <circle
+          className="ear-light"
+          cx="8"
+          cy="34"
+          r="3"
+          fill={speaking ? "#7ED321" : thinking ? "#F5A623" : "#4A90E2"}
+        />
+        <circle
+          className="ear-light"
+          cx="92"
+          cy="34"
+          r="3"
+          fill={speaking ? "#7ED321" : thinking ? "#F5A623" : "#4A90E2"}
+        />
+
+        {/* Eyes container - tracks gaze */}
+        <g
+          className="robot-eyes"
+          style={{ transform: `translate(${gaze.x}px, ${gaze.y}px)` }}
+        >
+          {/* Left eye white */}
+          <ellipse
+            className="eye-white"
+            cx="35"
+            cy="50"
+            rx="14"
+            ry="16"
+            fill="url(#${uid}-eye-white)"
+          />
+          {/* Left iris */}
+          <ellipse
+            className={`eye-iris iris-${eyeState}`}
+            cx="35"
+            cy="50"
+            rx="7"
+            ry="8"
+            fill={eyeState === "thinking" ? `url(#${uid}-iris-thinking)` : eyeState === "speaking" ? `url(#${uid}-iris-speaking)` : `url(#${uid}-iris-idle)`}
+          />
+          {/* Left pupil */}
+          <ellipse
+            className="eye-pupil"
+            cx="35"
+            cy="50"
+            rx={eyeState === "thinking" ? "2.5" : eyeState === "speaking" ? "4" : "3"}
+            ry={eyeState === "thinking" ? "3" : eyeState === "speaking" ? "4.5" : "3.5"}
+            fill="url(#${uid}-pupil)"
+          />
+          {/* Left glint */}
+          <ellipse
+            className="eye-glint"
+            cx="32"
+            cy="47"
+            rx="1.5"
+            ry="1.5"
+            fill="url(#${uid}-glint)"
+            opacity={speaking ? "1" : "0.9"}
+          />
+
+          {/* Right eye white */}
+          <ellipse
+            className="eye-white"
+            cx="65"
+            cy="50"
+            rx="14"
+            ry="16"
+            fill="url(#${uid}-eye-white)"
+          />
+          {/* Right iris */}
+          <ellipse
+            className={`eye-iris iris-${eyeState}`}
+            cx="65"
+            cy="50"
+            rx="7"
+            ry="8"
+            fill={eyeState === "thinking" ? `url(#${uid}-iris-thinking)` : eyeState === "speaking" ? `url(#${uid}-iris-speaking)` : `url(#${uid}-iris-idle)`}
+          />
+          {/* Right pupil */}
+          <ellipse
+            className="eye-pupil"
+            cx="65"
+            cy="50"
+            rx={eyeState === "thinking" ? "2.5" : eyeState === "speaking" ? "4" : "3"}
+            ry={eyeState === "thinking" ? "3" : eyeState === "speaking" ? "4.5" : "3.5"}
+            fill="url(#${uid}-pupil)"
+          />
+          {/* Right glint */}
+          <ellipse
+            className="eye-glint"
+            cx="62"
+            cy="47"
+            rx="1.5"
+            ry="1.5"
+            fill="url(#${uid}-glint)"
+            opacity={speaking ? "1" : "0.9"}
+          />
         </g>
 
-        <circle cx="60" cy="60" r="37" fill={`url(#${uid}-face)`} stroke="#c4a868" strokeWidth="1.1" />
-        <circle cx="60" cy="60" r="33.4" fill="none" stroke="#c4a868" strokeOpacity="0.35" strokeWidth="0.6" />
-
-        {/* latitude lines — the ground, surveyed */}
-        <ellipse cx="60" cy="60" rx="30" ry="9" fill="none" stroke="#c4a868" strokeOpacity="0.28" strokeWidth="0.6" />
-        <ellipse cx="60" cy="50" rx="26" ry="6.5" fill="none" stroke="#c4a868" strokeOpacity="0.16" strokeWidth="0.5" />
-        <ellipse cx="60" cy="71" rx="24" ry="5.5" fill="none" stroke="#c4a868" strokeOpacity="0.16" strokeWidth="0.5" />
-
-        {/* the house column, held as the face */}
-        <g stroke={`url(#${uid}-gold)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M46 46.5 H74" strokeWidth="1.5" />
-          <path d="M49 46.5 V43.2 H71 V46.5" strokeWidth="1.1" />
-          <path d="M52.5 43.2 V40.6 H67.5 V43.2" strokeWidth="1" />
-          <path d="M51 49.2 V70.2" strokeWidth="1.35" />
-          <path d="M60 49.2 V70.2" strokeWidth="1.35" />
-          <path d="M69 49.2 V70.2" strokeWidth="1.35" />
-          <path d="M47.5 70.2 H72.5" strokeWidth="1.3" />
-          <path d="M45.5 73.2 H74.5" strokeWidth="1.6" />
+        {/* Mouth - simple line that changes with state */}
+        <g className="robot-mouth">
+          <path
+            className="mouth-path"
+            d={speaking
+              ? "M35 72 Q50 80 65 72"  // smile when speaking
+              : thinking
+              ? "M40 74 Q50 72 60 74"  // slight frown/concentration when thinking
+              : "M40 74 Q50 75 60 74"}  // neutral line
+            fill="none"
+            stroke="#4A4A4A"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
         </g>
 
-        {/* the eye — attention, the leverage */}
-        <g style={{ transform: `translate(${gaze.x}px, ${gaze.y}px)` }}>
-          <circle cx="60" cy="59" r="6.4" fill="#08131f" stroke="#c4a868" strokeWidth="0.7" />
-          <circle cx="60" cy="59" r="3.5" fill={`url(#${uid}-iris)`} />
-          <circle cx="60" cy="59" r="1.35" fill="#10253d" />
-          <circle cx="58.6" cy="57.7" r="0.9" fill="#fff8e8" opacity="0.9" />
-        </g>
+        {/* Cheek blush when speaking */}
+        {speaking && (
+          <>
+            <ellipse className="cheek-blush" cx="22" cy="62" rx="6" ry="4" fill="#FFB3B3" opacity="0.6" />
+            <ellipse className="cheek-blush" cx="78" cy="62" rx="6" ry="4" fill="#FFB3B3" opacity="0.6" />
+          </>
+        )}
+
       </svg>
-      <span className="orb-glow" />
       <style>{`
         .avatar-orb {
           display: inline-flex;
           align-items: center;
           justify-content: center;
         }
-        .orb-survey {
-          fill: none;
-          stroke: #c4a868;
-          stroke-opacity: 0.18;
-          stroke-width: 0.5;
-          animation: orb-ring 20s linear infinite;
-        }
-        .orb-survey.s2 { animation-duration: 16s; animation-direction: reverse; }
-        .orb-survey.s3 { animation-duration: 12s; }
-        @keyframes orb-ring { to { transform: rotate(360deg); } }
 
-        .orb-sweep {
-          fill: none;
-          stroke: url(#${uid}-gold);
-          stroke-width: 1.2;
-          stroke-opacity: 0.55;
-          transform-origin: 60px 60px;
-          animation: orb-sweep 8s ease-in-out infinite;
-        }
-        @keyframes orb-sweep {
-          0%, 100% { transform: rotate(-15deg); opacity: 0.35; }
-          50% { transform: rotate(195deg); opacity: 0.7; }
+        /* ---- HEAD ---- */
+        .robot-head {
+          transition: fill 0.3s ease-out;
         }
 
-        .orb-glow {
-          position: absolute;
-          inset: -8px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 50% 40%, rgba(196,168,104,0.18), transparent 70%);
-          pointer-events: none;
-          animation: orb-glow 4s ease-in-out infinite;
+        /* ---- EARS ---- */
+        .robot-ear {
+          transition: fill 0.3s ease-out;
         }
-        @keyframes orb-glow {
-          0%, 100% { opacity: 0.5; transform: scale(1); }
-          50% { opacity: 0.9; transform: scale(1.15); }
+        .ear-light {
+          transition: fill 0.3s ease-out;
         }
 
-        .avatar-orb.pulse .orb-glow {
-          animation: orb-glow 2s ease-in-out infinite;
+        /* ---- EYES ---- */
+        .robot-eyes {
+          transform-origin: 50px 50px;
+          transition: transform 0.1s linear;
+        }
+        .eye-white {
+          transition: fill 0.3s ease-out;
+        }
+        .eye-iris {
+          transition: fill 0.3s ease-out, rx 0.2s ease-out, ry 0.2s ease-out;
+          transform-origin: center;
+        }
+        .eye-pupil {
+          transition: rx 0.15s ease-out, ry 0.15s ease-out;
+          transform-origin: center;
+        }
+        .eye-glint {
+          transition: opacity 0.2s ease-out;
+        }
+
+        /* ---- MOUTH ---- */
+        .mouth-path {
+          transition: d 0.3s ease-out;
+        }
+
+        /* ---- CHEEK BLUSH ---- */
+        .cheek-blush {
+          animation: cheek-pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes cheek-pulse {
+          0%, 100% { opacity: 0.4; transform: scale(1); }
+          50% { opacity: 0.8; transform: scale(1.1); }
+        }
+
+        /* ---- OUTER GLOW ---- */
+        .robot-glow {
+          transition: opacity 0.3s ease-out, fill 0.3s ease-out;
+        }
+
+        /* ========================================
+           STATE: IDLE
+           ======================================== */
+        .avatar-orb.pulse-idle .ear-light {
+          animation: ear-pulse 3s ease-in-out infinite;
+        }
+        .avatar-orb.pulse-idle .eye-iris {
+          animation: iris-breathe 4s ease-in-out infinite;
+        }
+        .avatar-orb.pulse-idle .eye-pupil {
+          animation: pupil-breathe 4s ease-in-out infinite;
+        }
+        .avatar-orb.pulse-idle .robot-glow {
+          opacity: 0;
+        }
+
+        @keyframes ear-pulse {
+          0%, 100% { opacity: 0.6; }
+          50% { opacity: 1; }
+        }
+        @keyframes iris-breathe {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+        }
+        @keyframes pupil-breathe {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.15); }
+        }
+
+        /* ========================================
+           STATE: THINKING
+           ======================================== */
+        .avatar-orb.state-thinking .eye-iris.iris-thinking {
+          animation: iris-focus 1.5s ease-in-out infinite;
+        }
+        .avatar-orb.state-thinking .eye-pupil {
+          animation: pupil-focus 1.5s ease-in-out infinite;
+        }
+        .avatar-orb.state-thinking .ear-light {
+          animation: ear-pulse-think 1s ease-in-out infinite;
+        }
+        .avatar-orb.state-thinking .robot-glow {
+          opacity: 1;
+          animation: glow-pulse-think 2s ease-in-out infinite;
+        }
+        .avatar-orb.state-thinking .robot-head {
+          animation: head-tilt 3s ease-in-out infinite;
+          transform-origin: 50px 50px;
+        }
+
+        @keyframes iris-focus {
+          0%, 100% { transform: scale(0.95); }
+          50% { transform: scale(1); }
+        }
+        @keyframes pupil-focus {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(0.7); }
+        }
+        @keyframes ear-pulse-think {
+          0%, 100% { opacity: 0.8; fill: #F5A623; }
+          50% { opacity: 1; fill: #FFB840; }
+        }
+        @keyframes glow-pulse-think {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 0.8; }
+        }
+        @keyframes head-tilt {
+          0%, 100% { transform: rotate(-1deg); }
+          50% { transform: rotate(1deg); }
+        }
+
+        /* ========================================
+           STATE: SPEAKING
+           ======================================== */
+        .avatar-orb.state-speaking .eye-iris.iris-speaking {
+          animation: iris-speak 1s ease-in-out infinite;
+        }
+        .avatar-orb.state-speaking .eye-pupil {
+          animation: pupil-speak 1s ease-in-out infinite;
+        }
+        .avatar-orb.state-speaking .ear-light {
+          animation: ear-pulse-speak 0.8s ease-in-out infinite;
+        }
+        .avatar-orb.state-speaking .robot-glow {
+          opacity: 1;
+          animation: glow-pulse-speak 1.5s ease-in-out infinite;
+        }
+        .avatar-orb.state-speaking .mouth-path {
+          animation: mouth-speak 0.3s ease-in-out infinite;
+        }
+
+        @keyframes iris-speak {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.1); }
+        }
+        @keyframes pupil-speak {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.2); }
+        }
+        @keyframes ear-pulse-speak {
+          0%, 100% { opacity: 0.7; fill: #7ED321; }
+          50% { opacity: 1; fill: #A8E650; }
+        }
+        @keyframes glow-pulse-speak {
+          0%, 100% { opacity: 0.5; }
+          50% { opacity: 1; }
+        }
+        @keyframes mouth-speak {
+          0%, 100% { d: path("M35 72 Q50 80 65 72"); }
+          50% { d: path("M38 72 Q50 78 62 72"); }
+        }
+
+        /* Reduce motion */
+        @media (prefers-reduced-motion: reduce) {
+          .avatar-orb * {
+            animation: none !important;
+            transition: none !important;
+          }
         }
       `}</style>
     </span>
