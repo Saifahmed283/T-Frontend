@@ -46,7 +46,18 @@
   --ws-radius: 13px;
   --ws-radius-sm: 9px;
   --ws-sidebar: 262px;
+  --ws-sidebar-collapsed: 72px;
   --ws-topbar: 66px;
+
+  --ws-transition-fast: 120ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ws-transition-base: 200ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ws-transition-slow: 300ms cubic-bezier(0.22, 0.8, 0.24, 1);
+
+  /* The rail folds on one shared tempo so the spine and the shell never slip
+     against each other. A standard size-change curve starts gently and
+     settles without a kick. */
+  --ws-rail-duration: 320ms;
+  --ws-rail-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   font-family: var(--font-sans);
   color: var(--ws-ink);
@@ -607,8 +618,10 @@
   display: flex;
   flex-direction: column;
   width: var(--ws-sidebar);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* The spine itself never scrolls: only the nav list between the brand and
+     the bottom rail does, so the collapse control can never be pushed below
+     the fold on short viewports. */
+  overflow: hidden;
   background:
     radial-gradient(
       120% 60% at 50% 108%,
@@ -617,8 +630,93 @@
     ),
     linear-gradient(180deg, #0f2537 0%, #0c2030 100%);
   color: rgba(251, 248, 241, 0.78);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(196, 168, 104, 0.3) transparent;
+  transition: width var(--ws-rail-duration) var(--ws-rail-ease);
+}
+
+/* Collapsed rail — icons only. Nothing is switched off with `display: none`;
+   labels and blocks fold and fade on the rail's own tempo, so the spine reads
+   as one continuous move rather than a width change with content popping in
+   and out of it. */
+.tm-workspace .sidebar.sidebar-collapsed {
+  width: var(--ws-sidebar-collapsed);
+  overflow-x: hidden;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .brand {
+  padding: 14px 16px;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .nav-label,
+.tm-workspace .sidebar.sidebar-collapsed .nav-submenu,
+.tm-workspace .sidebar.sidebar-collapsed .session-card {
+  max-height: 0;
+  margin-block: 0;
+  padding-block: 0;
+  border-block-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    max-height var(--ws-rail-duration) var(--ws-rail-ease),
+    margin var(--ws-rail-duration) var(--ws-rail-ease),
+    padding var(--ws-rail-duration) var(--ws-rail-ease),
+    opacity 120ms ease,
+    visibility 0s linear 120ms;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .help-link {
+  justify-content: center;
+  gap: 0;
+  padding: 9px 0;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .nav-item {
+  justify-content: center;
+  gap: 0;
+  padding: 8px;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .nav-item > span,
+.tm-workspace .sidebar.sidebar-collapsed .nav-item > svg:last-child:not(:first-child),
+.tm-workspace .sidebar.sidebar-collapsed .help-link > span {
+  max-width: 0;
+  opacity: 0;
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .sidebar-bottom {
+  padding: 12px;
+}
+
+/* Shared fold transitions for everything the rail gives up. Each max-height
+   mirrors the block's real height so the fold starts on the first frame
+   instead of waiting for the clamp to catch up. */
+.tm-workspace .nav-label,
+.tm-workspace .nav-submenu,
+.tm-workspace .session-card {
+  overflow: hidden;
+  transition:
+    max-height var(--ws-rail-duration) var(--ws-rail-ease),
+    margin var(--ws-rail-duration) var(--ws-rail-ease),
+    padding var(--ws-rail-duration) var(--ws-rail-ease),
+    opacity 120ms ease,
+    visibility 0s linear 0s;
+}
+
+.tm-workspace .nav-label {
+  max-height: 14px;
+}
+
+.tm-workspace .nav-submenu {
+  max-height: 340px;
+}
+
+.tm-workspace .session-card {
+  max-height: 60px;
 }
 
 /* A single contour line drawn into the bottom of the spine. */
@@ -636,93 +734,32 @@
 }
 
 .tm-workspace .brand {
+  flex: 0 0 auto;
   padding: 26px 24px 22px;
   border-bottom: 1px solid rgba(251, 248, 241, 0.08);
+  transition: padding var(--ws-rail-duration) var(--ws-rail-ease);
 }
 
 .tm-workspace .brand-logo {
   display: block;
   width: 152px;
   max-width: 100%;
-  height: auto;
-}
-
-.tm-workspace .brand-subline {
-  margin-top: 12px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 500;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: rgba(196, 168, 104, 0.85);
-}
-
-.tm-workspace .workspace-selector {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 16px 8px;
-  padding: 10px 11px;
-  border: 1px solid rgba(251, 248, 241, 0.12);
-  border-radius: 11px;
-  background: rgba(251, 248, 241, 0.045);
-}
-
-.tm-workspace .workspace-monogram {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(196, 168, 104, 0.45);
-  border-radius: 8px;
-  background: rgba(196, 168, 104, 0.1);
-  font-family: var(--font-display);
-  font-size: 19px;
-  color: var(--ws-gold-2);
-}
-
-.tm-workspace .workspace-selector > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.tm-workspace .workspace-selector strong {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: #fbf8f1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tm-workspace .workspace-selector > div > span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 3px;
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(251, 248, 241, 0.5);
-}
-
-.tm-workspace .workspace-selector > div > span::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #6f9c74;
-  box-shadow: 0 0 0 3px rgba(111, 156, 116, 0.16);
-}
-
-.tm-workspace .workspace-selector > svg {
-  color: rgba(251, 248, 241, 0.35);
+  height: 52px;
+  object-fit: contain;
+  object-position: left center;
+  transition:
+    width var(--ws-rail-duration) var(--ws-rail-ease),
+    height var(--ws-rail-duration) var(--ws-rail-ease);
 }
 
 .tm-workspace .sidebar nav {
-  padding: 10px 12px 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 168, 104, 0.3) transparent;
+  padding: 18px 12px 16px;
 }
 
 .tm-workspace .nav-group {
@@ -754,17 +791,33 @@
   color: rgba(251, 248, 241, 0.72);
   transition:
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    gap var(--ws-rail-duration) var(--ws-rail-ease),
+    padding var(--ws-rail-duration) var(--ws-rail-ease);
 }
 
 .tm-workspace .nav-item > span {
   flex: 1;
   text-align: start;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--ws-rail-duration) var(--ws-rail-ease),
+    opacity 120ms ease;
 }
 
 .tm-workspace .nav-item > svg {
   color: rgba(251, 248, 241, 0.45);
-  transition: color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    max-width var(--ws-rail-duration) var(--ws-rail-ease),
+    opacity 120ms ease;
+}
+
+/* Only the disclosure chevron folds; the leading icon keeps its size. */
+.tm-workspace .nav-item > svg:last-child:not(:first-child) {
+  max-width: 13px;
 }
 
 .tm-workspace .nav-item:hover:not(:disabled) {
@@ -832,8 +885,40 @@
 .tm-workspace .sidebar-bottom {
   position: relative;
   z-index: 1;
+  flex: 0 0 auto;
   margin-top: auto;
   padding: 14px 16px 18px;
+}
+
+.tm-workspace .collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  /* `.button` sets min-height: 38px, which would stretch this into an oval. */
+  min-height: 30px;
+  margin: 10px 0 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 248, 241, 0.14);
+  background: rgba(251, 248, 241, 0.04);
+  color: rgba(251, 248, 241, 0.55);
+  transition:
+    background var(--ws-transition-fast),
+    border-color var(--ws-transition-fast),
+    color var(--ws-transition-fast);
+}
+
+.tm-workspace .collapse-toggle:hover:not(:disabled) {
+  background: rgba(196, 168, 104, 0.16);
+  border-color: rgba(196, 168, 104, 0.4);
+  color: var(--ws-gold-2);
+}
+
+.tm-workspace .sidebar.sidebar-collapsed .collapse-toggle {
+  margin-inline: auto;
 }
 
 .tm-workspace .help-link {
@@ -843,6 +928,11 @@
   padding: 9px 8px;
   font-size: 11.5px;
   color: rgba(251, 248, 241, 0.62);
+  transition:
+    gap var(--ws-rail-duration) var(--ws-rail-ease),
+    padding var(--ws-rail-duration) var(--ws-rail-ease),
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .tm-workspace .help-link:hover:not(:disabled) {
@@ -850,9 +940,19 @@
   color: #fbf8f1;
 }
 
-.tm-workspace .help-link > svg:last-child {
-  margin-inline-start: auto;
-  opacity: 0.5;
+/* The label folds away with the rail, but the icon stays reachable. */
+.tm-workspace .help-link > span {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--ws-rail-duration) var(--ws-rail-ease),
+    opacity 120ms ease;
+}
+
+.tm-workspace .help-link > svg {
+  flex: 0 0 auto;
+  opacity: 0.75;
 }
 
 .tm-workspace .session-card {
@@ -925,6 +1025,11 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  transition: margin-inline-start var(--ws-rail-duration) var(--ws-rail-ease);
+}
+
+.tm-workspace .sidebar.sidebar-collapsed + .main-shell {
+  margin-inline-start: var(--ws-sidebar-collapsed);
 }
 
 .tm-workspace .topbar {
@@ -1596,72 +1701,83 @@
    Pipeline
    --------------------------------------------------------------------------- */
 
-.tm-workspace .pipeline {
+.tm-workspace .pipeline-flow {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 14px 14px;
+}
+
+.tm-workspace .pipeline-line {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  padding: 4px 22px 18px;
+  grid-template-columns: 92px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 7px;
+  text-align: start;
+  transition: background var(--ws-transition-fast);
 }
 
-.tm-workspace .pipeline-step {
-  position: relative;
-  padding-inline-start: 18px;
+.tm-workspace .pipeline-line:hover:not(:disabled) {
+  background: var(--ws-surface-2);
 }
 
-.tm-workspace .pipeline-step::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 1px;
-  background: var(--ws-line);
-}
-
-.tm-workspace .pipeline-dot {
-  width: 7px;
-  height: 7px;
-  margin-bottom: 11px;
-  border-radius: 50%;
-  background: var(--ws-muted-2);
-  opacity: 0.55;
-}
-
-.tm-workspace .pipeline-dot.step-1 {
-  background: var(--ws-warn);
-  opacity: 0.8;
-}
-
-.tm-workspace .pipeline-dot.step-2 {
-  background: var(--ws-gold-deep);
-  opacity: 0.9;
-}
-
-.tm-workspace .pipeline-dot.step-3 {
-  background: var(--ws-ok);
-  opacity: 1;
-  box-shadow: 0 0 0 3px rgba(63, 107, 72, 0.14);
-}
-
-.tm-workspace .pipeline-step > strong {
-  display: block;
+.tm-workspace .pipeline-line-label {
   font-family: var(--font-mono);
-  font-size: 21px;
-  font-weight: 400;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--ws-ink);
-}
-
-.tm-workspace .pipeline-step > span {
-  display: block;
-  margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ws-muted);
 }
 
-.tm-workspace .pipeline-arrow {
-  display: none;
+.tm-workspace .pipeline-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ws-surface-2);
+  overflow: hidden;
+}
+
+.tm-workspace .pipeline-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ws-muted-2);
+  opacity: 0.5;
+  transition: width var(--ws-transition-slow);
+}
+
+.tm-workspace .pipeline-line.tone-warning .pipeline-fill {
+  background: var(--ws-warn);
+  opacity: 0.7;
+}
+
+.tm-workspace .pipeline-line.tone-brand .pipeline-fill {
+  background: var(--ws-gold);
+  opacity: 1;
+}
+
+.tm-workspace .pipeline-line.tone-success .pipeline-fill {
+  background: var(--ws-ok);
+  opacity: 0.85;
+}
+
+.tm-workspace .pipeline-line-value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--ws-ink);
+}
+
+.tm-workspace .pipeline-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .tm-workspace .pipeline-footer {
@@ -1735,6 +1851,175 @@
 .tm-workspace .activity-list li .field-hint {
   margin-top: 3px;
   font-size: 10.5px;
+}
+
+/* ---------------------------------------------------------------------------
+   Sparkline
+   --------------------------------------------------------------------------- */
+
+.tm-workspace .spark {
+  display: block;
+  overflow: visible;
+}
+
+.tm-workspace .spark-area {
+  fill: rgba(196, 168, 104, 0.12);
+}
+
+.tm-workspace .spark-line {
+  fill: none;
+  stroke: var(--ws-gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tm-workspace .spark-dot {
+  fill: var(--ws-gold);
+}
+
+.tm-workspace .spark-ok .spark-line {
+  stroke: var(--ws-ok);
+}
+
+.tm-workspace .spark-ok .spark-dot {
+  fill: var(--ws-ok);
+}
+
+.tm-workspace .spark-ok .spark-area {
+  fill: rgba(63, 107, 72, 0.12);
+}
+
+.tm-workspace .spark-muted .spark-line {
+  stroke: var(--ws-muted-2);
+}
+
+.tm-workspace .spark-muted .spark-dot {
+  fill: var(--ws-muted-2);
+}
+
+.tm-workspace .spark-muted .spark-area {
+  fill: rgba(121, 128, 135, 0.1);
+}
+
+/* ---------------------------------------------------------------------------
+   Attention queue
+   --------------------------------------------------------------------------- */
+
+.tm-workspace .attention-panel {
+  margin-bottom: 20px;
+}
+
+.tm-workspace .attention-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 14px;
+}
+
+.tm-workspace .attention-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 8px;
+  border-top: 1px solid var(--ws-line);
+}
+
+.tm-workspace .attention-row:first-child {
+  border-top: 0;
+}
+
+.tm-workspace .attention-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--ws-surface-2);
+  color: var(--ws-ink-soft);
+}
+
+.tm-workspace .attention-row.is-risk .attention-mark {
+  background: var(--ws-risk-bg);
+  color: var(--ws-risk);
+}
+
+.tm-workspace .attention-row.is-warn .attention-mark {
+  background: var(--ws-warn-bg);
+  color: var(--ws-warn);
+}
+
+.tm-workspace .attention-row.is-info .attention-mark {
+  background: var(--ws-surface-2);
+  color: var(--ws-ink-soft);
+}
+
+.tm-workspace .attention-body {
+  min-width: 0;
+}
+
+.tm-workspace .attention-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-workspace .attention-detail {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .attention-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ws-gold-deep);
+}
+
+.tm-workspace .attention-action:hover:not(:disabled) {
+  background: rgba(196, 168, 104, 0.12);
+  color: var(--ws-gold-deep);
+}
+
+.tm-workspace .attention-action svg {
+  transition: transform var(--ws-transition-fast);
+}
+
+.tm-workspace .attention-action:hover svg {
+  transform: translateX(2px);
+}
+
+.tm-workspace .attention-panel .empty-state {
+  padding-bottom: 28px;
+}
+
+/* ---------------------------------------------------------------------------
+   Metric share bar
+   --------------------------------------------------------------------------- */
+
+.tm-workspace .metric-share {
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: var(--ws-surface-2);
+  overflow: hidden;
+}
+
+.tm-workspace .metric-share > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ws-gold);
+  transition: width var(--ws-transition-slow);
 }
 
 /* ---------------------------------------------------------------------------
@@ -2868,12 +3153,82 @@
     transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.24, 1);
   }
 
+  /* The drawer is always full width on small screens, regardless of the
+     desktop rail state. */
+  .tm-workspace .sidebar.sidebar-collapsed {
+    width: var(--ws-sidebar);
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .brand-logo {
+    width: 152px;
+    height: 52px;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .brand {
+    padding: 26px 24px 22px;
+  }
+
+  /* The rail state is a desktop affordance; on a drawer every folded block
+     comes back to its resting measurements. */
+  .tm-workspace .sidebar.sidebar-collapsed .nav-label,
+  .tm-workspace .sidebar.sidebar-collapsed .nav-submenu,
+  .tm-workspace .sidebar.sidebar-collapsed .session-card {
+    max-height: none;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .nav-label {
+    padding: 0 12px;
+    margin-bottom: 7px;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .nav-submenu {
+    margin: 2px 0 6px 21px;
+    padding-inline-start: 12px;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .session-card {
+    margin-top: 10px;
+    padding-top: 14px;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .nav-item > span,
+  .tm-workspace .sidebar.sidebar-collapsed .help-link > span {
+    max-width: 220px;
+    opacity: 1;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed
+    .nav-item
+    > svg:last-child:not(:first-child) {
+    max-width: 13px;
+    opacity: 1;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .nav-item {
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 8px 12px;
+  }
+
+  .tm-workspace .sidebar.sidebar-collapsed .help-link {
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 9px 8px;
+  }
+
+  .tm-workspace .collapse-toggle {
+    display: none;
+  }
+
   .tm-workspace .sidebar-open {
     transform: translateX(0);
     box-shadow: 30px 0 80px -40px rgba(9, 24, 37, 0.6);
   }
 
-  .tm-workspace .main-shell {
+  .tm-workspace .main-shell,
+  .tm-workspace .sidebar.sidebar-collapsed + .main-shell {
     margin-inline-start: 0;
   }
 
@@ -2933,9 +3288,18 @@
     display: none;
   }
 
-  .tm-workspace .pipeline {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 0;
+  .tm-workspace .pipeline-line {
+    grid-template-columns: 78px minmax(0, 1fr) 30px;
+    gap: 10px;
+  }
+
+  .tm-workspace .attention-row {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .tm-workspace .attention-row .badge {
+    display: none;
   }
 }
 
@@ -2976,6 +3340,18 @@
 
   .tm-workspace .editor-body {
     width: 100%;
+  }
+
+  .tm-workspace .attention-action {
+    display: none;
+  }
+
+  .tm-workspace .pipeline-trend {
+    flex-basis: 100%;
+  }
+
+  .tm-workspace .attention-detail {
+    white-space: normal;
   }
 }
 
@@ -3020,6 +3396,14 @@
 .tm-workspace .status-tabs > .button.selected,
 .tm-workspace .nav-submenu .sub-active {
   color: var(--color-gold-strong);
+}
+
+/* Table headers, activity timestamps and the footer sit at 8.5-9.5px, where
+   --ws-muted-2 (#798087) only reaches 3.9:1 on the ivory surface. */
+.tm-workspace .collection-table-head,
+.tm-workspace .activity-list li > span,
+.tm-workspace .main-footer {
+  color: var(--ws-muted);
 }
 
 /* ==========================================================================

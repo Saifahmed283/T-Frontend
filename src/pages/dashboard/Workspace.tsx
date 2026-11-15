@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bell,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Database,
@@ -70,6 +71,7 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
   const [page, setPage] = useState("overview")
   const [contentOpen, setContentOpen] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [modal, setModal] = useState<
     "search" | "help" | "notifications" | "create" | null
   >(null)
@@ -228,7 +230,12 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             <div className="nav-scrim" onClick={() => setMobileNav(false)} />
           )}
 
-          <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+          <aside
+            id="dashboard-sidebar"
+            className={`sidebar ${mobileNav ? "sidebar-open" : ""} ${
+              sidebarCollapsed ? "sidebar-collapsed" : ""
+            }`}
+          >
           <div className="brand">
             <img
               className="brand-logo"
@@ -237,16 +244,6 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               width={152}
               height={52}
             />
-            <div className="brand-subline">Content workspace</div>
-          </div>
-
-          <div className="workspace-selector">
-            <span className="workspace-monogram">T</span>
-            <div>
-              <strong>TerraMorph Advisory</strong>
-              <span>Live workspace</span>
-            </div>
-            <LockKeyhole size={13} />
           </div>
 
           <nav aria-label="Dashboard navigation">
@@ -307,10 +304,12 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             <Button
               variant="ghost"
               className="help-link"
+              aria-label="Help & documentation"
+              title="Help & documentation"
               onClick={() => setModal("help")}
             >
               <CircleHelp size={17} />
-              Help & documentation
+              <span>Help &amp; documentation</span>
             </Button>
 
             <div className="session-card">
@@ -329,6 +328,24 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                 <X size={15} />
               </Button>
             </div>
+
+            <Button
+              variant="ghost"
+              className={`collapse-toggle ${sidebarCollapsed ? "collapsed" : ""}`}
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="dashboard-sidebar"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight size={15} />
+              ) : (
+                <ChevronLeft size={15} />
+              )}
+            </Button>
           </div>
         </aside>
 
@@ -432,6 +449,7 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               <MemoOverview
                 counts={counts}
                 activity={data?.activity.items ?? []}
+                board={data?.workflowBoard ?? null}
                 onNavigate={navigate}
                 onOpenEditor={openEditor}
               />

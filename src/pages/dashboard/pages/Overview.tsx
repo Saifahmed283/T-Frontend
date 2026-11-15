@@ -1,8 +1,10 @@
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  BriefcaseBusiness,
+  CalendarClock,
+  CheckCircle2,
   ChevronRight,
   Clock3,
   Database,
@@ -15,31 +17,148 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { ActivityItem, ContentCounts } from "@/lib/api"
+import type {
+  ActivityItem,
+  ContentCounts,
+  WorkflowBoardPayload,
+} from "@/lib/api"
 
 import { collections } from "../content-model"
-import { Button, Heading } from "../ui"
+import { Badge, Button, Heading } from "../ui"
+import { Sparkline } from "../components/Sparkline"
 import {
   collectionIcons,
   Empty,
   IconTile,
+  statusLabel,
+  statusTone,
   timeAgo,
 } from "../shared"
 
-/* Overview — the pulse of the workspace.
+/* Overview — the decision page.
 
-   The band at the top is the only place we let the brand speak: it states what
-   the workspace is for and shows four numbers that are read straight from the
-   content API. Nothing here is illustrative; every figure is live. */
+   Reading order is deliberate: what needs a human (attention), then how much
+   exists (metrics), then how it is moving (pipeline), then what happened
+   (activity). Every figure is read from the content API or derived from the
+   workflow board; nothing here is illustrative. */
+
+const DAY = 86_400_000
+const WEEK = 7 * DAY
+
+type Severity = "risk" | "warn" | "info"
+
+type Attention = {
+  id: string
+  title: string
+  detail: string
+  status: string
+  severity: Severity
+  ageDays: number
+}
+
+const severityRank: Record<Severity, number> = { risk: 0, warn: 1, info: 2 }
+
+function shortDate(iso: string | null) {
+  if (!iso) return "—"
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return "—"
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+  }).format(date)
+}
+
+/* A record earns a place in the queue only when it is genuinely stuck.
+   Silence is the default: if nothing qualifies, the panel says so. */
+function attentionQueue(board: WorkflowBoardPayload | null): Attention[] {
+  if (!board) return []
+
+  const now = Date.now()
+  const queued: Attention[] = []
+
+  for (const column of Object.values(board.columns)) {
+    for (const item of column) {
+      const updated = new Date(item.updatedAt).getTime()
+      if (Number.isNaN(updated)) continue
+      const ageDays = Math.floor((now - updated) / DAY)
+      const scheduled = item.scheduledPublishAt
+        ? new Date(item.scheduledPublishAt).getTime()
+        : null
+
+      const push = (severity: Severity, detail: string) =>
+        queued.push({
+          id: item.id,
+          title: item.title || "Untitled record",
+          detail,
+          status: item.status,
+          severity,
+          ageDays,
+        })
+
+      if (item.status === "SCHEDULED" && scheduled !== null && scheduled < now) {
+        push(
+          "risk",
+          `Scheduled for ${shortDate(item.scheduledPublishAt)} and still unpublished`,
+        )
+      } else if (item.status === "REVIEW" && now - updated > 2 * DAY) {
+        push("warn", `Waiting on a reviewer for ${ageDays} days`)
+      } else if (
+        item.status === "APPROVED" &&
+        scheduled === null &&
+        ageDays >= 7
+      ) {
+        push("warn", `Approved ${ageDays} days ago with no publish date`)
+      } else if (item.status === "UNPUBLISHED" && ageDays >= 14) {
+        push("info", `Off the site for ${ageDays} days — republish or archive`)
+      } else if (item.status === "DRAFT" && ageDays >= 30) {
+        push("info", `Draft untouched for ${ageDays} days`)
+      }
+    }
+  }
+
+  return queued.sort(
+    (a, b) => severityRank[a.severity] - severityRank[b.severity] || b.ageDays - a.ageDays,
+  )
+}
+
+/* Published records bucketed by week, used only as a trend cue. Republishing
+   and unpublishing are not reconstructable from the board, so the caption
+   says exactly what this counts. */
+function publishedByWeek(
+  board: WorkflowBoardPayload | null,
+  weeks: number,
+): number[] {
+  if (!board) return []
+  const buckets = new Array<number>(weeks).fill(0)
+  const now = Date.now()
+
+  for (const item of board.columns.PUBLISHED ?? []) {
+    if (!item.publishedAt) continue
+    const published = new Date(item.publishedAt).getTime()
+    if (Number.isNaN(published)) continue
+    const index = weeks - 1 - Math.floor((now - published) / WEEK)
+    if (index >= 0 && index < weeks) buckets[index] += 1
+  }
+
+  return buckets
+}
+
+const severityIcon = {
+  risk: AlertTriangle,
+  warn: CalendarClock,
+  info: Clock3,
+} as const
 
 export function OverviewPage({
   counts,
   activity,
+  board,
   onNavigate,
   onOpenEditor,
 }: {
   counts: ContentCounts | null
   activity: ActivityItem[]
+  board: WorkflowBoardPayload | null
   onNavigate: (id: string) => void
   onOpenEditor: (collectionId: string) => void
 }) {
@@ -48,37 +167,25 @@ export function OverviewPage({
     icon: LucideIcon
     detail: string
     id: string
-    value: number
+    total: number
+    published: number
+    share: number
   }[] = [
-    {
-      name: "Case studies",
-      icon: FolderOpen,
-      detail: "Evidence ready to share",
-      id: "cases",
-      value: counts?.byKind?.cases?.total ?? 0,
-    },
-    {
-      name: "Publications",
-      icon: BookOpen,
-      detail: "Knowledge in the making",
-      id: "publications",
-      value: counts?.byKind?.publications?.total ?? 0,
-    },
-    {
-      name: "Instruments",
-      icon: Network,
-      detail: "Methods in practice",
-      id: "instruments",
-      value: counts?.byKind?.instruments?.total ?? 0,
-    },
-    {
-      name: "Experts",
-      icon: Users,
-      detail: "Advisory & delivery network",
-      id: "experts",
-      value: counts?.byKind?.experts?.total ?? 0,
-    },
-  ]
+    { name: "Case studies", icon: FolderOpen, detail: "Evidence ready to share", id: "cases" },
+    { name: "Publications", icon: BookOpen, detail: "Knowledge in the making", id: "publications" },
+    { name: "Instruments", icon: Network, detail: "Methods in practice", id: "instruments" },
+    { name: "Experts", icon: Users, detail: "Advisory & delivery network", id: "experts" },
+  ].map((m) => {
+    const bucket = counts?.byKind?.[m.id]
+    const total = bucket?.total ?? 0
+    const published = bucket?.byStatus?.PUBLISHED ?? 0
+    return {
+      ...m,
+      total,
+      published,
+      share: total > 0 ? Math.round((published / total) * 100) : 0,
+    }
+  })
 
   const pipeline = [
     { status: "DRAFT", label: "Draft" },
@@ -90,12 +197,22 @@ export function OverviewPage({
     { status: "ARCHIVED", label: "Archived" },
   ] as const
 
+  const pipelineCounts = pipeline.map(
+    (step) => counts?.byStatus?.[step.status] ?? 0,
+  )
+  const pipelineMax = Math.max(1, ...pipelineCounts)
+
   const stats = [
     { label: "Records", value: counts?.total ?? 0 },
     { label: "Published", value: counts?.byStatus?.PUBLISHED ?? 0 },
     { label: "In review", value: counts?.byStatus?.REVIEW ?? 0 },
     { label: "Collections", value: collections.length },
   ]
+
+  const attention = attentionQueue(board)
+  const blocked = attention.filter((a) => a.severity !== "info").length
+  const volume = publishedByWeek(board, 8)
+  const volumeTotal = volume.reduce((sum, value) => sum + value, 0)
 
   return (
     <>
@@ -139,6 +256,79 @@ export function OverviewPage({
         </p>
       </div>
 
+      <section className="panel attention-panel">
+        <div className="panel-heading">
+          <div>
+            <Heading level={2}>Needs your decision</Heading>
+            <p>
+              {board === null
+                ? "The workflow board has not loaded yet."
+                : blocked > 0
+                  ? `${blocked} ${blocked === 1 ? "record is" : "records are"} stuck in the pipeline.`
+                  : "Nothing is blocked. The pipeline is clear."}
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            className="text-link"
+            onClick={() => onNavigate("workflow")}
+          >
+            Open board
+            <ArrowRight size={13} />
+          </Button>
+        </div>
+
+        {attention.length > 0 ? (
+          <ul className="attention-list">
+            {attention.slice(0, 5).map((item) => {
+              const Icon = severityIcon[item.severity]
+              return (
+                <li
+                  className={`attention-row is-${item.severity}`}
+                  key={item.id}
+                >
+                  <span className="attention-mark" aria-hidden="true">
+                    <Icon size={14} strokeWidth={1.6} />
+                  </span>
+                  <div className="attention-body">
+                    <p className="attention-title">{item.title}</p>
+                    <p className="attention-detail">{item.detail}</p>
+                  </div>
+                  <Badge tone={statusTone(item.status)}>
+                    {statusLabel(item.status)}
+                  </Badge>
+                  <Button
+                    variant="ghost"
+                    className="attention-action"
+                    onClick={() => onNavigate("workflow")}
+                  >
+                    Review
+                    <ArrowRight size={13} />
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : board !== null ? (
+          <Empty icon={CheckCircle2} title="Nothing needs you">
+            Every record has an owner and a next step. New drafts, reviews and
+            schedules will surface here.
+          </Empty>
+        ) : (
+          <Empty icon={Workflow} title="Queue unavailable">
+            Open the workflow board to see every record by status.
+            <Button
+              variant="ghost"
+              className="text-link"
+              onClick={() => onNavigate("workflow")}
+            >
+              Go to board
+              <ArrowRight size={13} />
+            </Button>
+          </Empty>
+        )}
+      </section>
+
       <div className="section-label">
         <span>Content at a glance</span>
         <span className="live-label">
@@ -159,10 +349,19 @@ export function OverviewPage({
               <span>{m.name}</span>
               <m.icon size={17} strokeWidth={1.5} />
             </div>
-            <strong className="metric-value">{m.value}</strong>
+            <strong className="metric-value">{m.total}</strong>
             <div className="metric-bottom">
-              <span>{m.detail}</span>
+              <span>
+                {m.published} of {m.total} live
+              </span>
               <ArrowUpRight size={14} />
+            </div>
+            <div
+              className="metric-share"
+              role="img"
+              aria-label={`${m.share}% of ${m.name.toLowerCase()} published`}
+            >
+              <span style={{ width: `${m.share}%` }} />
             </div>
           </Button>
         ))}
@@ -230,21 +429,45 @@ export function OverviewPage({
               <Workflow size={18} strokeWidth={1.5} />
             </div>
 
-            <div className="pipeline">
-              {pipeline.map((s, i) => (
-                <div className="pipeline-step" key={s.status}>
-                  <div className={`pipeline-dot step-${i}`} />
-                  <strong>{counts?.byStatus?.[s.status] ?? 0}</strong>
-                  <span>{s.label}</span>
-                </div>
-              ))}
+            <div className="pipeline-flow">
+              {pipeline.map((step, index) => {
+                const count = pipelineCounts[index]
+                const share = Math.round((count / pipelineMax) * 100)
+                return (
+                  <Button
+                    variant="ghost"
+                    className={`pipeline-line tone-${statusTone(step.status)}`}
+                    key={step.status}
+                    onClick={() => onNavigate("workflow")}
+                  >
+                    <span className="pipeline-line-label">{step.label}</span>
+                    <span className="pipeline-track" aria-hidden="true">
+                      <span
+                        className="pipeline-fill"
+                        style={{ width: `${share}%` }}
+                      />
+                    </span>
+                    <strong className="pipeline-line-value">{count}</strong>
+                  </Button>
+                )
+              })}
             </div>
 
             <div className="pipeline-footer">
-              <span>
-                <Clock3 size={13} />
-                Schedule publishes from any record
-              </span>
+              {volumeTotal > 0 ? (
+                <span className="pipeline-trend">
+                  <Sparkline
+                    values={volume}
+                    label={`Publish dates of live records over the last ${volume.length} weeks`}
+                  />
+                  Live records by publish date · 8 weeks
+                </span>
+              ) : (
+                <span>
+                  <Clock3 size={13} />
+                  Schedule publishes from any record
+                </span>
+              )}
               <Button
                 variant="ghost"
                 className="text-link"
@@ -276,15 +499,13 @@ export function OverviewPage({
 
             {activity.length > 0 ? (
               <ul className="activity-list">
-                {activity.slice(0, 4).map((a) => (
+                {activity.slice(0, 8).map((a) => (
                   <li key={a.id}>
                     <span>{timeAgo(a.createdAt)}</span>
                     <div>
                       <p>{a.message}</p>
                       {a.user?.name && (
-                        <p className="field-hint">
-                          {a.user.name}
-                        </p>
+                        <p className="field-hint">{a.user.name}</p>
                       )}
                     </div>
                   </li>
