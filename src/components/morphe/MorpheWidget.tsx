@@ -18,7 +18,6 @@ import {
   Mic,
   MicOff,
   RotateCcw,
-  Sparkles,
   Square,
   X,
   Lightbulb,
@@ -38,6 +37,7 @@ import {
   FileDown,
   FileType2,
 } from "lucide-react";
+import { KnowledgeIcon } from "./KnowledgeIcon";
 import { api } from "@/lib/api";
 import type { MorpheChatAttachment, MorpheChatResponse } from "@/lib/api";
 import { AvatarOrb } from "./AvatarOrb";
@@ -1737,7 +1737,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
               <label className="sr-only" htmlFor="widget-message">{t("Your message", "رسالتك")}</label>
               <div className="composer-row">
                 <div className="composer-tools-left">
-                  <button type="button" className={`composer-tool${useKnowledge ? " active" : ""}`} title={useKnowledge ? t("Knowledge ON", "المعرفة مفعلة") : t("Knowledge OFF", "المعرفة معطلة")} onClick={() => setUseKnowledge((v) => !v)} disabled={phase !== "idle"} aria-pressed={useKnowledge}><Sparkles size={16} strokeWidth={1.8} /></button>
+                  <button type="button" className={`composer-tool${useKnowledge ? " active" : ""}`} title={useKnowledge ? t("Knowledge ON", "المعرفة مفعلة") : t("Knowledge OFF", "المعرفة معطلة")} onClick={() => setUseKnowledge((v) => !v)} disabled={phase !== "idle"} aria-pressed={useKnowledge}><KnowledgeIcon size={22} /></button>
                   <div className="composer-mic">
                     <button type="button" className={`composer-tool${isListening || liveActive ? " active" : ""}${liveActive ? " live" : ""}`} title={liveActive ? t("Live conversation is on", "المحادثة المباشرة مفعلة") : t("Voice input", "إدخال صوتي")} onClick={() => { if (liveActive) { stopLiveConversation(); return; } setMicMenuOpen((v) => !v); }} disabled={(!liveActive && phase !== "idle") || !speechSupported} aria-expanded={micMenuOpen} aria-pressed={liveActive || isListening}>
                       {liveActive || isListening ? <MicOff size={16} strokeWidth={1.8} /> : <Mic size={16} strokeWidth={1.8} />}
