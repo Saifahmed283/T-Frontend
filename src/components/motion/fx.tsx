@@ -445,7 +445,11 @@ export function Logo({
   const always = wordmark === "always"
   return (
     <span className={`inline-flex items-center gap-2 sm:gap-3 ${className}`}>
-      <Emblem className="h-9 w-9 shrink-0" tone={tone} />
+      {tone === "ivory" ? (
+        <img src="/logo.svg" alt="" aria-hidden className="h-9 w-9 shrink-0" />
+      ) : (
+        <Emblem className="h-9 w-9 shrink-0" tone={tone} />
+      )}
       {/* The wordmark is visually hidden below `sm` so the header reflows at
           320px (WCAG 1.4.10) but still names the logo link for screen readers;
           the emblem alone stays as the brand mark. The header opts into

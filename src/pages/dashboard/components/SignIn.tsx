@@ -330,7 +330,7 @@ export function SignInPage({
 
           <div className="tm-login__brandbody">
             <div className="tm-login__logo">
-              <img src="/logo.svg" alt="TerraMorph" width={30} height={30} />
+              <img src="/Terramorph.svg" alt="TerraMorph" />
             </div>
 
             <h2 className="tm-login__pitch">

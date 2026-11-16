@@ -8,8 +8,6 @@ import { mapAudience, usePublicCollection } from "@/lib/publicContent"
 
 import type { Lang } from "../types"
 
-import { Globe } from "./Globe"
-
 import { SectionHead } from "./SectionHead"
 
 type AudienceView = {
@@ -132,13 +130,13 @@ function Audiences({ lang }: { lang: Lang }) {
             {/* static rings */}
             <div className="absolute inset-[6%] rounded-full border border-line" />
             <div className="absolute inset-[18%] rounded-full border border-dashed border-gold/40" />
-            {/* globe */}
-            <div className="absolute inset-[27%] transition-transform duration-700 hover:scale-[1.03]">
-              {/* Radial gradient instead of `blur-2xl`: a backdrop of that size
-                  has to be rasterised and blurred as its own layer, while a
-                  gradient is painted once. */}
+            {/* brand mark inside navy circle */}
+            <style>{`@keyframes tm-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.03); opacity: 0.92; } }`}</style>
+            <div
+              className="absolute inset-[28%] transition-transform duration-700 hover:scale-[1.03] flex items-center justify-center bg-navy-3 rounded-full border border-white shadow-[0_0_50px_rgba(19,43,69,0.45)] animate-[tm-breathe_8s_ease-in-out_infinite]"
+            >
               <div className="absolute inset-0 rounded-full glow-gold" />
-              <Globe />
+              <img src="/logo.svg" alt="" aria-hidden className="relative h-55 w-55" />
             </div>
             {/* rotating ring of doors — only rotates while section is visible and on
                 non-mobile (screens with less GPU/memory benefit most from this

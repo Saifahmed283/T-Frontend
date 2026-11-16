@@ -3611,8 +3611,8 @@
 }
 
 .tm-login__logo {
-  width: 96px;
-  max-width: 60%;
+  width: 300px;
+  max-width: 80%;
   animation: tm-rise 0.7s 0.1s cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
 
@@ -3620,7 +3620,6 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
 }
 
 .tm-login__pitch {
