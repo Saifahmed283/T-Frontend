@@ -90,6 +90,7 @@ type ChatMessage = {
   content: string;
   links?: Array<{ id: string; url: string; label: string }>;
   timestamp?: string;
+  searchUsed?: boolean;
 };
 
 type Phase = "idle" | "thinking" | "streaming";
@@ -130,6 +131,18 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const ar = lang !== "en";
   const dir = ar ? "rtl" : "ltr";
   const t = (en: string, arText: string) => (ar ? arText : en);
+  const formatTime = useCallback(
+    (iso?: string) => {
+      if (!iso) return "";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "";
+      return new Intl.DateTimeFormat(ar ? "ar" : "en", {
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(date);
+    },
+    [ar]
+  );
 
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -145,6 +158,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const [useKnowledge, setUseKnowledge] = useState(true);
   const [isListening, setIsListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
+  const [lastFailedInput, setLastFailedInput] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   // Floating launcher states
@@ -164,6 +178,9 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const launcherButtonRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typewriterRef = useRef<{ cancel: (() => void) | null }>({ cancel: null });
+  const promptsScrollRef = useRef<HTMLDivElement>(null);
+  const [promptsAtStart, setPromptsAtStart] = useState(true);
+  const [promptsAtEnd, setPromptsAtEnd] = useState(false);
 
   // Initialize speech recognition
   useEffect(() => {
@@ -246,6 +263,30 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     textarea.style.overflowY = scrollHeight > maxHeight ? "auto" : "hidden";
   }, [input, phase]);
 
+  const updatePromptEdges = useCallback(() => {
+    const el = promptsScrollRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const atStart = el.scrollLeft <= 2;
+    const atEnd = maxScroll <= 2 || el.scrollLeft >= maxScroll - 2;
+    setPromptsAtStart(atStart);
+    setPromptsAtEnd(atEnd);
+  }, []);
+
+  useEffect(() => {
+    if (messages.length) return;
+    const el = promptsScrollRef.current;
+    if (!el) return;
+    updatePromptEdges();
+    const onScroll = () => updatePromptEdges();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updatePromptEdges);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updatePromptEdges);
+    };
+  }, [messages.length, updatePromptEdges, lang, open]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -259,82 +300,91 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   // Launcher idle animations & bubble rotation
   useEffect(() => {
     if (!launcherVisible || open || launcherHiding) return;
-    
-    const pill = launcherRef.current;
+
+    const pill = launcherButtonRef.current;
     if (pill) {
-      pill.classList.add('idle-float', 'idle-pulse');
+      pill.classList.add("idle-float", "idle-pulse");
     }
-    
-    // Rotate bubbles every 4 seconds
-    const bubbles = [
-      t("Hi there! 👋", "أهلاً! 👋"),
-      t("Need help with a project?", "تحتاج مساعدة في مشروع؟"),
-      t("Ask me anything", "اسألني أي شيء"),
-      t("Let's shape your idea", "لنشكّل فكرتك معاً"),
-    ];
-    
+
     const rotateBubble = () => {
       if (!launcherVisible || open || launcherHiding) return;
-      setCurrentBubble((prev) => (prev + 1) % bubbles.length);
+      setCurrentBubble((prev) => (prev + 1) % 4);
       bubbleTimerRef.current = setTimeout(rotateBubble, 4000);
     };
-    
-    bubbleTimerRef.current = setTimeout(rotateBubble, 2000);
-    
+
+    bubbleTimerRef.current = setTimeout(rotateBubble, 2500);
+
     return () => {
       if (pill) {
-        pill.classList.remove('idle-float', 'idle-pulse');
+        pill.classList.remove("idle-float", "idle-pulse");
       }
-      bubbleTimerRef.current && clearTimeout(bubbleTimerRef.current);
+      if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
     };
-  }, [launcherVisible, open, launcherHiding, t]);
+  }, [launcherVisible, open, launcherHiding]);
 
-  // Auto-hide launcher after 10 seconds of inactivity
+  // Auto-hide launcher after inactivity (only before first conversation)
   useEffect(() => {
-    if (!launcherVisible || open || messages.length > 0) {
-      hideTimerRef.current && clearTimeout(hideTimerRef.current);
+    if (!launcherVisible || open || messages.length > 0 || launcherExpanded) {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       return;
     }
-    
+
     hideTimerRef.current = setTimeout(() => {
       setLauncherHiding(true);
       setTimeout(() => {
         setLauncherVisible(false);
         setLauncherHiding(false);
-      }, 500);
-    }, 10000);
-    
+      }, 450);
+    }, 12000);
+
     return () => {
-      hideTimerRef.current && clearTimeout(hideTimerRef.current);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     };
-  }, [launcherVisible, open, messages.length]);
+  }, [launcherVisible, open, messages.length, launcherExpanded]);
 
   // Mouse proximity detection - show launcher when mouse nears bottom-right
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      const launcher = launcherRef.current;
-      if (!launcher || open) return;
-      
-      const rect = launcher.getBoundingClientRect();
+      if (open) return;
+
+      const target = launcherVisible ? launcherWrapperRef.current : launcherRef.current;
+      if (!target) return;
+
+      const rect = target.getBoundingClientRect();
       const launcherCenterX = rect.left + rect.width / 2;
       const launcherCenterY = rect.top + rect.height / 2;
       const distance = Math.hypot(e.clientX - launcherCenterX, e.clientY - launcherCenterY);
-      
-      // If mouse is within 200px of launcher and it's hidden, show it
+
       const wasNear = mouseNearRef.current;
-      const isNear = distance < 200 && !launcherVisible;
-      
-      if (isNear && !wasNear) {
+      const isNear = distance < 220;
+
+      if (!launcherVisible && isNear && !wasNear) {
         mouseNearRef.current = true;
         setLauncherVisible(true);
-      } else if (!isNear && wasNear && distance > 250) {
+        setLauncherHiding(false);
+      } else if (!isNear && wasNear && distance > 260) {
         mouseNearRef.current = false;
+      } else if (launcherVisible && isNear) {
+        // Keep it awake while user is near
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
       }
     };
-    
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, [launcherVisible, open]);
+
+  // When chat closes, bring launcher back
+  useEffect(() => {
+    if (!open) {
+      setLauncherVisible(true);
+      setLauncherHiding(false);
+      setLauncherExpanded(false);
+      setShowBubbles(true);
+    } else {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    }
+  }, [open]);
 
   const typewriter = useCallback(
     (
@@ -390,23 +440,33 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   }, [isListening, t]);
 
   const startOver = useCallback(() => {
+    cancelStream();
     setMessages([]);
     setSessionId(null);
     setError("");
+    setLastFailedInput(null);
     setInput("");
     setPhase("idle");
     setConfirmClear(false);
     setUseKnowledge(true);
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* noop */ }
     textareaRef.current?.focus();
-  }, []);
+  }, [cancelStream]);
 
   const handleSend = useCallback(async (value?: string) => {
     const text = (value ?? input).trim();
     if (!text || phase !== "idle") return;
+    if (text.length > MAX_MESSAGE) return;
+
+    // Stop listening if active
+    if (isListening) {
+      recognitionRef.current?.abort();
+      setIsListening(false);
+    }
 
     setInput("");
     setError("");
+    setLastFailedInput(null);
     cancelStream();
 
     const userMessage: ChatMessage = {
@@ -417,10 +477,12 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     };
 
     const replyId = crypto.randomUUID();
-    setMessages((prev) => [...prev, userMessage, { id: replyId, role: "morphe", content: "" }]);
+    setMessages((prev) => [
+      ...prev,
+      userMessage,
+      { id: replyId, role: "morphe", content: "", timestamp: new Date().toISOString() },
+    ]);
     setPhase("thinking");
-
-    await new Promise((r) => setTimeout(r, 350));
 
     try {
       const res = await api.morpheChat(sessionId, text, lang, useKnowledge);
@@ -431,13 +493,21 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
 
       setPhase("streaming");
 
-      const fullReply = res.reply;
+      const fullReply = res.reply || t("I’m here. Could you tell me a bit more?", "أنا هنا. هل يمكنك إخباري بالمزيد؟");
+      if (res.search_used) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === replyId ? { ...m, searchUsed: true } : m))
+        );
+      }
       const cancel = typewriter(fullReply, (ch) => {
         setMessages((prev) =>
           prev.map((m) => (m.id === replyId ? { ...m, content: m.content + ch } : m))
         );
       }, () => {
         setPhase("idle");
+        setMessages((prev) =>
+          prev.map((m) => (m.id === replyId ? { ...m, timestamp: m.timestamp || new Date().toISOString() } : m))
+        );
         if (res.links && res.links.length > 0) {
           setMessages((prev) => [
             ...prev,
@@ -455,23 +525,24 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       typewriterRef.current.cancel = cancel;
     } catch {
       setError(t("Couldn't get a response. Please try again.", "تعذّر الحصول على رد. يرجى المحاولة مرة أخرى."));
-      setMessages((prev) => prev.filter((m) => !(m.role === "morphe" && m.content === "")));
+      setLastFailedInput(text);
+      setMessages((prev) => prev.filter((m) => !(m.role === "morphe" && m.content === "" && !m.links?.length)));
       setPhase("idle");
     }
-  }, [input, phase, sessionId, lang, useKnowledge, cancelStream, t]);
+  }, [input, phase, sessionId, lang, useKnowledge, cancelStream, t, isListening, typewriter]);
 
   const downloadConversation = useCallback(() => {
     const blob = new Blob(
-      [messages.map((m) => `${m.role === "user" ? "You" : "TerraMorph AI"}:\n${m.content}`).join("\n\n")],
+      [messages.map((m) => `${m.role === "user" ? t("You", "أنت") : "Morphe"}:\n${m.content}`).join("\n\n")],
       { type: "text/plain;charset=utf-8" }
     );
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "terramorph-conversation.txt";
+    link.download = "morphe-conversation.txt";
     link.click();
     URL.revokeObjectURL(url);
-  }, [messages]);
+  }, [messages, t]);
 
   const copyMessage = useCallback(async (content: string, id: string) => {
     try {
@@ -485,27 +556,31 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
 
   const renderMessageContent = (content: string, role: "morphe" | "user") => {
     // Split by URLs and render as clickable links
-    const parts = content.split(/(https?:\/\/[^\s)]+)/g);
-    return parts.map((part, i) =>
-      /^https?:\/\//.test(part) ? (
-        <a
-          key={i}
-          href={part}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            color: role === "user" ? "#E4C57E" : "#C9A227",
-            textDecoration: "underline",
-            fontWeight: 600,
-            wordBreak: "break-word",
-          }}
-        >
-          {part}
-        </a>
-      ) : (
-        <span key={i}>{part}</span>
-      )
-    );
+    const parts = content.split(/(https?:\/\/[^\s]+)/g);
+    return parts.map((part, i) => {
+      if (!/^https?:\/\//.test(part)) return <span key={i}>{part}</span>;
+      const match = part.match(/^(https?:\/\/[^\s)]+)([),.!?;:]*)$/);
+      const url = match?.[1] ?? part;
+      const trailing = match?.[2] ?? "";
+      return (
+        <span key={i}>
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              color: role === "user" ? "#E4C57E" : "#C9A227",
+              textDecoration: "underline",
+              fontWeight: 600,
+              wordBreak: "break-word",
+            }}
+          >
+            {url}
+          </a>
+          {trailing}
+        </span>
+      );
+    });
   };
 
   const renderLinks = (links: Array<{ id: string; url: string; label: string }>) => (
@@ -761,29 +836,33 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         /* ===== SCROLL AREA ===== */
         .widget-scroll {
           flex: 1; overflow-y: auto; overflow-x: hidden;
-          padding: 20px 18px;
-          display: flex; flex-direction: column; gap: 16px;
+          padding: 18px 16px;
+          display: flex; flex-direction: column; gap: 14px;
           background: #F3F0E6; min-height: 0;
         }
 
         /* ===== WELCOME SCREEN ===== */
-        .widget-welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 20px; width: 100%; box-sizing: border-box; }
+        .widget-welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 12px; width: 100%; box-sizing: border-box; }
         .welcome-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #C9A227; }
         .widget-welcome h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; line-height: 1.2; color: #0F1C2E; margin: 0; word-wrap: break-word; }
         .widget-welcome h2 em { font-style: italic; color: #16263F; }
         .welcome-lead { font-size: 15px; color: #6B7280; margin: 0; max-width: 100%; }
-        .widget-prompts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; }
-        .widget-prompts > span { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7280; text-align: left; padding-left: 4px; }
+        .widget-prompts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+        .widget-prompts > span { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7280; text-align: left; padding-left: 2px; }
+        .prompts-wrap { position: relative; }
         .prompts-scroll {
-          display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 8px;
+          display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 10px;
           scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-          /* Gradient fade on both edges */
-          mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
-          -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+          scrollbar-width: none;
         }
-        .prompts-scroll::-webkit-scrollbar { height: 1px; }
-        .prompts-scroll::-webkit-scrollbar-track { background: transparent; }
-        .prompts-scroll::-webkit-scrollbar-thumb { background: #C9A227; border-radius: 2px; }
+        .prompts-scroll::-webkit-scrollbar { display: none; }
+        .prompts-fade {
+          position: absolute; top: 0; bottom: 8px; width: 28px; pointer-events: none; z-index: 1;
+          transition: opacity 0.2s ease;
+        }
+        .prompts-fade.start { inset-inline-start: 0; background: linear-gradient(to right, #F3F0E6 10%, rgba(243,240,230,0)); }
+        .prompts-fade.end { inset-inline-end: 0; background: linear-gradient(to left, #F3F0E6 10%, rgba(243,240,230,0)); }
+        .prompts-fade.hidden { opacity: 0; }
         .prompt-btn {
           display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
           padding: 12px 14px; border-radius: 14px;
@@ -799,52 +878,60 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .prompt-btn small { font-size: 10.5px; font-weight: 400; color: #6B7280; line-height: 1.3; }
 
         /* ===== MESSAGES ===== */
-        .widget-message { display: flex; flex-direction: column; gap: 6px; animation: slideIn 0.3s ease-out forwards; width: 100%; box-sizing: border-box; }
-        @keyframes slideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
-        .widget-message-label { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #C9A227; }
-        .widget-message.morphe .widget-message-label { color: #C9A227; }
-        .widget-message.user .widget-message-label { color: #6B7280; margin-left: auto; }
-        .widget-message.user .widget-message-content { margin-left: auto; }
-        .widget-message.user .widget-copy { display: none; }
+        .widget-messages { display: flex; flex-direction: column; gap: 14px; }
+        .widget-message { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; }
+        .widget-message-meta { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+        .widget-message.user .widget-message-meta { justify-content: flex-end; }
+        .widget-message-label { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #C9A227; display:flex; align-items:center; gap:6px; }
+        .widget-message.user .widget-message-label { color: #6B7280; }
+        .kb-badge { font-size: 9px; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 999px; background: rgba(201,162,39,0.12); border: 1px solid rgba(201,162,39,0.35); color: #8a6a12; text-transform: none; font-weight: 600; }
+        .widget-time { font-size: 10.5px; color: #8A8F98; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+        .widget-message.user .widget-message-body { align-items: flex-end; }
+        .widget-message-body { display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
 
         .widget-message-content {
-          max-width: 85%;
-          padding: 12px 16px;
-          border-radius: 20px;
+          max-width: 86%;
+          padding: 11px 15px;
+          border-radius: 18px;
           white-space: pre-wrap;
           word-break: break-word;
-          background: linear-gradient(135deg, #FFFFFF, #F3F0E6);
+          background: linear-gradient(135deg, #FFFFFF, #F7F4EA);
           color: #1A1A1A;
           border: 1px solid #D8D4C4;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-          position: relative;
+          box-shadow: 0 2px 10px rgba(15,28,46,0.05);
+          line-height: 1.55;
+          font-size: 14.5px;
         }
         .widget-message.user .widget-message-content {
           background: linear-gradient(135deg, #0F1C2E, #16263F);
           color: #FBF9F0;
-          border: 1px solid rgba(201,162,39,0.4);
-          box-shadow: 0 8px 24px rgba(15,28,46,0.25);
+          border: 1px solid rgba(201,162,39,0.35);
+          box-shadow: 0 6px 18px rgba(15,28,46,0.18);
         }
-        .widget-message-links { margin-top: 4px; }
+        .widget-message-links { margin-top: 0; }
+        .widget-message-links > div { margin-top: 0 !important; }
 
-        .widget-thinking { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 12px; color: #C9A227; }
-        .widget-thinking .dots i { width: 6px; height: 6px; border-radius: 50%; background: #C9A227; animation: pulseDot 1.4s infinite; }
-        .widget-thinking .dots i:nth-child(2) { animation-delay: 0.2s; }
-        .widget-thinking .dots i:nth-child(3) { animation-delay: 0.4s; }
-        .widget-thinking .caret { width: 2px; height: 18px; background: #C9A227; animation: caretBlink 1s infinite; }
+        .widget-thinking { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; vertical-align: middle; }
+        .widget-thinking .dots { display:inline-flex; gap:4px; align-items:center; }
+        .widget-thinking .dots i { width: 6px; height: 6px; border-radius: 50%; background: #C9A227; animation: pulseDot 1.2s infinite ease-in-out; display:inline-block; }
+        .widget-thinking .dots i:nth-child(2) { animation-delay: 0.15s; }
+        .widget-thinking .dots i:nth-child(3) { animation-delay: 0.3s; }
+        .widget-thinking .caret { width: 2px; height: 1.1em; background: #C9A227; animation: caretBlink 0.9s infinite; display:inline-block; border-radius:1px; }
         @keyframes pulseDot { 0%,100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
         @keyframes caretBlink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
 
+        .widget-actions { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
         .widget-copy {
-          position: absolute; bottom: 8px; right: 8px;
-          display: flex; align-items: center; gap: 4px;
-          padding: 4px 8px; border-radius: 6px;
-          background: rgba(255,255,255,0.8); border: 1px solid #D8D4C4;
-          font-size: 10.5px; font-weight: 600; color: #1A1A1A; cursor: pointer; transition: all 0.2s;
+          display: inline-flex; align-items: center; gap: 4px;
+          padding: 3px 8px; border-radius: 999px;
+          background: transparent; border: 1px solid #D8D4C4;
+          font-size: 10.5px; font-weight: 600; color: #6B7280; cursor: pointer; transition: all 0.2s;
         }
-        .widget-copy:hover { background: #FFFFFF; border-color: #C9A227; color: #C9A227; }
+        .widget-copy:hover { background: #FFFFFF; border-color: #C9A227; color: #8a6a12; }
 
-        .widget-error { font-size: 12px; color: #B42318; margin-top: 8px; padding: 8px 12px; background: rgba(180,35,24,0.1); border-radius: 8px; border: 1px solid rgba(180,35,24,0.2); width: 100%; box-sizing: border-box; }
+        .widget-error { font-size: 12px; color: #B42318; margin-top: 8px; padding: 8px 12px; background: rgba(180,35,24,0.08); border-radius: 10px; border: 1px solid rgba(180,35,24,0.18); width: 100%; box-sizing: border-box; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .error-retry { border: 1px solid rgba(180,35,24,0.25); background: #fff; color: #B42318; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink:0; }
+        .error-retry:hover { background: rgba(180,35,24,0.06); }
 
         /* ===== COMPOSER ===== */
         .widget-composer {
@@ -930,29 +1017,29 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
               ref={launcherButtonRef}
               className={`launcher-pill${launcherExpanded ? " expanded" : ""}${launcherHiding ? " hiding" : ""}`}
               onClick={() => {
-                if (launcherExpanded) {
-                  const willOpen = !open;
-                  setOpen(willOpen);
-                  if (willOpen && messages.length === 0 && !greeted) {
-                    setGreeted(true);
-                  }
-                } else {
-                  setLauncherExpanded(true);
-                  setShowBubbles(false);
-                  hideTimerRef.current && clearTimeout(hideTimerRef.current);
+                setLauncherExpanded(true);
+                setShowBubbles(false);
+                if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+                setOpen(true);
+                if (messages.length === 0 && !greeted) {
+                  setGreeted(true);
                 }
               }}
               onMouseEnter={() => {
                 setLauncherExpanded(true);
                 setShowBubbles(false);
-                hideTimerRef.current && clearTimeout(hideTimerRef.current);
+                if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
               }}
               onMouseLeave={() => {
                 if (!open) {
-                  setTimeout(() => setLauncherExpanded(false), 500);
+                  setTimeout(() => setLauncherExpanded(false), 350);
                 }
               }}
-              aria-label={t("Talk to Morphe", "تحدث مع مورفي")}
+              onFocus={() => {
+                setLauncherExpanded(true);
+                setShowBubbles(false);
+              }}
+              aria-label={t("Open Morphe chat", "افتح محادثة مورفي")}
               aria-expanded={open}
               whileTap={{ scale: 0.98 }}
               style={{ position: "relative" }}
@@ -974,19 +1061,26 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         )}
       </AnimatePresence>
       
-      {/* Launcher re-appear trigger when hidden */}
+      {/* Proximity hotspot when hidden */}
       {!launcherVisible && !open && (
-        <motion.div
+        <div
           ref={launcherRef}
-          className="launcher-pill showing"
           onMouseEnter={() => {
             setLauncherVisible(true);
+            setLauncherHiding(false);
           }}
-          style={{ position: "fixed", bottom: 40, right: 24, opacity: 0, pointerEvents: "none" }}
-          animate={{ opacity: 0 }}
-        >
-          <AvatarOrb size={32} tracking={false} pulse={false} />
-        </motion.div>
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            bottom: 24,
+            right: 16,
+            width: 96,
+            height: 96,
+            borderRadius: 24,
+            opacity: 0,
+            zIndex: 1099,
+          }}
+        />
       )}
 
       {/* ===== PANEL ===== */}
@@ -1068,80 +1162,126 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                       <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
                         {t("NOT SURE WHERE TO START?", "لا تعرف من أين تبدأ؟")}
                       </motion.span>
-                      <div className="prompts-scroll" role="list" aria-label={t("Conversation starters", "بدايات المحادثة")}>
-                        {promptCategories.map((item, index) => {
-                          const Icon = promptIcons[item.category as keyof typeof promptIcons];
-                          return (
-                            <motion.button
-                              key={item.category}
-                              className="prompt-btn"
-                              onClick={() => handleSend(t(item.prompt.en, item.prompt.ar))}
-                              disabled={phase !== "idle"}
-                              initial={{ opacity: 0, y: 12 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.18 + index * 0.06 }}
-                              whileHover={{ y: -2 }}
-                              whileTap={{ scale: 0.98 }}
-                              role="listitem"
-                            >
-                              <span className="prompt-icon"><Icon size={14} /></span>
-                              <span>
-                                <strong>{t(item.label.en, item.label.ar)}</strong>
-                                <small>{t(item.description.en, item.description.ar)}</small>
-                              </span>
-                            </motion.button>
-                          );
-                        })}
+                      <div className="prompts-wrap">
+                        <div className={`prompts-fade start${promptsAtStart ? " hidden" : ""}`} aria-hidden="true" />
+                        <div
+                          className="prompts-scroll"
+                          role="list"
+                          aria-label={t("Conversation starters", "بدايات المحادثة")}
+                          ref={promptsScrollRef}
+                          onScroll={updatePromptEdges}
+                        >
+                          {promptCategories.map((item, index) => {
+                            const Icon = promptIcons[item.category as keyof typeof promptIcons];
+                            return (
+                              <motion.button
+                                key={item.category}
+                                className="prompt-btn"
+                                onClick={() => handleSend(t(item.prompt.en, item.prompt.ar))}
+                                disabled={phase !== "idle"}
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.18 + index * 0.06 }}
+                                whileHover={{ y: -2 }}
+                                whileTap={{ scale: 0.98 }}
+                                role="listitem"
+                              >
+                                <span className="prompt-icon"><Icon size={14} /></span>
+                                <span>
+                                  <strong>{t(item.label.en, item.label.ar)}</strong>
+                                  <small>{t(item.description.en, item.description.ar)}</small>
+                                </span>
+                              </motion.button>
+                            );
+                          })}
+                        </div>
+                        <div className={`prompts-fade end${promptsAtEnd ? " hidden" : ""}`} aria-hidden="true" />
                       </div>
                     </div>
                   </motion.div>
                 ) : (
                   <div className="widget-messages">
                     <AnimatePresence initial={false}>
-                      {messages.map((message, index) => (
-                        <motion.article
-                          key={message.id}
-                          className={`widget-message ${message.role}`}
-                          layout
-                          initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{ type: "spring", stiffness: 280, damping: 26 }}
-                        >
-                          {message.role === "user" && (
-                            <div className="widget-message-label">
-                              {t("YOU", "أنت")}
-                            </div>
-                          )}
-                          <div className="widget-message-content" dir="auto">
-                            {renderMessageContent(message.content, message.role)}
-                            {phase === "streaming" && index === messages.length - 1 && message.role === "morphe" && (
-                              <span className="widget-thinking">
-                                {message.content
-                                  ? <span className="caret" aria-hidden="true" />
-                                  : <span className="dots" aria-hidden="true"><i /><i /><i /></span>}
-                              </span>
+                      {messages.map((message, index) => {
+                        const isStreamingMorphe =
+                          phase === "streaming" && index === messages.length - 1 && message.role === "morphe";
+                        const showMeta =
+                          message.role === "user" ||
+                          Boolean(message.content) ||
+                          Boolean(message.links?.length) ||
+                          isStreamingMorphe;
+
+                        return (
+                          <motion.article
+                            key={message.id}
+                            className={`widget-message ${message.role}`}
+                            layout
+                            initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 8, scale: 0.985 }}
+                            transition={{ type: "spring", stiffness: 280, damping: 26 }}
+                          >
+                            {showMeta && (
+                              <div className="widget-message-meta">
+                                <span className="widget-message-label">
+                                  {message.role === "user" ? t("YOU", "أنت") : t("MORPHE", "مورفي")}
+                                  {message.role === "morphe" && message.searchUsed ? (
+                                    <span className="kb-badge">{t("Knowledge", "معرفة")}</span>
+                                  ) : null}
+                                </span>
+                                {message.timestamp ? (
+                                  <time className="widget-time" dateTime={message.timestamp}>
+                                    {formatTime(message.timestamp)}
+                                  </time>
+                                ) : null}
+                              </div>
                             )}
-                          </div>
-                          {message.role === "morphe" && message.links && message.links.length > 0 && (
-                            <div className="widget-message-links">{renderLinks(message.links)}</div>
-                          )}
-                          {message.role === "morphe" && message.content && !(phase === "streaming" && index === messages.length - 1) && (
-                            <button className="widget-copy" onClick={() => copyMessage(message.content, message.id)}>
-                              {copied === message.id ? <Check size={13} /> : <Copy size={13} />}
-                              {copied === message.id ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
-                            </button>
-                          )}
-                        </motion.article>
-                      ))}
+                            <div className="widget-message-body">
+                              {(message.content || isStreamingMorphe) && (
+                                <div className="widget-message-content" dir="auto">
+                                  {renderMessageContent(message.content, message.role)}
+                                  {isStreamingMorphe && (
+                                    <span className="widget-thinking">
+                                      {message.content
+                                        ? <span className="caret" aria-hidden="true" />
+                                        : <span className="dots" aria-hidden="true"><i /><i /><i /></span>}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              {message.role === "morphe" && message.links && message.links.length > 0 && (
+                                <div className="widget-message-links">{renderLinks(message.links)}</div>
+                              )}
+                              {message.role === "morphe" && message.content && !isStreamingMorphe && (
+                                <div className="widget-actions">
+                                  <button className="widget-copy" onClick={() => copyMessage(message.content, message.id)}>
+                                    {copied === message.id ? <Check size={13} /> : <Copy size={13} />}
+                                    {copied === message.id ? t("Copied", "تم النسخ") : t("Copy", "نسخ")}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </motion.article>
+                        );
+                      })}
                     </AnimatePresence>
                   </div>
                 )}
               </AnimatePresence>
 
               {error && (
-                <motion.p className="widget-error" role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
-                  {error}
-                </motion.p>
+                <motion.div className="widget-error" role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+                  <span>{error}</span>
+                  {lastFailedInput && phase === "idle" && (
+                    <button
+                      type="button"
+                      className="error-retry"
+                      onClick={() => handleSend(lastFailedInput)}
+                    >
+                      {t("Retry", "إعادة المحاولة")}
+                    </button>
+                  )}
+                </motion.div>
               )}
               <div ref={endRef} />
             </div>
