@@ -23,6 +23,7 @@
     "check:full": "tsc --noEmit && vitest run && node scripts/a11y.mjs"
   },
   "dependencies": {
+    "docx": "^9.15.4",
     "framer-motion": "^14.13.0",
     "lucide-react": "1.57.0",
     "react": "^19.0.0",

@@ -627,6 +627,13 @@ function request<T>(
   return promise
 }
 
+export type MorpheChatAttachment = {
+  name: string
+  type?: string
+  size?: number
+  text?: string
+}
+
 export type MorpheChatResponse = {
   session_id: string
   reply: string
@@ -635,6 +642,13 @@ export type MorpheChatResponse = {
   slots: Record<string, unknown>
   links: Array<{ id: string; url: string; label: string }>
   search_used?: boolean
+  suggestions?: string[]
+  citations?: Array<{ id: string; title: string; url?: string }>
+  brief?: {
+    summary: string
+    fields: Array<{ id: string; label: string; value: string }>
+    progress: number
+  }
 }
 
 export const api = {
@@ -1118,10 +1132,24 @@ export const api = {
   fieldErrors: (err: unknown) => extractFieldErrors(err),
 
   /** Chat with Morphe, the intake assistant. */
-  morpheChat: (sessionId: string | null, message: string | null, lang: "en" | "ar", useSearch?: boolean) =>
+  morpheChat: (
+    sessionId: string | null,
+    message: string | null,
+    lang: "en" | "ar",
+    useSearch?: boolean,
+    attachments?: MorpheChatAttachment[],
+    voiceGender?: "female" | "male"
+  ) =>
     request<MorpheChatResponse>("/api/v1/morphe/chat", {
       method: "POST",
-      body: JSON.stringify({ session_id: sessionId, message, lang, use_search: useSearch ?? false }),
+      body: JSON.stringify({
+        session_id: sessionId,
+        message,
+        lang,
+        use_search: useSearch ?? false,
+        voice_gender: voiceGender,
+        ...(attachments && attachments.length ? { attachments } : {}),
+      }),
     }),
 
   /** Morphe health check. */
