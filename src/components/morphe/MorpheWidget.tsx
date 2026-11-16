@@ -397,6 +397,17 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     }
   }, []);
 
+  // Ensure voiceProfile matches current language (ar/en)
+  useEffect(() => {
+    const profiles = getProfilesForLanguage(ar ? "ar" : "en");
+    const currentProfile = profiles.find((p) => p.id === voiceProfile);
+    if (!currentProfile && profiles.length > 0) {
+      // Switch to first profile for current language (female by default)
+      const defaultProfile = profiles.find((p) => p.gender === "female") ?? profiles[0];
+      setVoiceProfile(defaultProfile.id);
+    }
+  }, [ar, voiceProfile]);
+
   // First visit (no saved profile, no messages): run the intro before chatting.
   useEffect(() => {
     if (!open) return;
@@ -418,6 +429,15 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       const pool = voices.filter((v) => v.lang?.toLowerCase().startsWith(ar ? "ar" : "en"));
       const list = pool.length ? pool : voices;
       setNaturalVoices(list.some((v) => NATURAL_VOICE.test(v.name) || ONLINE_VOICE.test(v.name) || /siri/i.test(v.name) || !v.localService));
+      
+      // Debug: log available voices for current language
+      if (ar) {
+        const arVoices = voices.filter((v) => v.lang?.toLowerCase().startsWith("ar"));
+        console.log(`[Morphe TTS] Arabic voices available: ${arVoices.length}`, arVoices.map(v => `${v.name} (${v.lang})`));
+        if (arVoices.length === 0) {
+          console.warn("[Morphe TTS] No Arabic voices installed in browser. Arabic TTS will not work properly.");
+        }
+      }
     };
     evaluate();
     window.speechSynthesis.addEventListener?.("voiceschanged", evaluate);
@@ -681,6 +701,10 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
 
     const profiles = getProfilesForLanguage(ar ? "ar" : "en");
     const profile = profiles.find((p) => p.id === profileId) ?? profiles[0];
+    
+    // Debug: log TTS attempt
+    console.log(`[Morphe TTS] Speaking with profile: ${profile.id} (${profile.locale}), lang: ${ar ? "ar" : "en"}, text length: ${spoken.length}`);
+    
     const chunks = toSpeechChunks(spoken);
     const seq = ++speechSeqRef.current;
 
@@ -696,7 +720,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .map((voice) => ({ voice, score: scoreVoice(voice, profile, ar) }))
         .filter((entry) => entry.score > -1000)
         .sort((a, b) => b.score - a.score);
-      if (ranked[0]) utter.voice = ranked[0].voice;
+      
+      if (ranked[0]) {
+        utter.voice = ranked[0].voice;
+        console.log(`[Morphe TTS] Selected voice: ${ranked[0].voice.name} (${ranked[0].voice.lang}), score: ${ranked[0].score}`);
+      } else {
+        console.warn(`[Morphe TTS] No matching voice found for locale ${profile.locale}, using default`);
+      }
       
       // Apply the profile's distinct personality (rate/pitch)
       utter.rate = profile.rate;
@@ -705,7 +735,10 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       if (index === chunks.length - 1) {
         utter.onend = () => { if (seq === speechSeqRef.current) onDone(); };
       }
-      utter.onerror = () => { if (seq === speechSeqRef.current) onDone(); };
+      utter.onerror = (e) => { 
+        console.error(`[Morphe TTS] Speech error:`, e); 
+        if (seq === speechSeqRef.current) onDone(); 
+      };
       window.speechSynthesis.speak(utter);
     });
     // Chrome can leave the queue paused right after cancel().
