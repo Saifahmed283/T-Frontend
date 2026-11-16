@@ -55,21 +55,14 @@ export default function Site(props: Props) {
 
   // no intro and enable it in an effect so the prerendered HTML is stable.
 
-  const [intro, setIntro] = useState(false)
+  const [intro, setIntro] = useState(() => {
+    if (props.hub || props.section || props.page) return false
+    try { return !sessionStorage.getItem("tm-intro") } catch { return false }
+  })
 
   const [heroReady, setHeroReady] = useState(true)
 
   const mounted = useRef(false)
-
-  useEffect(() => {
-    if (!props.hub && !props.section && !props.page) {
-      try {
-        if (!sessionStorage.getItem("tm-intro")) setIntro(true)
-      } catch {
-        /* storage unavailable */
-      }
-    }
-  }, [props.hub, props.section, props.page])
 
   useEffect(() => {
     if (section) {
@@ -114,7 +107,7 @@ export default function Site(props: Props) {
   // Only reveal the chatbot after the cookie banner has been dismissed
   // (consent given or already saved). While the banner is up, the widget
   // stays hidden so it never sits on top of the consent layer.
-  const chatVisible = consentMounted && !showBanner
+  const chatVisible = consentMounted && !showBanner && !intro
 
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>

@@ -329,7 +329,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const [liveInterim, setLiveInterim] = useState("");
 
   const [launcherExpanded, setLauncherExpanded] = useState(false);
-  const [launcherVisible, setLauncherVisible] = useState(true);
+  const [launcherVisible, setLauncherVisible] = useState(false);
   const [launcherHiding, setLauncherHiding] = useState(false);
   const [currentBubble, setCurrentBubble] = useState(0);
   const [showBubbles, setShowBubbles] = useState(true);
@@ -604,6 +604,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
+  }, []);
+
+  // Show launcher after component mounts — Site.tsx only mounts MorpheWidget
+  // after intro AND cookie consent are both finished.
+  useEffect(() => {
+    const timer = setTimeout(() => setLauncherVisible(true), 100);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
