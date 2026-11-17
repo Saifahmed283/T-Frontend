@@ -389,6 +389,9 @@ export type SubmissionInput = {
   source?: string
 
   payload?: Record<string, unknown>
+
+  /** Preferred language, so decision emails reply in the visitor's language. */
+  locale?: "en" | "ar"
 }
 
 export type SubmissionReceipt = {
@@ -399,6 +402,9 @@ export type SubmissionReceipt = {
   status: string
 
   createdAt: string
+
+  /** Short-lived capability used by the public form to attach a CV. */
+  uploadToken: string
 }
 
 export type SessionInfo = {
@@ -421,6 +427,36 @@ export type SessionInfo = {
 
 export type SubmissionStatus = "NEW" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "ARCHIVED"
 
+export type SubmissionNote = {
+  id: string
+
+  body: string
+
+  fromStatus: SubmissionStatus | null
+
+  toStatus: SubmissionStatus | null
+
+  createdAt: string
+
+  author: { id: string; name: string } | null
+}
+
+export type SubmissionAttachment = {
+  id: string
+
+  kind: "CV" | "DOCUMENT"
+
+  filename: string
+
+  mimeType: string
+
+  size: number
+
+  url: string
+
+  createdAt: string
+}
+
 export type Submission = {
   id: string
 
@@ -438,7 +474,33 @@ export type Submission = {
 
   payload: unknown
 
+  locale: string
+
+  reviewedAt: string | null
+
+  reviewedById: string | null
+
+  decisionNote: string | null
+
+  rejectionReason: string | null
+
+  expertId: string | null
+
+  notes: SubmissionNote[]
+
+  attachments: SubmissionAttachment[]
+
   createdAt: string
+
+  updatedAt: string
+}
+
+export type SubmissionDecisionInput = {
+  status: SubmissionStatus
+
+  note?: string
+
+  reason?: string
 }
 
 export class ApiError extends Error {
@@ -698,16 +760,20 @@ export const api = {
 
   submissionGet: (id: string) => request<Submission>(`/api/v1/submissions/${encodeURIComponent(id)}`),
 
-  submissionUpdateStatus: (id: string, status: SubmissionStatus) =>
+  submissionDecide: (id: string, decision: SubmissionDecisionInput) =>
     request<Submission>(`/api/v1/submissions/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(decision),
     }),
 
   submissionDelete: (id: string) =>
     request<{ deleted: boolean }>(`/api/v1/submissions/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  /** Authenticated, inline-safe URL for a submission attachment. */
+  submissionAttachmentUrl: (submissionId: string, attachmentId: string) =>
+    `/api/v1/submissions/${encodeURIComponent(submissionId)}/attachments/${encodeURIComponent(attachmentId)}/content`,
 
   activity: (params: { limit?: number; before?: string } = {}) =>
     request<ActivityFeed>("/api/v1/activity", {}, params),
@@ -718,6 +784,25 @@ export const api = {
 
       body: JSON.stringify(input),
     }),
+
+  /** Attach a CV to a just-created submission using its capability token. */
+  submissionAttachmentUpload: (
+    submissionId: string,
+    token: string,
+    file: File,
+    kind: "CV" | "DOCUMENT" = "DOCUMENT",
+  ) => {
+    const form = new FormData()
+
+    form.append("token", token)
+    form.append("kind", kind)
+    form.append("file", file)
+
+    return request<SubmissionAttachment>(
+      `/api/v1/submissions/${encodeURIComponent(submissionId)}/attachments`,
+      { method: "POST", body: form },
+    )
+  },
 
   /* Content workspace */
 
@@ -1014,10 +1099,25 @@ export const api = {
 
   /* Data Subject Requests */
 
-  dataRequests: (params?: { page?: number; pageSize?: number; status?: string; search?: string }) =>
-    request<Paginated<DataSubjectRequest>>(
-      `/api/v1/data-requests${params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : ""}`,
-    ),
+  dataRequests: (
+    params: { page?: number; pageSize?: number; status?: string; search?: string } = {},
+  ) => {
+    // Build the query key by key: passing the whole object to URLSearchParams
+    // serializes absent filters as the literal string "undefined", which the
+    // API then rejects as an invalid status enum.
+    const q = new URLSearchParams()
+
+    if (params.status) q.set("status", params.status)
+    if (params.search) q.set("search", params.search)
+    if (params.page) q.set("page", String(params.page))
+    if (params.pageSize) q.set("pageSize", String(params.pageSize))
+
+    const qs = q.toString()
+
+    return request<Paginated<DataSubjectRequest>>(
+      `/api/v1/data-requests${qs ? `?${qs}` : ""}`,
+    )
+  },
 
   dataRequestCreate: (data: {
     type: DataRequestType

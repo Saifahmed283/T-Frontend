@@ -21,7 +21,10 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { collections } from "./content-model"
+import { getMessage } from "@/lib/messages"
+
+import { collections, type FieldDefinition } from "./content-model"
+import type { DashboardLang } from "./i18n"
 import { Heading } from "./ui"
 
 /* Shared vocabulary for the workspace: navigation, per-collection icons and the
@@ -143,15 +146,99 @@ export function statusTone(
   return "neutral"
 }
 
-export const statusLabel = (key: string) =>
-  key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, " ")
+export function statusLabel(key: string, lang: DashboardLang = "en") {
+  const catalogKey = `status.${key}`
+  const translated = getMessage(catalogKey, lang)
+  return translated === catalogKey
+    ? key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, " ")
+    : translated
+}
 
-export function timeAgo(iso: string) {
+export function timeAgo(iso: string, lang: DashboardLang = "en") {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return "just now"
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  return `${Math.floor(s / 86400)}d ago`
+  if (s < 60) return getMessage("time.justNow", lang)
+  if (s < 3600) return getMessage("time.minutes", lang, { n: Math.floor(s / 60) })
+  if (s < 86400) return getMessage("time.hours", lang, { n: Math.floor(s / 3600) })
+  return getMessage("time.days", lang, { n: Math.floor(s / 86400) })
+}
+
+/* Content-model field labels are data, not UI copy, and several keys reuse the
+   same English label with different meanings. Translating by the English label
+   keeps that data intact while giving Arabic editors fully localized fields. */
+const FIELD_LABEL_AR: Record<string, string> = {
+  Title: "العنوان",
+  Name: "الاسم",
+  Description: "الوصف",
+  Biography: "السيرة الذاتية",
+  Client: "العميل",
+  Sector: "القطاع",
+  "Sector (Arabic)": "القطاع (بالعربية)",
+  Year: "السنة",
+  "Audience tag": "وسم الجمهور",
+  "Audience tag (Arabic)": "وسم الجمهور (بالعربية)",
+  "Who to ask": "من تسأل",
+  "Verification URL": "رابط التحقق",
+  Author: "المؤلف",
+  "Publication date": "تاريخ النشر",
+  "Content type": "نوع المحتوى",
+  "Content type (Arabic)": "نوع المحتوى (بالعربية)",
+  Language: "اللغة",
+  "Library meta": "بيانات المكتبة",
+  "Library meta (Arabic)": "بيانات المكتبة (بالعربية)",
+  "Free download": "تنزيل مجاني",
+  "LDIA domain": "مجال LDIA",
+  Geography: "الجغرافيا",
+  "External reference": "مرجع خارجي",
+  License: "الترخيص",
+  Tags: "الوسوم",
+  "G-stage": "مرحلة G",
+  Format: "الصيغة",
+  "Format (Arabic)": "الصيغة (بالعربية)",
+  Price: "السعر",
+  "Price (Arabic)": "السعر (بالعربية)",
+  "Seats left": "المقاعد المتبقية",
+  Level: "المستوى",
+  "Start date": "تاريخ البدء",
+  "Booking link": "رابط الحجز",
+  Expertise: "الخبرة",
+  Country: "الدولة",
+  Availability: "التوفر",
+  Organisation: "الجهة",
+  Sectors: "القطاعات",
+  Languages: "اللغات",
+  Location: "الموقع",
+  "Salary band": "نطاق الراتب",
+  "Contract type": "نوع العقد",
+  "Application deadline": "موعد إغلاق التقديم",
+  Status: "الحالة",
+  Meta: "بيانات وصفية",
+  Heading: "العنوان الرئيسي",
+  "Short description": "وصف مختصر",
+  Kicker: "العنوان التمهيدي",
+  Introduction: "المقدمة",
+  "Meta description": "الوصف الوصفي",
+  "Call to action": "دعوة للإجراء",
+  Order: "الترتيب",
+  "Contact person": "شخص التواصل",
+}
+
+const FIELD_HINT_AR: Record<string, string> = {
+  "Only share contact details with explicit consent.": "شارك بيانات التواصل فقط بموافقة صريحة.",
+  "AR, EN or AR/EN.": "عربي، إنجليزي أو عربي/إنجليزي.",
+  "e.g. Sep 2026 · 9 min": "مثال: سبتمبر 2026 · ٩ دقائق",
+  "true or false": "صحيح أو خطأ",
+  "Separate tags with commas.": "افصل الوسوم بفواصل.",
+  "e.g. Three days, in person": "مثال: ثلاثة أيام، حضورياً",
+  "e.g. EGP 18,000 per seat": "مثال: ١٨٬٠٠٠ جنيه لكل مقعد",
+}
+
+export function fieldLabel(field: FieldDefinition, lang: DashboardLang) {
+  return lang === "ar" ? FIELD_LABEL_AR[field.label] ?? field.label : field.label
+}
+
+export function fieldHint(field: FieldDefinition, lang: DashboardLang) {
+  if (!field.hint) return undefined
+  return lang === "ar" ? FIELD_HINT_AR[field.hint] ?? field.hint : field.hint
 }
 
 export function formatSize(bytes: number) {
@@ -198,7 +285,10 @@ export function Empty({
         <Icon size={22} strokeWidth={1.4} />
       </span>
       <Heading level={3}>{title}</Heading>
-      <p>{children}</p>
+      {/* Use a div, not a p: several callers pass <p> children, which would
+          otherwise nest <p> inside <p> and break HTML/hydration. */
+      }
+      <div className="empty-copy">{children}</div>
       {action}
     </div>
   )

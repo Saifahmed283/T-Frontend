@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Image as ImageIcon, Plus, Search, Copy, X, ChevronLeft, ChevronRight } from "lucide-react"
+import { Image as ImageIcon, Plus, Search, Copy, X } from "lucide-react"
 
 import { SkeletonCard, SkeletonRegion } from "@/components/ui"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { api, type Asset } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "../ui"
+import { Pagination } from "../components/Pagination"
 
 import { Alert, Button, Field, Heading, Input, Modal } from "../ui"
 import { Empty, formatSize } from "../shared"
+import { useDashboardLang } from "../i18n"
 
 const PAGE_SIZE = 24
 // Keep these in sync with the server (assets.service.ts): a client that accepts
@@ -24,6 +26,7 @@ const ALLOWED_TYPES = [
 ]
 
 export function MediaPage({ canEdit }: { canEdit: boolean }) {
+  const { t, errorMessage } = useDashboardLang()
   const [assets, setAssets] = useState<Asset[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -62,23 +65,30 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
       setStorageEnabled(res.storageEnabled)
     } catch (ex) {
       if (id !== requestId.current) return
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [debouncedSearch, page])
+    /* toastError is intentionally omitted — useToastActions recreates it each
+       render, which would otherwise refetch the library in a loop. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, page, errorMessage])
 
   useEffect(() => {
     void load()
   }, [load])
 
+  // Another tab uploading, renaming or deleting a file updates this list.
+  useRealtimeEvent(["assets"], () => void load(), 200)
+
   const validateFile = (file: File): string | null => {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return `File type ${file.type || "unknown"} is not allowed. Allowed: images and PDF files.`
+      return t("media.typeInvalid", {
+        type: file.type || t("media.typeUnknown"),
+      })
     }
     if (file.size > MAX_FILE_SIZE) {
-      return `File size ${formatSize(file.size)} exceeds the 15 MB limit.`
+      return t("media.tooLarge", { size: formatSize(file.size) })
     }
     return null
   }
@@ -95,11 +105,10 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
       for (const file of fileArray) {
         await api.assetUpload(file)
       }
-      success("Files uploaded")
+      success(t("media.uploaded"))
       await load()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ""
@@ -130,10 +139,9 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
       setAssets((a) => a.filter((x) => x.id !== id))
       if (assets.length === 1 && page > 1) setPage((p) => p - 1)
       else await load()
-      success("File deleted")
+      success(t("media.deleted"))
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -145,19 +153,18 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
     setAssets((a) => a.map((x) => (x.id === asset.id ? { ...x, alt } : x)))
     try {
       await api.assetUpdateAlt(asset.id, alt)
-      success("Alt text saved")
+      success(t("media.altSaved"))
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     }
   }
 
   const copyUrl = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url)
-      success("URL copied to clipboard")
+      success(t("media.urlCopied"))
     } catch {
-      toastError("Could not copy URL")
+      toastError(t("media.copyFailed"))
     }
   }
 
@@ -170,8 +177,8 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>Media library</Heading>
-          <p>Upload and manage images and documents for your content.</p>
+          <Heading level={2}>{t("media.title")}</Heading>
+          <p>{t("media.subtitle")}</p>
         </div>
         <div className="panel-heading-actions">
           <input
@@ -187,17 +194,13 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
             disabled={busy || !storageEnabled || !canEdit}
             onClick={() => inputRef.current?.click()}
           >
-            <Plus size={15} /> Upload
+            <Plus size={15} /> {t("media.upload")}
           </Button>
         </div>
       </div>
 
       {!storageEnabled && (
-        <Alert
-          tone="warning"
-          title="Media storage not configured"
-          body="Storage is not configured on this environment, so uploads stay disabled."
-        />
+        <Alert tone="warning" title={t("media.storageTitle")} body={t("media.storageBody")} />
       )}
 
       <div
@@ -208,17 +211,15 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
         onClick={() => inputRef.current?.click()}
       >
         {loading && assets.length === 0 ? (
-          <SkeletonRegion label="Loading media" className="media-grid">
+          <SkeletonRegion label={t("media.loading")} className="media-grid">
             {Array.from({ length: 6 }, (_, i) => (
               <SkeletonCard key={i} className="h-56" />
             ))}
           </SkeletonRegion>
         ) : assets.length === 0 ? (
-          <Empty icon={ImageIcon} title="No files yet">
-            <p>Drag and drop files here, or click to upload.</p>
-            <p className="text-xs text-slate-strong mt-1">
-              Allowed: JPEG, PNG, GIF, WebP, SVG and PDF (max 15 MB)
-            </p>
+          <Empty icon={ImageIcon} title={t("media.empty")}>
+            <p>{t("media.emptyBody")}</p>
+            <p className="text-xs text-slate-strong mt-1">{t("media.allowed")}</p>
           </Empty>
         ) : (
           <ul className="media-grid" aria-busy={loading}>
@@ -241,10 +242,10 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
                     {a.filename}
                   </p>
                   <p className="media-meta">
-                    {formatSize(a.size)} · {a.mimeType.split("/")[1] ?? "file"}
+                    {formatSize(a.size)} · {a.mimeType.split("/")[1] ?? t("media.file")}
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Alt text · EN">
+                    <Field label={t("media.altEn")}>
                       <Input
                         value={altDraft[a.id]?.en ?? a.alt?.en ?? ""}
                         onChange={(e) =>
@@ -257,10 +258,10 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
                           }))
                         }
                         onBlur={(e) => void saveAlt(a, "en", e.target.value)}
-                        placeholder="Describe the image"
+                        placeholder={t("media.describeEn")}
                       />
                     </Field>
-                    <Field label="Alt text · AR">
+                    <Field label={t("media.altAr")}>
                       <Input
                         value={altDraft[a.id]?.ar ?? a.alt?.ar ?? ""}
                         onChange={(e) =>
@@ -273,7 +274,7 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
                           }))
                         }
                         onBlur={(e) => void saveAlt(a, "ar", e.target.value)}
-                        placeholder="وصف الصورة"
+                        placeholder={t("media.describeAr")}
                         dir="rtl"
                         lang="ar"
                       />
@@ -283,16 +284,16 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
                     <Button
                       variant="ghost"
                       onClick={() => copyUrl(a.url)}
-                      aria-label="Copy URL"
-                      title="Copy URL"
+                      aria-label={t("media.copyUrl")}
+                      title={t("media.copyUrl")}
                     >
                       <Copy size={14} />
                     </Button>
                     <Button
                       variant="ghost"
                       onClick={() => openPreview(a)}
-                      aria-label="Preview"
-                      title="Preview"
+                      aria-label={t("media.preview")}
+                      title={t("media.preview")}
                     >
                       <ImageIcon size={14} />
                     </Button>
@@ -302,7 +303,7 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
                         className="text-danger"
                         disabled={busy}
                         onClick={() => void remove(a.id)}
-                        aria-label={`Delete ${a.filename}`}
+                        aria-label={t("media.deleteFile", { name: a.filename })}
                       >
                         <X size={14} />
                       </Button>
@@ -315,29 +316,12 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
         )}
       </div>
 
-      {totalPages > 1 && (
-        <div className="panel-foot" style={{ justifyContent: "space-between" }}>
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page <= 1 || loading}
-            >
-              <ChevronLeft size={14} />
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page >= totalPages || loading}
-            >
-              <ChevronRight size={14} />
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        disabled={loading}
+      />
 
       {previewOpen && previewAsset && (
         <Modal title={previewAsset.filename} onClose={() => setPreviewOpen(false)} wide>
@@ -357,10 +341,10 @@ export function MediaPage({ canEdit }: { canEdit: boolean }) {
             )}
             <div className="mt-4 flex gap-2 justify-center">
               <Button variant="secondary" onClick={() => copyUrl(previewAsset.url)}>
-                <Copy size={14} /> Copy URL
+                <Copy size={14} /> {t("media.copyUrl")}
               </Button>
               <Button variant="primary" onClick={() => window.open(previewAsset.url, "_blank")}>
-                Open in new tab
+                {t("media.openNewTab")}
               </Button>
             </div>
           </div>

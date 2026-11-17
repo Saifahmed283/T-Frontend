@@ -1,30 +1,15 @@
 import { useCallback, useEffect, useState } from "react"
-import { Plus, Search, X, FileText, Download, Trash2, AlertCircle, CheckCircle, Clock, RefreshCw, AlertTriangle } from "lucide-react"
+import { Plus, Search, FileText, Download, Trash2, RefreshCw, AlertTriangle } from "lucide-react"
 
 import { api, type DataSubjectRequest, type DataRequestType } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "../ui"
+import { Pagination } from "../components/Pagination"
 
 import { Badge, Button, Field, Heading, Input, Modal, Select, Textarea } from "../ui"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui"
 import { Empty } from "../shared"
-
-const TYPE_LABELS: Record<DataRequestType, string> = {
-  ACCESS: "Access my data",
-  RECTIFICATION: "Correct my data",
-  ERASURE: "Delete my data",
-  RESTRICTION: "Restrict processing",
-  PORTABILITY: "Port my data",
-  OBJECTION: "Object to processing",
-  WITHDRAW_CONSENT: "Withdraw consent",
-}
-
-const STATUS_LABELS: Record<DataSubjectRequest["status"], string> = {
-  PENDING: "Pending",
-  IN_PROGRESS: "In progress",
-  COMPLETED: "Completed",
-  REJECTED: "Rejected",
-}
+import { useDashboardLang } from "../i18n"
 
 const STATUS_TONES: Record<DataSubjectRequest["status"], "neutral" | "warning" | "success" | "brand" | "error"> = {
   PENDING: "warning",
@@ -36,6 +21,7 @@ const STATUS_TONES: Record<DataSubjectRequest["status"], "neutral" | "warning" |
 const PAGE_SIZE = 20
 
 export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
+  const { t, lang, errorMessage } = useDashboardLang()
   const [requests, setRequests] = useState<DataSubjectRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -64,6 +50,9 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
 
   const { success, error: toastError } = useToastActions()
 
+  const typeLabel = (type: DataRequestType) => t(`dr.type.${type}`)
+  const statusText = (status: DataSubjectRequest["status"]) => t(`dr.status.${status}`)
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -77,12 +66,13 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
       setTotalPages(res.pagination.totalPages)
       setTotal(res.pagination.total)
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setLoading(false)
     }
-  }, [search, statusFilter, page])
+    /* toastError is intentionally omitted: it is recreated on every render. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, statusFilter, page, errorMessage])
 
   useEffect(() => {
     if (canEdit) {
@@ -92,16 +82,27 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
     }
   }, [load, canEdit])
 
+  // Public submissions, email verification and admin edits all change this
+  // list. Keep the current form untouched while it is being filled in.
+  useRealtimeEvent(
+    ["dataRequests"],
+    () => {
+      if (!canEdit || showCreate || editing || deleteConfirm || deleting) return
+      void load()
+    },
+    250,
+  )
+
   const validateForm = () => {
     const errors: Record<string, string> = {}
-    if (!formData.email) errors.email = "Email is required"
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) errors.email = "Enter a valid email address"
-    if (!formData.type) errors.type = "Select a request type"
+    if (!formData.email) errors.email = t("dr.errEmailRequired")
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) errors.email = t("dr.errEmailInvalid")
+    if (!formData.type) errors.type = t("dr.errTypeRequired")
     if (formData.type === "RECTIFICATION" && !formData.details) {
-      errors.details = "Details are required for rectification requests"
+      errors.details = t("dr.errRectificationDetails")
     }
     if (formData.type === "ERASURE" && !formData.details) {
-      errors.details = "Please explain the reason for erasure request"
+      errors.details = t("dr.errErasureDetails")
     }
     setFormErrors(errors)
     return Object.keys(errors).length === 0
@@ -116,10 +117,10 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
     try {
       if (editing) {
         await api.dataRequestUpdate(editing.id, formData)
-        success("Request updated")
+        success(t("dr.updated"))
       } else {
         await api.dataRequestCreate(formData)
-        success("Request submitted")
+        success(t("dr.submitted"))
       }
       setShowCreate(false)
       setEditing(null)
@@ -127,8 +128,7 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
       setFormErrors({})
       await load()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     }
   }
 
@@ -145,11 +145,10 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
     setDeleting(deleteConfirm.id)
     try {
       await api.dataRequestDelete(deleteConfirm.id)
-      success("Request deleted")
+      success(t("dr.deleted"))
       await load()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setDeleting(null)
       setDeleteConfirm(null)
@@ -191,10 +190,9 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
 
-      success(`Data export downloaded for ${request.email}`)
+      success(t("dr.exported", { email: request.email }))
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     }
   }
 
@@ -202,12 +200,12 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>Data Subject Requests</Heading>
-          <p>Manage GDPR/PDPL data subject requests: access, rectification, erasure, and more.</p>
+          <Heading level={2}>{t("dr.title")}</Heading>
+          <p>{t("dr.subtitle")}</p>
         </div>
         {canEdit && (
           <Button variant="primary" onClick={openCreate}>
-            <Plus size={15} /> New Request
+            <Plus size={15} /> {t("dr.newRequest")}
           </Button>
         )}
       </div>
@@ -218,11 +216,11 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search requests..."
-            aria-label="Search data requests"
+            placeholder={t("dr.search")}
+            aria-label={t("dr.searchAria")}
           />
         </div>
-        <Field label="Status">
+        <Field label={t("dr.status")}>
           <Select
             value={statusFilter}
             onChange={(e) => {
@@ -230,11 +228,11 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
               setPage(1)
             }}
           >
-            <option value="">All statuses</option>
-            <option value="PENDING">Pending</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="REJECTED">Rejected</option>
+            <option value="">{t("dr.allStatuses")}</option>
+            <option value="PENDING">{t("dr.status.PENDING")}</option>
+            <option value="IN_PROGRESS">{t("dr.status.IN_PROGRESS")}</option>
+            <option value="COMPLETED">{t("dr.status.COMPLETED")}</option>
+            <option value="REJECTED">{t("dr.status.REJECTED")}</option>
           </Select>
         </Field>
       </div>
@@ -246,11 +244,11 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
           ))}
         </div>
       ) : requests.length === 0 ? (
-        <Empty icon={FileText} title="No requests yet">
-          <p>Data subject requests will appear here.</p>
+        <Empty icon={FileText} title={t("dr.empty")}>
+          <p>{t("dr.emptyBody")}</p>
           {canEdit && (
             <Button className="mt-2" onClick={openCreate}>
-              <Plus size={15} /> Submit your first request
+              <Plus size={15} /> {t("dr.firstRequest")}
             </Button>
           )}
         </Empty>
@@ -260,29 +258,31 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t("dr.colType")}</TableHead>
+                  <TableHead>{t("dr.colEmail")}</TableHead>
+                  <TableHead>{t("dr.colName")}</TableHead>
+                  <TableHead>{t("dr.colStatus")}</TableHead>
+                  <TableHead>{t("dr.colCreated")}</TableHead>
+                  <TableHead>{t("dr.colActions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {requests.map((req) => (
                   <TableRow key={req.id}>
                     <TableCell>
-                      <span className="font-medium text-navy">{TYPE_LABELS[req.type]}</span>
+                      <span className="font-medium text-navy">{typeLabel(req.type)}</span>
                     </TableCell>
                     <TableCell>{req.email}</TableCell>
                     <TableCell>{req.name ?? "—"}</TableCell>
                     <TableCell>
                       <Badge tone={STATUS_TONES[req.status]}>
-                        {STATUS_LABELS[req.status]}
+                        {statusText(req.status)}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-mono text-[10px] tracking-wide text-slate-strong">
-                      {new Date(req.createdAt).toLocaleDateString()}
+                      {new Date(req.createdAt).toLocaleDateString(
+                        lang === "ar" ? "ar-EG" : "en-GB",
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
                             variant="ghost"
                             size="sm"
                             onClick={() => openEdit(req)}
-                            aria-label={`Edit ${TYPE_LABELS[req.type]}`}
+                            aria-label={t("dr.edit", { type: typeLabel(req.type) })}
                           >
                             <FileText size={14} />
                           </Button>
@@ -300,7 +300,7 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
                           variant="ghost"
                           size="sm"
                           onClick={() => exportRequest(req)}
-                          aria-label="Export data"
+                          aria-label={t("dr.export")}
                         >
                           <Download size={14} />
                         </Button>
@@ -311,11 +311,11 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
                             className="text-danger"
                             disabled={deleting === req.id || (deleteConfirm !== null && deleteConfirm.id !== req.id)}
                             onClick={() => handleDelete(req.id)}
-                            aria-label={`Delete ${TYPE_LABELS[req.type]}`}
+                            aria-label={t("dr.delete", { type: typeLabel(req.type) })}
                           >
                             {deleteConfirm?.id === req.id ? (
                               <>
-                                <AlertTriangle size={14} className="animate-pulse" /> Confirm
+                                <AlertTriangle size={14} className="animate-pulse" /> {t("dr.confirm")}
                               </>
                             ) : deleting === req.id ? (
                               <RefreshCw size={14} className="animate-spin" />
@@ -332,35 +332,19 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
             </Table>
           </div>
 
-          {totalPages > 1 && (
-            <div className="panel-foot" style={{ justifyContent: "space-between" }}>
-              <span>
-                Page {page} of {totalPages} · {total} total
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => setPage(Math.max(1, page - 1))}
-                  disabled={page <= 1 || loading}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setPage(Math.min(totalPages, page + 1))}
-                  disabled={page >= totalPages || loading}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            total={total}
+            disabled={loading}
+          />
         </>
       )}
 
       {showCreate && (
         <Modal
-          title={editing ? "Edit Request" : "New Data Subject Request"}
+          title={editing ? t("dr.editRequest") : t("dr.newDataRequest")}
           onClose={() => {
             setShowCreate(false)
             setEditing(null)
@@ -370,18 +354,14 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
           wide
         >
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="Request Type" error={formErrors.type} required>
+            <Field label={t("dr.requestType")} error={formErrors.type} required>
               <Select
                 value={formData.type}
                 onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value as DataRequestType }))}
               >
-                <option value="ACCESS">Access my data</option>
-                <option value="RECTIFICATION">Correct my data</option>
-                <option value="ERASURE">Delete my data</option>
-                <option value="RESTRICTION">Restrict processing</option>
-                <option value="PORTABILITY">Port my data</option>
-                <option value="OBJECTION">Object to processing</option>
-                <option value="WITHDRAW_CONSENT">Withdraw consent</option>
+                {(["ACCESS", "RECTIFICATION", "ERASURE", "RESTRICTION", "PORTABILITY", "OBJECTION", "WITHDRAW_CONSENT"] as DataRequestType[]).map((type) => (
+                  <option key={type} value={type}>{typeLabel(type)}</option>
+                ))}
               </Select>
             </Field>
 
@@ -394,29 +374,29 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
               />
             </Field>
 
-            <Field label="Name" error={formErrors.name}>
+            <Field label={t("dr.name")} error={formErrors.name}>
               <Input
                 value={formData.name}
                 onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="Full name"
+                placeholder={t("dr.fullName")}
               />
             </Field>
 
-            <Field label="Details" error={formErrors.details} hint="Required for rectification and erasure requests">
+            <Field label={t("dr.details")} error={formErrors.details} hint={t("dr.detailsHint")}>
               <Textarea
                 rows={4}
                 value={formData.details}
                 onChange={(e) => setFormData((prev) => ({ ...prev, details: e.target.value }))}
-                placeholder="Additional context or specific data points..."
+                placeholder={t("dr.detailsPlaceholder")}
               />
             </Field>
 
             <div className="flex justify-end gap-2 pt-4 border-t border-line">
               <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>
-                Cancel
+                {t("dr.cancel")}
               </Button>
               <Button type="submit" variant="primary" disabled={loading}>
-                {editing ? "Save Changes" : "Submit Request"}
+                {editing ? t("dr.saveChanges") : t("dr.submitRequest")}
               </Button>
             </div>
           </form>
@@ -425,28 +405,28 @@ export function DataRequestsPage({ canEdit }: { canEdit: boolean }) {
 
       {deleteConfirm && (
         <Modal
-          title="Confirm Deletion"
+          title={t("dr.confirmDelete")}
           onClose={() => setDeleteConfirm(null)}
           wide
         >
           <div className="space-y-4">
-            <p>Are you sure you want to delete this data subject request?</p>
+            <p>{t("dr.deleteQuestion")}</p>
             <p className="text-sm text-navy-2">
-              <strong>Type:</strong> {TYPE_LABELS[deleteConfirm.type]} &nbsp;|&nbsp;
-              <strong>Email:</strong> {deleteConfirm.email}
+              <strong>{t("dr.typeLabel")}</strong> {typeLabel(deleteConfirm.type)} &nbsp;|&nbsp;
+              <strong>{t("dr.emailLabel")}</strong> {deleteConfirm.email}
             </p>
             <p className="text-sm text-slate">
-              This action cannot be undone. The request record will be permanently removed.
+              {t("dr.cannotUndo")}
             </p>
             <div className="flex justify-end gap-2 pt-4 border-t border-line">
               <Button type="button" variant="secondary" onClick={() => setDeleteConfirm(null)}>
-                Cancel
+                {t("dr.cancel")}
               </Button>
               <Button type="button" variant="secondary" disabled={deleting === deleteConfirm?.id} onClick={confirmDelete}>
                 {deleting === deleteConfirm?.id ? (
-                  <span className="flex items-center gap-2"><RefreshCw size={14} className="animate-spin" /> Deleting...</span>
+                  <span className="flex items-center gap-2"><RefreshCw size={14} className="animate-spin" /> {t("dr.deleting")}</span>
                 ) : (
-                  "Delete Request"
+                  t("dr.deleteRequest")
                 )}
               </Button>
             </div>

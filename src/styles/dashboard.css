@@ -567,43 +567,97 @@
 
 /* ---------------------------------------------------------------------------
    Toast notifications (stacked)
+
+   A toast is a small piece of editorial stationery: paper surface, a single
+   coloured accent rule, tabular timing and one quiet gold hairline. Tone is
+   carried by the accent and icon rather than by colouring the whole sentence,
+   so every message stays readable in both the light and dark analytics themes.
    --------------------------------------------------------------------------- */
 
 .tm-workspace .toast-container {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
   z-index: 100;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  width: min(390px, calc(100vw - 32px));
   pointer-events: none;
-  max-width: 380px;
 }
 
 .tm-workspace .toast {
+  --tm-toast-accent: var(--ws-gold);
+  --tm-toast-tint: var(--ws-gold-glow);
+
+  position: relative;
   pointer-events: auto;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
+  gap: 12px;
+  overflow: hidden;
+  padding: 13px 14px 15px;
+  padding-inline-start: 16px;
   border: 1px solid var(--ws-line);
+  border-inline-start: 3px solid var(--tm-toast-accent);
+  border-radius: 12px;
+  background: var(--ws-surface-raised);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 34px rgba(8, 21, 36, 0.2);
+  color: var(--ws-ink);
   font-size: 12px;
   line-height: 1.55;
-  background: var(--ws-surface);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-  animation: tm-slide-in 0.3s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  animation: tm-toast-in 320ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
 
-@keyframes tm-slide-in {
+/* A single gold hairline makes even a plain confirmation feel considered. */
+.tm-workspace .toast::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 46px;
+  height: 1px;
+  background: var(--tm-toast-accent);
+  opacity: 0.75;
+}
+
+/* The timer drains toward the dismiss edge; persistent toasts have no timer. */
+.tm-workspace .toast::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 2px;
+  transform-origin: left center;
+  background: var(--tm-toast-accent);
+  opacity: 0.45;
+  animation: tm-toast-progress var(--tm-toast-duration, 6000ms) linear forwards;
+}
+
+.tm-workspace .toast.toast-persistent::after {
+  display: none;
+}
+
+@keyframes tm-toast-in {
   from {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(18px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes tm-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }
 
@@ -611,10 +665,13 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   margin-top: 1px;
+  background: var(--tm-toast-tint);
+  color: var(--tm-toast-accent);
 }
 
 .tm-workspace .toast-content {
@@ -623,59 +680,75 @@
 }
 
 .tm-workspace .toast-title {
-  font-weight: 500;
-  margin-bottom: 2px;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.005em;
 }
 
 .tm-workspace .toast-body {
-  font-size: 11px;
-  opacity: 0.85;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ws-muted);
 }
 
 .tm-workspace .toast-dismiss {
   flex-shrink: 0;
-  margin-top: -4px;
+  margin-top: -5px;
+  margin-inline-end: -5px;
   padding: 4px;
+  opacity: 0.55;
+  transition: opacity var(--ws-transition-fast);
+}
+
+.tm-workspace .toast-dismiss:hover {
+  opacity: 1;
+}
+
+.tm-workspace .toast-action {
+  align-self: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tm-toast-accent);
 }
 
 .tm-workspace .toast-error {
-  border-color: var(--ws-risk-border, #efd2cc);
-  color: var(--ws-risk, #8f1f1f);
-}
-
-.tm-workspace .toast-error .toast-icon {
-  background: var(--ws-risk-bg, #fdf4f2);
-  color: var(--ws-risk, #8f1f1f);
+  --tm-toast-accent: var(--ws-risk);
+  --tm-toast-tint: var(--ws-risk-bg);
 }
 
 .tm-workspace .toast-warning {
-  border-color: var(--ws-warning-border, #f5e6b8);
-  color: var(--ws-warning-strong, #7a5200);
-}
-
-.tm-workspace .toast-warning .toast-icon {
-  background: var(--ws-warning-bg, #fef9ec);
-  color: var(--ws-warning-strong, #7a5200);
+  --tm-toast-accent: var(--ws-warning-strong);
+  --tm-toast-tint: var(--ws-warning-bg);
 }
 
 .tm-workspace .toast-success {
-  border-color: var(--ws-ok-border, #cfe2d2);
-  color: var(--ws-ok, #2f6b3a);
-}
-
-.tm-workspace .toast-success .toast-icon {
-  background: var(--ws-ok-bg, #f2f8f2);
-  color: var(--ws-ok, #2f6b3a);
+  --tm-toast-accent: var(--ws-ok);
+  --tm-toast-tint: var(--ws-ok-bg);
 }
 
 .tm-workspace .toast-info {
-  border-color: var(--ws-brand-border, #d6e9f8);
-  color: var(--ws-brand, #1e5a8a);
+  --tm-toast-accent: var(--ws-brand);
+  --tm-toast-tint: var(--ws-brand-bg);
 }
 
-.tm-workspace .toast-info .toast-icon {
-  background: var(--ws-brand-bg, #eff7fc);
-  color: var(--ws-brand, #1e5a8a);
+/* Direction-aware entrance and timing bar. */
+[dir="rtl"] .tm-workspace .toast {
+  animation-name: tm-toast-in-rtl;
+}
+
+@keyframes tm-toast-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+[dir="rtl"] .tm-workspace .toast::after {
+  transform-origin: right center;
 }
 
 /* ---------------------------------------------------------------------------
@@ -718,7 +791,11 @@
 
 .tm-workspace .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  /* Logical inset so the spine mirrors with the shell in RTL. The main shell
+     reserves space with margin-inline-start, so a physical `left: 0` here
+     would drop the sidebar on top of the content in Arabic. */
+  inset-block: 0;
+  inset-inline-start: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -2054,6 +2131,18 @@
   margin-bottom: 20px;
 }
 
+/* On Overview the queue is the primary action surface, not a sidebar card. */
+.tm-workspace .attention-panel--lead {
+  border-color: rgba(196, 168, 104, 0.36);
+  box-shadow:
+    inset 0 2px 0 rgba(196, 168, 104, 0.5),
+    var(--ws-shadow-sm);
+}
+
+.tm-workspace .attention-panel--lead .panel-heading {
+  padding-bottom: 4px;
+}
+
 .tm-workspace .attention-list {
   display: flex;
   flex-direction: column;
@@ -2687,7 +2776,8 @@
   font-size: 19px;
 }
 
-.tm-workspace .empty-state p {
+.tm-workspace .empty-state p,
+.tm-workspace .empty-state .empty-copy {
   max-width: 42ch;
   font-size: 11.5px;
   line-height: 1.6;
@@ -3297,6 +3387,11 @@
     transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.24, 1);
   }
 
+  /* In RTL the drawer is anchored to the right, so it hides to the right. */
+  .tm-workspace[dir="rtl"] .sidebar {
+    transform: translateX(100%);
+  }
+
   /* The drawer is always full width on small screens, regardless of the
      desktop rail state. */
   .tm-workspace .sidebar.sidebar-collapsed {
@@ -3374,6 +3469,10 @@
   .tm-workspace .sidebar-open {
     transform: translateX(0);
     box-shadow: 30px 0 80px -40px rgba(9, 24, 37, 0.6);
+  }
+
+  .tm-workspace[dir="rtl"] .sidebar-open {
+    box-shadow: -30px 0 80px -40px rgba(9, 24, 37, 0.6);
   }
 
   .tm-workspace .main-shell,
@@ -5610,5 +5709,664 @@
   .tm-workspace .guide-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+}
+
+/* ===========================================================================
+   Realtime connection indicator
+   ---------------------------------------------------------------------------
+   Shown in the topbar so a stale view is never mistaken for a live one.
+   =========================================================================== */
+
+.tm-workspace .realtime-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+  background: var(--ws-surface-2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .realtime-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ws-muted-2);
+}
+
+.tm-workspace .realtime-badge--live {
+  border-color: var(--ws-ok-border, #c7e5d2);
+  background: var(--ws-ok-bg);
+  color: var(--ws-ok);
+}
+
+.tm-workspace .realtime-badge--live .realtime-badge__dot {
+  background: var(--ws-ok);
+  box-shadow: 0 0 0 3px var(--ws-ok-bg-strong, transparent);
+}
+
+.tm-workspace .realtime-badge--reconnecting,
+.tm-workspace .realtime-badge--connecting {
+  border-color: var(--ws-warning-border, #f3dfb2);
+  background: var(--ws-warning-bg, #fef9ec);
+  color: var(--ws-warning-strong, #7a5200);
+}
+
+.tm-workspace .realtime-badge--reconnecting .realtime-badge__dot,
+.tm-workspace .realtime-badge--connecting .realtime-badge__dot {
+  background: var(--ws-warn);
+  animation: tm-realtime-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tm-realtime-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-workspace .realtime-badge__dot {
+    animation: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .tm-workspace .realtime-badge {
+    display: none;
+  }
+}
+
+/* ===========================================================================
+   Submissions decision console
+   ---------------------------------------------------------------------------
+   The inbox is a triage surface: a scannable list, a focused decision detail
+   and an internal document viewer. All colours come from workspace tokens so
+   the console reads correctly in both the light and dark analytics themes.
+   =========================================================================== */
+
+.tm-workspace .panel-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* List -------------------------------------------------------------------- */
+
+.tm-workspace .submission-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-workspace .submission-row {
+  display: grid;
+  grid-template-columns: 34px minmax(150px, 1.1fr) auto auto minmax(80px, 1.4fr) 78px 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 18px;
+  border: 0;
+  border-top: 1px solid var(--ws-line);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--ws-transition-fast);
+}
+
+.tm-workspace .submission-list > li:first-child .submission-row {
+  border-top: 0;
+}
+
+.tm-workspace .submission-row:hover,
+.tm-workspace .submission-row:focus-visible {
+  background: var(--ws-surface-2);
+}
+
+.tm-workspace .submission-row__avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ws-gold-glow);
+  border-radius: 10px;
+  background: var(--ws-warn-bg);
+  color: var(--ws-gold-deep);
+  font-family: var(--font-display, var(--font-serif));
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tm-workspace .submission-row__main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tm-workspace .submission-row__main strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ws-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-workspace .submission-row__main > span {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--ws-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-workspace .submission-row__message {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ws-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-workspace .submission-row__time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ws-muted-2);
+  white-space: nowrap;
+}
+
+.tm-workspace .submission-row__chevron {
+  color: var(--ws-muted-2);
+}
+
+.tm-workspace .submission-row:hover .submission-row__chevron {
+  color: var(--ws-gold-deep);
+}
+
+/* Detail ------------------------------------------------------------------ */
+
+.tm-workspace .submission-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tm-workspace .submission-detail__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.tm-workspace .submission-detail .field-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tm-workspace .submission-detail .field p {
+  margin: 0;
+}
+
+.tm-workspace .detail-payload {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-surface-2);
+}
+
+.tm-workspace .detail-payload__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ws-line);
+  font-size: 11.5px;
+}
+
+.tm-workspace .detail-payload__row:last-child {
+  border-bottom: 0;
+}
+
+.tm-workspace .detail-payload__row > span {
+  color: var(--ws-muted);
+  text-transform: capitalize;
+}
+
+.tm-workspace .detail-payload__row > strong {
+  overflow: hidden;
+  max-width: 60%;
+  color: var(--ws-ink);
+  font-weight: 500;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+
+/* Shared section shell ----------------------------------------------------- */
+
+.tm-workspace .submission-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-workspace .submission-section__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .submission-section__head h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ws-ink);
+}
+
+.tm-workspace .submission-section__head > span {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ws-surface-2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ws-muted);
+}
+
+/* Attachments -------------------------------------------------------------- */
+
+.tm-workspace .attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-workspace .attachment-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-surface);
+}
+
+.tm-workspace .attachment-card__tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--ws-surface-2);
+  color: var(--ws-muted);
+}
+
+.tm-workspace .attachment-card__tile.is-pdf {
+  background: var(--ws-risk-bg);
+  color: var(--ws-risk);
+}
+
+.tm-workspace .attachment-card__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tm-workspace .attachment-card__body strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ws-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-workspace .attachment-card__body > span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ws-muted-2);
+}
+
+.tm-workspace .attachment-card > a,
+.tm-workspace .attachment-card > .button {
+  flex-shrink: 0;
+}
+
+/* Decision trail ----------------------------------------------------------- */
+
+.tm-workspace .decision-trail {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-workspace .decision-trail > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 0 18px;
+}
+
+.tm-workspace .decision-trail > li:last-child {
+  padding-bottom: 0;
+}
+
+.tm-workspace .decision-trail > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 4px;
+  inset-inline-start: 12px;
+  width: 1px;
+  background: var(--ws-line-2);
+}
+
+.tm-workspace .decision-trail__mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--ws-ok-border);
+  border-radius: 50%;
+  background: var(--ws-ok-bg);
+  color: var(--ws-ok);
+}
+
+.tm-workspace .decision-trail__mark.is-rejected {
+  border-color: var(--ws-risk-border);
+  background: var(--ws-risk-bg);
+  color: var(--ws-risk);
+}
+
+.tm-workspace .decision-trail > li p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 2px 0 4px;
+  font-size: 11.5px;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .decision-trail > li p strong {
+  color: var(--ws-ink);
+  font-weight: 600;
+}
+
+.tm-workspace .decision-trail__body {
+  color: var(--ws-ink-soft) !important;
+  line-height: 1.5;
+}
+
+.tm-workspace .decision-trail > li time {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ws-muted-2);
+}
+
+/* Decision actions --------------------------------------------------------- */
+
+.tm-workspace .modal-foot.submission-decision {
+  display: block;
+}
+
+.tm-workspace .decision-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tm-workspace .decision-actions__buttons,
+.tm-workspace .decision-actions__danger {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tm-workspace .decision-actions__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ws-ok);
+}
+
+.tm-workspace .decision-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--ws-gold-glow);
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-warn-bg);
+}
+
+.tm-workspace .decision-form__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tm-workspace .decision-form__head h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+  color: var(--ws-ink);
+}
+
+.tm-workspace .decision-form__head p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .decision-form__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Internal PDF viewer ------------------------------------------------------ */
+
+.tm-workspace .pdf-viewer {
+  display: flex;
+  flex-direction: column;
+  height: min(72vh, 720px);
+  overflow: hidden;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-surface-2);
+}
+
+.tm-workspace .pdf-viewer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+}
+
+.tm-workspace .pdf-viewer__bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .pdf-viewer iframe {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* Responsive --------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .tm-workspace .submission-row {
+    grid-template-columns: 34px minmax(140px, 1fr) auto auto 78px 16px;
+  }
+
+  .tm-workspace .submission-row__message {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .tm-workspace .submission-row {
+    grid-template-columns: 34px minmax(0, 1fr) auto auto 16px;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .tm-workspace .submission-row__time {
+    display: none;
+  }
+
+  .tm-workspace .decision-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tm-workspace .decision-actions__danger {
+    justify-content: flex-end;
+  }
+}
+
+/* ===========================================================================
+   Arabic / RTL workspace
+   ---------------------------------------------------------------------------
+   The shell is built almost entirely with logical properties, so Arabic mainly
+   needs typography, directional icon correction and a few physical leftovers.
+   Keeping these rules together makes the bidirectional contract reviewable.
+   =========================================================================== */
+
+.tm-workspace[dir="rtl"] {
+  font-family: var(--font-arabic-ui, var(--font-arabic));
+  line-height: 1.7;
+}
+
+.tm-workspace[dir="rtl"] .page-heading h1,
+.tm-workspace[dir="rtl"] .panel-heading h2,
+.tm-workspace[dir="rtl"] .chart-panel__head h2,
+.tm-workspace[dir="rtl"] .analytics-hero h2 {
+  font-family: var(--font-arabic-display, var(--font-arabic));
+  letter-spacing: 0;
+}
+
+/* Latin traveller keys and uppercase tracking do not belong on Arabic copy. */
+.tm-workspace[dir="rtl"] .eyebrow,
+.tm-workspace[dir="rtl"] .nav-label,
+.tm-workspace[dir="rtl"] .kpi-card__label,
+.tm-workspace[dir="rtl"] .section-label,
+.tm-workspace[dir="rtl"] .toast-title,
+.tm-workspace[dir="rtl"] .submission-detail .field-label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Directional glyphs: every arrow here means "forward" or "open", which reads
+   leftward in Arabic. The hierarchy is unchanged, only the glyph is mirrored. */
+.tm-workspace[dir="rtl"] .collapse-toggle svg,
+.tm-workspace[dir="rtl"] .breadcrumb > svg,
+.tm-workspace[dir="rtl"] .view-website svg,
+.tm-workspace[dir="rtl"] .text-link svg,
+.tm-workspace[dir="rtl"] .attention-action svg,
+.tm-workspace[dir="rtl"] .submission-row__chevron,
+.tm-workspace[dir="rtl"] .tm-pagination__actions svg,
+.tm-workspace[dir="rtl"] .create-options > .button > svg:last-child,
+.tm-workspace[dir="rtl"] .search-results > .button > svg:last-child {
+  transform: scaleX(-1);
+}
+
+/* The only physical offset left in the shell: the workflow card action. */
+.tm-workspace[dir="rtl"] .board-card__move {
+  right: auto;
+  left: 8px;
+}
+
+.tm-workspace[dir="rtl"] .decision-actions__danger {
+  justify-content: flex-start;
+}
+
+.tm-workspace[dir="rtl"] .detail-payload__row > strong {
+  text-align: start;
+}
+
+/* ---------------------------------------------------------------------------
+   Shared pagination
+   --------------------------------------------------------------------------- */
+
+.tm-workspace .tm-pagination {
+  align-items: center;
+}
+
+.tm-workspace .tm-pagination > span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .tm-pagination__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm-workspace .tm-pagination__actions > .button {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 860px) {
+  .tm-workspace .tm-pagination__actions .pagination-label {
+    display: none;
   }
 }

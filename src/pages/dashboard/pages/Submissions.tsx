@@ -1,31 +1,50 @@
-import { useEffect, useState } from "react"
-import { Inbox, Download, Trash2, ChevronLeft, ChevronRight, Eye, X } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import {
+  AlertCircle,
+  Archive,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Download,
+  Eye,
+  FileText,
+  Inbox,
+  Paperclip,
+  Trash2,
+  X,
+  XCircle,
+} from "lucide-react"
 
-import type { Submission, SubmissionKind, SubmissionStatus } from "@/lib/api"
+import type {
+  Submission,
+  SubmissionAttachment,
+  SubmissionKind,
+  SubmissionStatus,
+} from "@/lib/api"
 import { api } from "@/lib/api"
 import { useSubmissions } from "../hooks/useSubmissions"
 import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "../ui"
+import { Pagination } from "../components/Pagination"
 import { SkeletonRegion, SkeletonRows } from "@/components/ui"
 import { Badge, Button, Field, Heading, Modal, Textarea } from "../ui"
+import { useDashboardLang } from "../i18n"
 import { Empty, timeAgo } from "../shared"
 
-const kindLabel: Record<SubmissionKind, string> = {
-  CONTACT: "Contact",
-  EXPERT_REGISTRATION: "Expert",
-  SEAT_RESERVATION: "Seat",
-  TENDER_INTEREST: "Tender",
-  TEAM_PROPOSAL: "Team",
-  JOB_APPLICATION: "Job",
-  PUBLICATION_REQUEST: "Publication",
-  NEWSLETTER: "Newsletter",
-  CONTRIBUTION: "Contribution",
-  MORPHE_LEAD: "Morphe lead",
-}
+const statusOrder: SubmissionStatus[] = [
+  "NEW",
+  "IN_REVIEW",
+  "APPROVED",
+  "REJECTED",
+  "ARCHIVED",
+]
 
-const statusOrder: SubmissionStatus[] = ["NEW", "IN_REVIEW", "APPROVED", "REJECTED", "ARCHIVED"]
-
-const statusTone: Record<SubmissionStatus, "neutral" | "warning" | "success" | "brand"> = {
+const statusTone: Record<
+  SubmissionStatus,
+  "neutral" | "warning" | "success" | "brand"
+> = {
   NEW: "brand",
   IN_REVIEW: "warning",
   APPROVED: "success",
@@ -33,11 +52,62 @@ const statusTone: Record<SubmissionStatus, "neutral" | "warning" | "success" | "
   ARCHIVED: "neutral",
 }
 
+/* Mirrors the server's state machine so the UI never offers a decision the API
+   would reject. The server remains the source of truth. */
+const transitions: Record<SubmissionStatus, SubmissionStatus[]> = {
+  NEW: ["IN_REVIEW", "REJECTED", "ARCHIVED"],
+  IN_REVIEW: ["APPROVED", "REJECTED", "ARCHIVED"],
+  APPROVED: ["ARCHIVED"],
+  REJECTED: ["IN_REVIEW", "ARCHIVED"],
+  ARCHIVED: ["IN_REVIEW"],
+}
+
+const transitionIcon: Partial<Record<SubmissionStatus, typeof CheckCircle2>> = {
+  IN_REVIEW: Clock3,
+  APPROVED: CheckCircle2,
+  REJECTED: XCircle,
+  ARCHIVED: Archive,
+  NEW: ArrowRight,
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function decisionField(target: SubmissionStatus): "note" | "reason" | null {
+  if (target === "IN_REVIEW" || target === "APPROVED") return "note"
+  if (target === "REJECTED") return "reason"
+  return null
+}
+
+function PayloadFields({ payload }: { payload: unknown }) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null
+  const entries = Object.entries(payload as Record<string, unknown>)
+  if (entries.length === 0) return null
+  return (
+    <div className="detail-payload">
+      {entries.map(([key, value]) => (
+        <div className="detail-payload__row" key={key}>
+          <span>{key.replace(/([a-z])([A-Z])/g, "$1 $2")}</span>
+          <strong>
+            {value === null || value === undefined
+              ? "—"
+              : typeof value === "object"
+                ? JSON.stringify(value)
+                : String(value)}
+          </strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
   const {
     items,
     loading,
-    error: hookError,
     kind,
     setKind,
     status,
@@ -48,60 +118,119 @@ export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
     reload,
   } = useSubmissions(isAdmin)
 
+  const { t, lang } = useDashboardLang()
+
+  const kindLabel = (k: SubmissionKind) => t(`kind.${k}`)
+  const statusLabel = (s: SubmissionStatus) => t(`status.${s}`)
+  const timestamp = (iso: string) =>
+    new Date(iso).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")
+
   const [stats, setStats] = useState<Record<string, number>>({})
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailItem, setDetailItem] = useState<Submission | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [decisionTarget, setDecisionTarget] = useState<SubmissionStatus | null>(null)
+  const [note, setNote] = useState("")
+  const [reason, setReason] = useState("")
   const [statusBusy, setStatusBusy] = useState<string | null>(null)
   const [deleteBusy, setDeleteBusy] = useState<string | null>(null)
   const [exportBusy, setExportBusy] = useState(false)
+  const [viewer, setViewer] = useState<{
+    submissionId: string
+    attachment: SubmissionAttachment
+  } | null>(null)
 
   const { success, error: toastError } = useToastActions()
 
-  // Load stats on mount
-  useEffect(() => {
+  const reloadStats = useCallback(() => {
     if (isAdmin) {
-      api.submissionStats().then(setStats).catch(() => {})
+      void api.submissionStats().then(setStats).catch(() => {})
     }
   }, [isAdmin])
+
+  useEffect(() => {
+    reloadStats()
+  }, [reloadStats])
+
+  useRealtimeEvent(
+    ["submissions"],
+    () => {
+      if (detailOpen || statusBusy || deleteBusy) return
+      void reload()
+      reloadStats()
+    },
+    250,
+  )
 
   if (!isAdmin) {
     return (
       <section className="panel">
-        <Empty icon={Inbox} title="Submissions are private">
-          Sign in as an admin to read incoming contact, tender and registration submissions.
+        <Empty icon={Inbox} title={t("submissions.private")}>
+          {t("submissions.privateBody")}
         </Empty>
       </section>
     )
   }
 
-  const openDetail = async (s: typeof items[0]) => {
+  const openDetail = async (s: (typeof items)[number]) => {
     setDetailItem(s)
     setDetailOpen(true)
     setDetailLoading(true)
+    setDecisionTarget(null)
+    setNote("")
+    setReason("")
     try {
       const full = await api.submissionGet(s.id)
       setDetailItem(full)
     } catch (e) {
-      const { message } = messageForError(e)
+      const { message } = messageForError(e, lang)
       toastError(message)
     } finally {
       setDetailLoading(false)
     }
   }
 
-  const changeStatus = async (newStatus: SubmissionStatus) => {
-    if (!detailItem) return
+  const closeDetail = () => {
+    setDetailOpen(false)
+    setViewer(null)
+    setDecisionTarget(null)
+  }
+
+  const applyDecision = async () => {
+    if (!detailItem || !decisionTarget) return
+    const field = decisionField(decisionTarget)
+    if (field === "note" && note.trim().length < 3) {
+      toastError(t("submissions.noteRequired"))
+      return
+    }
+    if (field === "reason" && reason.trim().length < 3) {
+      toastError(t("submissions.reasonRequired"))
+      return
+    }
+
     setStatusBusy(detailItem.id)
     try {
-      await api.submissionUpdateStatus(detailItem.id, newStatus)
-      setDetailItem((prev) => (prev ? { ...prev, status: newStatus } : null))
+      const updated = await api.submissionDecide(detailItem.id, {
+        status: decisionTarget,
+        ...(field === "note" ? { note: note.trim() } : {}),
+        ...(field === "reason" ? { reason: reason.trim() } : {}),
+      })
+      setDetailItem(updated)
+      setDecisionTarget(null)
+      setNote("")
+      setReason("")
       await reload()
-      const newStats = await api.submissionStats()
-      setStats(newStats)
-      success("Status updated")
+      setStats(await api.submissionStats())
+      success(
+        t("submissions.decisionSuccess", {
+          status: statusLabel(decisionTarget).toLowerCase(),
+        }),
+        decisionTarget === "APPROVED" && updated.expertId
+          ? t("submissions.expertCreated")
+          : undefined,
+      )
     } catch (e) {
-      const { message } = messageForError(e)
+      const { message } = messageForError(e, lang)
       toastError(message)
     } finally {
       setStatusBusy(null)
@@ -113,13 +242,12 @@ export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
     setDeleteBusy(detailItem.id)
     try {
       await api.submissionDelete(detailItem.id)
-      setDetailOpen(false)
+      closeDetail()
       await reload()
-      const newStats = await api.submissionStats()
-      setStats(newStats)
-      success("Submission deleted")
+      setStats(await api.submissionStats())
+      success(t("submissions.deleted"))
     } catch (e) {
-      const { message } = messageForError(e)
+      const { message } = messageForError(e, lang)
       toastError(message)
     } finally {
       setDeleteBusy(null)
@@ -129,16 +257,27 @@ export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
   const exportCsv = async () => {
     setExportBusy(true)
     try {
-      const all = await api.submissions({ kind, pageSize: 10000 })
-      if (all.items.length === 0) {
-        toastError("No submissions match the current filters")
+      /* The API caps pageSize at 100, so walk every page rather than asking
+         for one oversized page (which the server rejects with a 400). */
+      const all: Submission[] = []
+      let page = 1
+      let totalPages = 1
+      do {
+        const res = await api.submissions({ kind, status, page, pageSize: 100 })
+        all.push(...res.items)
+        totalPages = res.pagination.totalPages
+        page += 1
+      } while (page <= totalPages)
+
+      if (all.length === 0) {
+        toastError(t("submissions.noMatch"))
         return
       }
       const headers = ["ID", "Kind", "Status", "Name", "Email", "Message", "Source", "Created At"]
-      const rows = all.items.map((s) => [
+      const rows = all.map((s) => [
         s.id,
-        kindLabel[s.kind],
-        s.status,
+        kindLabel(s.kind),
+        statusLabel(s.status),
         s.name ?? "",
         s.email ?? "",
         (s.message ?? "").replace(/\n/g, " "),
@@ -153,37 +292,38 @@ export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
       a.download = `submissions-${new Date().toISOString().slice(0, 10)}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      success("CSV exported")
+      success(t("submissions.exported"))
     } catch (e) {
-      const { message } = messageForError(e)
+      const { message } = messageForError(e, lang)
       toastError(message)
     } finally {
       setExportBusy(false)
     }
   }
 
+  const allCount = statusOrder.reduce((sum, st) => sum + (stats[st] ?? 0), 0)
+
   return (
-    <section className="panel">
+    <section className="panel submissions-panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>Submissions inbox</Heading>
-          <p>Incoming contact, tender, registration and newsletter forms from the public site.</p>
+          <Heading level={2}>{t("submissions.title")}</Heading>
+          <p>{t("submissions.subtitle")}</p>
         </div>
         <div className="panel-heading-actions">
           <Button variant="secondary" onClick={exportCsv} disabled={exportBusy}>
-            {exportBusy ? "Exporting…" : <Download size={15} />}
+            {exportBusy ? t("submissions.exporting") : <Download size={15} />}
           </Button>
         </div>
       </div>
 
-      {/* Status tabs with counts */}
       <div className="status-tabs">
         <Button
           variant="ghost"
           className={status === undefined ? "selected" : ""}
           onClick={() => setStatus(undefined)}
         >
-          All <span>{stats.NEW + stats.IN_REVIEW + stats.APPROVED + stats.REJECTED + stats.ARCHIVED || 0}</span>
+          {t("submissions.all")} <span>{allCount || 0}</span>
         </Button>
         {statusOrder.map((st) => (
           <Button
@@ -192,114 +332,355 @@ export function SubmissionsPage({ isAdmin }: { isAdmin: boolean }) {
             className={status === st ? "selected" : ""}
             onClick={() => setStatus(st)}
           >
-            {st} <span>{stats[st] ?? 0}</span>
+            {statusLabel(st)} <span>{stats[st] ?? 0}</span>
           </Button>
         ))}
       </div>
 
       {loading && items.length === 0 ? (
-        <SkeletonRegion label="Loading submissions">
+        <SkeletonRegion label={t("submissions.loading")}>
           <SkeletonRows rows={6} />
         </SkeletonRegion>
       ) : items.length === 0 ? (
-        <Empty icon={Inbox} title="Nothing here yet">
-          New submissions from the public site will appear here.
+        <Empty icon={Inbox} title={t("submissions.empty")}>
+          {t("submissions.emptyBody")}
         </Empty>
       ) : (
-        <ul aria-busy={loading}>
+        <ul className="submission-list" aria-busy={loading}>
           {items.map((s) => (
-            <li
-              key={s.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 last:border-0 cursor-pointer hover:bg-ivory-2"
-              onClick={() => openDetail(s)}
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-medium">{s.name ?? "Anonymous"}</p>
-                <p className="mt-0.5 truncate font-mono text-[10px] text-slate-strong">
-                  {s.email ?? "—"}
-                </p>
-              </div>
-              <Badge>{kindLabel[s.kind]}</Badge>
-              <Badge tone={statusTone[s.status]}>{s.status}</Badge>
-              <p className="hidden max-w-md flex-1 truncate text-[11.5px] text-slate-strong md:block">
-                {s.message ?? "—"}
-              </p>
-              <span className="font-mono text-[10px] text-slate-strong">
-                {timeAgo(s.createdAt)}
-              </span>
+            <li key={s.id}>
+              <button type="button" className="submission-row" onClick={() => void openDetail(s)}>
+                <span className="submission-row__avatar">
+                  {(s.name ?? "A").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="submission-row__main">
+                  <strong>{s.name ?? t("submissions.anonymous")}</strong>
+                  <span>{s.email ?? "—"}</span>
+                </span>
+                <Badge>{kindLabel(s.kind)}</Badge>
+                <Badge tone={statusTone[s.status]}>{statusLabel(s.status)}</Badge>
+                <span className="submission-row__message">{s.message ?? "—"}</span>
+                <span className="submission-row__time">{timeAgo(s.createdAt, lang)}</span>
+                <ChevronRight size={15} className="submission-row__chevron" />
+              </button>
             </li>
           ))}
         </ul>
       )}
 
-      {totalPages > 1 && (
-        <div className="panel-foot" style={{ justifyContent: "space-between" }}>
-          <span>Page {page} of {totalPages}</span>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1 || loading}>
-              <ChevronLeft size={14} />
-            </Button>
-            <Button variant="secondary" onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages || loading}>
-              <ChevronRight size={14} />
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        disabled={loading}
+      />
 
       {detailOpen && detailItem && (
-        <Modal title={`${kindLabel[detailItem.kind]} — ${detailItem.name ?? "Anonymous"}`} onClose={() => setDetailOpen(false)} wide>
+        <Modal
+          title={`${kindLabel(detailItem.kind)} — ${detailItem.name ?? t("submissions.anonymous")}`}
+          onClose={closeDetail}
+          wide
+        >
           {detailLoading ? (
             <div className="modal-body">
               <SkeletonRows rows={8} />
             </div>
           ) : (
-            <div className="modal-body space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Kind"><p className="text-sm">{kindLabel[detailItem.kind]}</p></Field>
-                <Field label="Status">
-                  <Badge tone={statusTone[detailItem.status]}>{detailItem.status}</Badge>
+            <div className="modal-body submission-detail">
+              <div className="submission-detail__meta">
+                <Field label={t("submissions.status")}>
+                  <Badge tone={statusTone[detailItem.status]}>
+                    {statusLabel(detailItem.status)}
+                  </Badge>
                 </Field>
-                <Field label="Name"><p className="text-sm">{detailItem.name ?? "—"}</p></Field>
-                <Field label="Email"><p className="text-sm">{detailItem.email ?? "—"}</p></Field>
-                <Field label="Source"><p className="text-sm">{detailItem.source ?? "—"}</p></Field>
-                <Field label="Created"><p className="text-sm">{new Date(detailItem.createdAt).toLocaleString()}</p></Field>
+                <Field label={t("submissions.email")}>
+                  <p className="text-sm">{detailItem.email ?? "—"}</p>
+                </Field>
+                <Field label={t("submissions.source")}>
+                  <p className="text-sm">{detailItem.source ?? "—"}</p>
+                </Field>
+                <Field label={t("submissions.received")}>
+                  <p className="text-sm">{timestamp(detailItem.createdAt)}</p>
+                </Field>
+                {detailItem.reviewedAt && (
+                  <Field label={t("submissions.lastDecision")}>
+                    <p className="text-sm">
+                      {timestamp(detailItem.reviewedAt)}
+                      {detailItem.decisionNote || detailItem.rejectionReason
+                        ? ` — ${detailItem.decisionNote || detailItem.rejectionReason}`
+                        : ""}
+                    </p>
+                  </Field>
+                )}
+                {detailItem.expertId && (
+                  <Field label={t("submissions.expertRecord")}>
+                    <p className="text-sm">{t("submissions.expertLinked")}</p>
+                  </Field>
+                )}
               </div>
-              <Field label="Message">
+
+              <Field label={t("submissions.message")}>
                 <p className="whitespace-pre-wrap text-sm">{detailItem.message ?? "—"}</p>
               </Field>
-              {(() => {
-                const payloadStr = detailItem.payload ? JSON.stringify(detailItem.payload as object, null, 2) : null
-                return payloadStr ? (
-                  <Field label="Payload">
-                    <pre className="text-[10px] overflow-auto rounded border border-line bg-ivory-2 p-3 max-h-60">
-                      {payloadStr}
-                    </pre>
-                  </Field>
-                ) : null
-              })()}
+
+              <PayloadFields payload={detailItem.payload} />
+
+              {detailItem.attachments.length > 0 && (
+                <section className="submission-section">
+                  <div className="submission-section__head">
+                    <Paperclip size={14} />
+                    <Heading level={3}>{t("submissions.attachments")}</Heading>
+                    <span>{detailItem.attachments.length}</span>
+                  </div>
+                  <ul className="attachment-list">
+                    {detailItem.attachments.map((attachment) => {
+                      const isPdf = attachment.mimeType === "application/pdf"
+                      const url = api.submissionAttachmentUrl(detailItem.id, attachment.id)
+                      return (
+                        <li className="attachment-card" key={attachment.id}>
+                          <span className={`attachment-card__tile ${isPdf ? "is-pdf" : ""}`}>
+                            <FileText size={18} />
+                          </span>
+                          <span className="attachment-card__body">
+                            <strong>{attachment.filename}</strong>
+                            <span>
+                              {attachment.kind === "CV"
+                                ? t("submissions.cv")
+                                : t("submissions.document")}{" "}
+                              · {formatSize(attachment.size)}
+                            </span>
+                          </span>
+                          {isPdf ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                setViewer({
+                                  submissionId: detailItem.id,
+                                  attachment,
+                                })
+                              }
+                            >
+                              <Eye size={14} /> {t("submissions.viewCv")}
+                            </Button>
+                          ) : (
+                            <a
+                              className="button button-secondary px-3 py-1.5 text-sm"
+                              href={url}
+                              download={attachment.filename}
+                            >
+                              <Download size={14} /> {t("submissions.download")}
+                            </a>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {detailItem.notes.length > 0 && (
+                <section className="submission-section">
+                  <div className="submission-section__head">
+                    <Clock3 size={14} />
+                    <Heading level={3}>{t("submissions.decisionTrail")}</Heading>
+                    <span>{detailItem.notes.length}</span>
+                  </div>
+                  <ol className="decision-trail">
+                    {detailItem.notes.map((entry) => (
+                      <li key={entry.id}>
+                        <span
+                          className={`decision-trail__mark ${entry.toStatus === "REJECTED" ? "is-rejected" : ""}`}
+                        >
+                          {entry.toStatus === "REJECTED" ? (
+                            <XCircle size={13} />
+                          ) : (
+                            <CheckCircle2 size={13} />
+                          )}
+                        </span>
+                        <div>
+                          <p>
+                            <strong>{entry.author?.name ?? t("submissions.system")}</strong>
+                            {lang === "ar" ? " نقل " : " moved "}
+                            <Badge tone={statusTone[entry.fromStatus ?? "NEW"]}>
+                              {statusLabel((entry.fromStatus ?? "NEW") as SubmissionStatus)}
+                            </Badge>
+                            {lang === "ar" ? " ← " : " → "}
+                            <Badge tone={statusTone[entry.toStatus ?? "NEW"]}>
+                              {statusLabel((entry.toStatus ?? "NEW") as SubmissionStatus)}
+                            </Badge>
+                          </p>
+                          <p className="decision-trail__body">{entry.body}</p>
+                          <time>{timestamp(entry.createdAt)}</time>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
             </div>
           )}
-          <div className="modal-foot">
-            <div className="flex gap-2">
-              {statusOrder.map((status) => (
-                <Button
-                  key={status}
-                  variant={detailItem.status === status ? "primary" : "secondary"}
-                  disabled={statusBusy === detailItem.id}
-                  onClick={() => changeStatus(status)}
+
+          <div className="modal-foot submission-decision">
+            {decisionTarget ? (
+              <div className="decision-form">
+                <div className="decision-form__head">
+                  <div>
+                    <Heading level={3}>
+                      {decisionTarget === "REJECTED"
+                        ? t("submissions.confirmRejection")
+                        : t("submissions.confirmAction", {
+                            action: statusLabel(decisionTarget).toLowerCase(),
+                          })}
+                    </Heading>
+                    <p>
+                      {decisionField(decisionTarget) === "reason"
+                        ? t("submissions.reasonBody")
+                        : t("submissions.noteBody")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDecisionTarget(null)}
+                    aria-label={t("submissions.cancelDecision")}
+                  >
+                    <X size={15} />
+                  </Button>
+                </div>
+                <Field
+                  label={
+                    decisionField(decisionTarget) === "reason"
+                      ? t("submissions.rejectionReason")
+                      : t("submissions.reviewNote")
+                  }
+                  required
+                  hint={
+                    decisionField(decisionTarget) === "reason"
+                      ? t("submissions.reasonHint")
+                      : t("submissions.noteHint")
+                  }
                 >
-                  {status}
-                </Button>
-              ))}
+                  <Textarea
+                    rows={3}
+                    value={decisionField(decisionTarget) === "reason" ? reason : note}
+                    onChange={(event) =>
+                      decisionField(decisionTarget) === "reason"
+                        ? setReason(event.target.value)
+                        : setNote(event.target.value)
+                    }
+                    placeholder={
+                      decisionField(decisionTarget) === "reason"
+                        ? t("submissions.reasonPlaceholder")
+                        : t("submissions.notePlaceholder")
+                    }
+                  />
+                </Field>
+                <div className="decision-form__actions">
+                  <Button variant="ghost" onClick={() => setDecisionTarget(null)}>
+                    {t("submissions.cancel")}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => void applyDecision()}
+                    disabled={statusBusy === detailItem.id}
+                  >
+                    {statusBusy === detailItem.id
+                      ? t("submissions.applying")
+                      : decisionTarget === "REJECTED"
+                        ? t("submissions.reject")
+                        : t("submissions.confirmAction", {
+                            action: statusLabel(decisionTarget).toLowerCase(),
+                          })}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="decision-actions">
+                <div className="decision-actions__buttons">
+                  {transitions[detailItem.status].map((target) => {
+                    const Icon = transitionIcon[target] ?? ArrowRight
+                    return (
+                      <Button
+                        key={target}
+                        variant={
+                          target === "APPROVED"
+                            ? "primary"
+                            : target === "REJECTED"
+                              ? "ghost"
+                              : "secondary"
+                        }
+                        className={target === "REJECTED" ? "text-danger" : ""}
+                        onClick={() => {
+                          setDecisionTarget(target)
+                          setNote("")
+                          setReason("")
+                        }}
+                      >
+                        <Icon size={14} /> {statusLabel(target)}
+                      </Button>
+                    )
+                  })}
+                  {transitions[detailItem.status].length === 0 && (
+                    <span className="decision-actions__done">
+                      <CheckCircle2 size={14} /> {t("submissions.noAction")}
+                    </span>
+                  )}
+                </div>
+                <div className="decision-actions__danger">
+                  <Button variant="ghost" onClick={closeDetail}>
+                    <X size={15} /> {t("submissions.close")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="text-danger"
+                    disabled={deleteBusy === detailItem.id}
+                    onClick={() => void doDelete()}
+                    aria-label={t("submissions.delete")}
+                  >
+                    {deleteBusy === detailItem.id ? (
+                      t("submissions.deleting")
+                    ) : (
+                      <Trash2 size={15} />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {viewer && (
+        <Modal
+          title={t("submissions.viewerTitle", { name: viewer.attachment.filename })}
+          onClose={() => setViewer(null)}
+          wide
+        >
+          <div className="pdf-viewer">
+            <div className="pdf-viewer__bar">
+              <span>
+                <AlertCircle size={13} /> {t("submissions.privateDoc")}
+              </span>
+              <a
+                className="button button-ghost px-3 py-1.5 text-sm"
+                href={api.submissionAttachmentUrl(
+                  viewer.submissionId,
+                  viewer.attachment.id,
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("submissions.openNewTab")}
+              </a>
             </div>
-            <div className="flex gap-2 ml-auto">
-              <Button variant="ghost" onClick={() => setDetailOpen(false)}>
-                <X size={15} /> Close
-              </Button>
-              <Button variant="ghost" className="text-danger" disabled={deleteBusy === detailItem.id} onClick={doDelete}>
-                {deleteBusy === detailItem.id ? "Deleting…" : <Trash2 size={15} />}
-              </Button>
-            </div>
+            <iframe
+              title={t("submissions.cvTitle", { name: viewer.attachment.filename })}
+              src={api.submissionAttachmentUrl(
+                viewer.submissionId,
+                viewer.attachment.id,
+              )}
+            />
           </div>
         </Modal>
       )}

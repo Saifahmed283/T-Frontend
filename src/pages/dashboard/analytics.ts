@@ -4,6 +4,9 @@ import type {
   WorkflowBoardPayload,
 } from "@/lib/api"
 
+import { getMessage } from "@/lib/messages"
+import type { DashboardLang } from "./i18n"
+
 /* Pure derivations for the dashboard's analytics widgets. Every value shown in
    the UI is computed here from the real content API payloads — nothing is
    illustrative. Keeping this logic pure and separate makes it testable and
@@ -25,11 +28,11 @@ export type Attention = {
 
 const severityRank: Record<Severity, number> = { risk: 0, warn: 1, info: 2 }
 
-function shortDate(iso: string | null) {
+function shortDate(iso: string | null, lang: DashboardLang = "en") {
   if (!iso) return "—"
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return "—"
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
     day: "2-digit",
     month: "short",
   }).format(date)
@@ -40,6 +43,7 @@ function shortDate(iso: string | null) {
 export function attentionQueue(
   board: WorkflowBoardPayload | null,
   now = Date.now(),
+  lang: DashboardLang = "en",
 ): Attention[] {
   if (!board) return []
 
@@ -54,33 +58,36 @@ export function attentionQueue(
         ? new Date(item.scheduledPublishAt).getTime()
         : null
 
-      const push = (severity: Severity, detail: string) =>
+      const push = (
+        severity: Severity,
+        key: string,
+        params?: Record<string, string | number>,
+      ) =>
         queued.push({
           id: item.id,
-          title: item.title || "Untitled record",
-          detail,
+          title: item.title || getMessage("attention.untitled", lang),
+          detail: getMessage(key, lang, params),
           status: item.status,
           severity,
           ageDays,
         })
 
       if (item.status === "SCHEDULED" && scheduled !== null && scheduled < now) {
-        push(
-          "risk",
-          `Scheduled for ${shortDate(item.scheduledPublishAt)} and still unpublished`,
-        )
+        push("risk", "attention.scheduled", {
+          date: shortDate(item.scheduledPublishAt, lang),
+        })
       } else if (item.status === "REVIEW" && now - updated > 2 * DAY) {
-        push("warn", `Waiting on a reviewer for ${ageDays} days`)
+        push("warn", "attention.waiting", { n: ageDays })
       } else if (
         item.status === "APPROVED" &&
         scheduled === null &&
         ageDays >= 7
       ) {
-        push("warn", `Approved ${ageDays} days ago with no publish date`)
+        push("warn", "attention.approved", { n: ageDays })
       } else if (item.status === "UNPUBLISHED" && ageDays >= 14) {
-        push("info", `Off the site for ${ageDays} days — republish or archive`)
+        push("info", "attention.unpublished", { n: ageDays })
       } else if (item.status === "DRAFT" && ageDays >= 30) {
-        push("info", `Draft untouched for ${ageDays} days`)
+        push("info", "attention.draft", { n: ageDays })
       }
     }
   }
@@ -122,6 +129,7 @@ export function publishActivity(
   board: WorkflowBoardPayload | null,
   days: number,
   now = Date.now(),
+  lang: DashboardLang = "en",
 ): SeriesPoint[] {
   const buckets = new Array<number>(days).fill(0)
   const start = now - (days - 1) * DAY
@@ -137,7 +145,7 @@ export function publishActivity(
   return buckets.map((value, index) => {
     const date = new Date(start + index * DAY)
     return {
-      label: new Intl.DateTimeFormat("en-GB", {
+      label: new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
         day: "2-digit",
         month: "short",
       }).format(date),
@@ -153,17 +161,14 @@ export type StatusSlice = {
   tone: "success" | "brand" | "warning" | "neutral"
 }
 
-const STATUS_META: Record<
-  string,
-  { label: string; tone: StatusSlice["tone"] }
-> = {
-  PUBLISHED: { label: "Published", tone: "success" },
-  APPROVED: { label: "Approved", tone: "brand" },
-  SCHEDULED: { label: "Scheduled", tone: "brand" },
-  REVIEW: { label: "In review", tone: "warning" },
-  UNPUBLISHED: { label: "Unpublished", tone: "warning" },
-  DRAFT: { label: "Draft", tone: "neutral" },
-  ARCHIVED: { label: "Archived", tone: "neutral" },
+const STATUS_META: Record<string, { key: string; tone: StatusSlice["tone"] }> = {
+  PUBLISHED: { key: "status.PUBLISHED", tone: "success" },
+  APPROVED: { key: "status.APPROVED", tone: "brand" },
+  SCHEDULED: { key: "status.SCHEDULED", tone: "brand" },
+  REVIEW: { key: "status.REVIEW", tone: "warning" },
+  UNPUBLISHED: { key: "status.UNPUBLISHED", tone: "warning" },
+  DRAFT: { key: "status.DRAFT", tone: "neutral" },
+  ARCHIVED: { key: "status.ARCHIVED", tone: "neutral" },
 }
 
 /* Status distribution for the donut. Falls back to the workflow board when the
@@ -172,6 +177,7 @@ const STATUS_META: Record<
 export function statusDistribution(
   counts: ContentCounts | null,
   board: WorkflowBoardPayload | null,
+  lang: DashboardLang = "en",
 ): StatusSlice[] {
   let source: Record<string, number> = counts?.byStatus ?? {}
   if (!counts && board) {
@@ -186,7 +192,9 @@ export function statusDistribution(
     .map(([status, value]) => ({
       status,
       value,
-      label: STATUS_META[status]?.label ?? status,
+      label: STATUS_META[status]
+        ? getMessage(STATUS_META[status].key, lang)
+        : status,
       tone: STATUS_META[status]?.tone ?? "neutral",
     }))
     .sort((a, b) => b.value - a.value)
@@ -234,35 +242,39 @@ export function kpiSummary(
   counts: ContentCounts | null,
   board: WorkflowBoardPayload | null,
   attention: Attention[],
+  lang: DashboardLang = "en",
 ): Kpi[] {
   const blocked = attention.filter((a) => a.severity !== "info").length
   return [
     {
       id: "records",
-      label: "Total records",
+      label: getMessage("kpi.records", lang),
       value: counts?.total ?? 0,
-      hint: "Across all collections",
+      hint: getMessage("kpi.recordsHint", lang),
       tone: "info",
     },
     {
       id: "published",
-      label: "Published",
+      label: getMessage("kpi.published", lang),
       value: counts?.byStatus?.PUBLISHED ?? 0,
-      hint: "Live on the public site",
+      hint: getMessage("kpi.publishedHint", lang),
       tone: "ok",
     },
     {
       id: "review",
-      label: "In review",
+      label: getMessage("kpi.review", lang),
       value: counts?.byStatus?.REVIEW ?? 0,
-      hint: "Awaiting an approver",
+      hint: getMessage("kpi.reviewHint", lang),
       tone: "warn",
     },
     {
       id: "decisions",
-      label: "Needs a decision",
+      label: getMessage("kpi.decisions", lang),
       value: blocked,
-      hint: board === null ? "Board not loaded" : "Stuck in the pipeline",
+      hint: getMessage(
+        board === null ? "kpi.boardHint" : "kpi.decisionsHint",
+        lang,
+      ),
       tone: "gold",
     },
   ]

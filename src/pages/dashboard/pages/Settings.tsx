@@ -1,12 +1,12 @@
 import { useState } from "react"
 
 import { api } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
 import { useToastActions } from "../ui"
 
 import { Button, Field, Heading, Input } from "../ui"
 import { useFormValidation } from "@/lib/useFormValidation"
 import { validatePassword, validatePasswordMatch } from "@/lib/validation"
+import { useDashboardLang } from "../i18n"
 
 /* Settings — workspace identity and the account password. */
 
@@ -17,21 +17,22 @@ type Session = {
 } | null
 
 export function SettingsPage({ session }: { session: Session }) {
-  const { success, error: toastError } = useToastActions()
+  const { success } = useToastActions()
+  const { t, lang, errorMessage } = useDashboardLang()
 
   const form = useFormValidation({
     fields: {
       current: {
         initial: "",
-        validate: (value) => validatePassword(value, "en"),
+        validate: (value) => validatePassword(value, lang),
       },
       next: {
         initial: "",
-        validate: (value) => validatePassword(value, "en"),
+        validate: (value) => validatePassword(value, lang),
       },
       confirm: {
         initial: "",
-        validate: (value, values) => validatePasswordMatch(values.next, value, "en"),
+        validate: (value, values) => validatePasswordMatch(values.next, value, lang),
       },
     },
     onSubmit: async (values) => {
@@ -39,12 +40,11 @@ export function SettingsPage({ session }: { session: Session }) {
       setDone(false)
       try {
         await api.changePassword(String(values.current), String(values.next))
-        success("Password updated")
+        success(t("settings.passwordUpdated"))
         form.reset()
         setDone(true)
       } catch (cause) {
-        const { message } = messageForError(cause)
-        throw new Error(message || "Could not update the password. Try again.")
+        throw new Error(errorMessage(cause) || t("settings.passwordFailed"))
       } finally {
         setBusy(false)
       }
@@ -55,10 +55,10 @@ export function SettingsPage({ session }: { session: Session }) {
   const [done, setDone] = useState(false)
 
   const rows: [string, string][] = [
-    ["Workspace", session?.workspace.slug ?? "—"],
-    ["Signed in as", session?.user.name ?? "—"],
-    ["Email", session?.user.email ?? "—"],
-    ["Role", session?.role ?? "member"],
+    [t("nav.workspace"), session?.workspace.slug ?? "—"],
+    [t("settings.signedInAs"), session?.user.name ?? "—"],
+    [t("settings.email"), session?.user.email ?? "—"],
+    [t("settings.role"), session?.role ?? "member"],
   ]
 
   return (
@@ -66,8 +66,8 @@ export function SettingsPage({ session }: { session: Session }) {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <Heading level={2}>Workspace</Heading>
-            <p>Workspace and account details.</p>
+            <Heading level={2}>{t("settings.workspace")}</Heading>
+            <p>{t("settings.workspaceBody")}</p>
           </div>
         </div>
         <dl className="modal-body">
@@ -88,14 +88,14 @@ export function SettingsPage({ session }: { session: Session }) {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <Heading level={2}>Change password</Heading>
-            <p>Update the password for your account.</p>
+            <Heading level={2}>{t("settings.changePassword")}</Heading>
+            <p>{t("settings.changePasswordBody")}</p>
           </div>
         </div>
         <div className="modal-body">
           <form {...form.formProps} noValidate>
             <Field
-              label="Current password"
+              label={t("settings.currentPassword")}
               required
               error={form.error("current") ?? undefined}
             >
@@ -112,9 +112,9 @@ export function SettingsPage({ session }: { session: Session }) {
               </p>
             )}
             <Field
-              label="New password"
+              label={t("settings.newPassword")}
               required
-              hint="12+ chars: upper, lower, number, special."
+              hint={t("settings.passwordHint")}
               error={form.error("next") ?? undefined}
             >
               <Input
@@ -131,7 +131,7 @@ export function SettingsPage({ session }: { session: Session }) {
               </p>
             )}
             <Field
-              label="Confirm new password"
+              label={t("settings.confirmPassword")}
               required
               error={form.error("confirm") ?? undefined}
             >
@@ -159,13 +159,13 @@ export function SettingsPage({ session }: { session: Session }) {
               disabled={form.isSubmitting || busy}
               aria-busy={form.isSubmitting || busy || undefined}
             >
-              {busy || form.isSubmitting ? "Updating…" : "Update password"}
+              {busy || form.isSubmitting
+                ? t("settings.updating")
+                : t("settings.updatePassword")}
             </Button>
           </form>
           {done && (
-            <p className="mt-4 text-ok">
-              ✓ Your password was updated. You will need to sign in again on all devices.
-            </p>
+            <p className="mt-4 text-ok">{t("settings.updated")}</p>
           )}
         </div>
       </section>

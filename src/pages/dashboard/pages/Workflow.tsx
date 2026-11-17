@@ -13,7 +13,6 @@ import {
   type ContentStatus,
   type WorkflowBoardPayload,
 } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
 
 import { Badge, Button, Heading, Modal, useToastActions } from "../ui"
 import {
@@ -23,9 +22,10 @@ import {
   statusTone,
   timeAgo,
 } from "../shared"
+import { useDashboardLang } from "../i18n"
 import {
   checkTransition,
-  stateGuide,
+  getStateGuide,
   type TransitionCheck,
 } from "../workflow-transitions"
 
@@ -50,6 +50,7 @@ export function WorkflowPage({
   isApprover: boolean
   onChanged: () => void
 }) {
+  const { t, lang, errorMessage } = useDashboardLang()
   const [dragging, setDragging] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState<ContentStatus | null>(null)
   const [pending, setPending] = useState<PendingMove | null>(null)
@@ -69,13 +70,14 @@ export function WorkflowPage({
   }
 
   const draggedItem = dragging ? findItem(dragging) : null
+  const labelOf = (status: ContentStatus) => statusLabel(status, lang)
 
   /* Every drop — whether from a real drag or the touch/keyboard picker — goes
      through this one gate so the rules and the explanation can never differ. */
   const requestTransition = (item: ContentItem, to: ContentStatus) => {
-    const check: TransitionCheck = checkTransition(item.status, to, isApprover)
+    const check: TransitionCheck = checkTransition(item.status, to, isApprover, lang)
     if (!check.allowed) {
-      toastError("Move not allowed", check.reason)
+      toastError(t("workflow.moveNotAllowed"), check.reason)
       return
     }
     setPickerFor(null)
@@ -88,7 +90,10 @@ export function WorkflowPage({
     const collectionId = collectionIdByKind[item.kind]
 
     if (!collectionId) {
-      toastError("Could not move record", `Unknown content type: ${item.kind}`)
+      toastError(
+        t("workflow.couldNotMove"),
+        t("workflow.unknownType", { kind: item.kind }),
+      )
       return
     }
 
@@ -96,14 +101,16 @@ export function WorkflowPage({
     try {
       await api.contentTransition(collectionId, item.id, to)
       success(
-        "Status updated",
-        `${item.title || "Record"} moved to ${statusLabel(to)}.`,
+        t("workflow.statusUpdated"),
+        t("workflow.movedTo", {
+          name: item.title || t("common.untitled"),
+          status: labelOf(to),
+        }),
       )
       setPending(null)
       onChanged()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError("Could not update status", message)
+      toastError(t("workflow.couldNotUpdate"), errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -113,11 +120,8 @@ export function WorkflowPage({
     <section className="panel workflow-panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>From draft to publication</Heading>
-          <p>
-            Drag a record into any state to move it through the workflow. Drop
-            it and a window explains what happens before anything is saved.
-          </p>
+          <Heading level={2}>{t("workflow.title")}</Heading>
+          <p>{t("workflow.subtitle")}</p>
         </div>
         <div className="workflow-head-actions">
           <Button
@@ -126,7 +130,7 @@ export function WorkflowPage({
             onClick={() => setShowGuide(true)}
           >
             <Info size={14} />
-            State guide
+            {t("workflow.stateGuide")}
           </Button>
           <WorkflowIcon size={18} strokeWidth={1.5} />
         </div>
@@ -136,7 +140,7 @@ export function WorkflowPage({
         {statusOrder.map((key) => {
           const items: ContentItem[] = columns[key] ?? []
           const check = draggedItem
-            ? checkTransition(draggedItem.status, key, isApprover)
+            ? checkTransition(draggedItem.status, key, isApprover, lang)
             : null
           const stateClasses = [
             dragOver === key ? "is-drop-target" : "",
@@ -172,12 +176,12 @@ export function WorkflowPage({
               }}
             >
               <h3>
-                {statusLabel(key)}
+                {labelOf(key)}
                 <span>{items.length}</span>
               </h3>
 
               {items.length === 0 ? (
-                <div className="board-empty">Drop a record here</div>
+                <div className="board-empty">{t("workflow.dropHere")}</div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {items.map((item) => (
@@ -205,19 +209,21 @@ export function WorkflowPage({
                         </span>
                         <span className="board-card__text">
                           <span className="board-card__title">
-                            {item.title || "Untitled"}
+                            {item.title || t("common.untitled")}
                           </span>
                           <span className="board-card__meta">
-                            {statusLabel(item.kind)}
-                            {item.updatedAt ? ` · ${timeAgo(item.updatedAt)}` : ""}
+                            {statusLabel(item.kind, lang)}
+                            {item.updatedAt ? ` · ${timeAgo(item.updatedAt, lang)}` : ""}
                           </span>
                         </span>
                       </Button>
                       <button
                         type="button"
                         className="board-card__move"
-                        aria-label={`Move ${item.title || "record"} to another state`}
-                        title="Move to another state"
+                        aria-label={t("workflow.moveRecordTo", {
+                          name: item.title || t("common.untitled"),
+                        })}
+                        title={t("workflow.moveToAnother")}
                         onClick={() => setPickerFor(item)}
                       >
                         <ArrowRight size={13} />
@@ -234,18 +240,15 @@ export function WorkflowPage({
       {/* Read-only reference of every state. */}
       {showGuide && (
         <Modal
-          title="Workflow state guide"
+          title={t("workflow.guideTitle")}
           onClose={() => setShowGuide(false)}
           wide
         >
           <div className="transition-body">
-            <p className="transition-intro">
-              Each state has a specific job. Moving a record into one makes the
-              following happen on the public site and inside the workspace.
-            </p>
+            <p className="transition-intro">{t("workflow.guideIntro")}</p>
             <div className="guide-list">
               {statusOrder.map((key) => {
-                const guide = stateGuide[key]
+                const guide = getStateGuide(key, lang)
                 return (
                   <div className="guide-row" key={key}>
                     <Badge tone={statusTone(key)}>{guide.label}</Badge>
@@ -260,7 +263,7 @@ export function WorkflowPage({
           </div>
           <div className="transition-footer">
             <Button variant="primary" onClick={() => setShowGuide(false)}>
-              Got it
+              {t("workflow.gotIt")}
             </Button>
           </div>
         </Modal>
@@ -269,17 +272,19 @@ export function WorkflowPage({
       {/* Touch/keyboard path: choose which state to move to. */}
       {pickerFor && (
         <Modal
-          title={`Move ${pickerFor.title || "record"}`}
+          title={t("workflow.moveRecord", {
+            name: pickerFor.title || t("common.untitled"),
+          })}
           onClose={() => setPickerFor(null)}
           wide
         >
           <div className="transition-body">
             <p className="transition-intro">
-              Currently in{" "}
+              {t("workflow.currentlyIn")}{" "}
               <Badge tone={statusTone(pickerFor.status)}>
-                {statusLabel(pickerFor.status)}
+                {labelOf(pickerFor.status)}
               </Badge>
-              . Choose where to move it next.
+              . {t("workflow.chooseNext")}
             </p>
             <div className="picker-list">
               {statusOrder.map((key) => {
@@ -287,8 +292,9 @@ export function WorkflowPage({
                   pickerFor.status,
                   key,
                   isApprover,
+                  lang,
                 )
-                const guide = stateGuide[key]
+                const guide = getStateGuide(key, lang)
                 return (
                   <button
                     key={key}
@@ -314,7 +320,7 @@ export function WorkflowPage({
           </div>
           <div className="transition-footer">
             <Button variant="ghost" onClick={() => setPickerFor(null)}>
-              Cancel
+              {t("workflow.cancel")}
             </Button>
           </div>
         </Modal>
@@ -324,7 +330,9 @@ export function WorkflowPage({
           until the user confirms here. */}
       {pending && (
         <Modal
-          title={`Move to ${stateGuide[pending.to].label}`}
+          title={t("workflow.moveTo", {
+            status: getStateGuide(pending.to, lang).label,
+          })}
           onClose={() => {
             if (!busy) setPending(null)
           }}
@@ -333,42 +341,42 @@ export function WorkflowPage({
           <div className="transition-body">
             <div className="transition-route">
               <div>
-                <span className="transition-route__label">From</span>
+                <span className="transition-route__label">{t("workflow.from")}</span>
                 <Badge tone={statusTone(pending.item.status)}>
-                  {statusLabel(pending.item.status)}
+                  {labelOf(pending.item.status)}
                 </Badge>
               </div>
               <ArrowRight size={18} />
               <div>
-                <span className="transition-route__label">To</span>
+                <span className="transition-route__label">{t("workflow.to")}</span>
                 <Badge tone={statusTone(pending.to)}>
-                  {stateGuide[pending.to].label}
+                  {getStateGuide(pending.to, lang).label}
                 </Badge>
               </div>
             </div>
 
             <div className="transition-record">
-              <strong>{pending.item.title || "Untitled record"}</strong>
-              <span>{statusLabel(pending.item.kind)}</span>
+              <strong>{pending.item.title || t("workflow.untitledRecord")}</strong>
+              <span>{statusLabel(pending.item.kind, lang)}</span>
             </div>
 
             <div className="transition-what">
               <span className="transition-what__eyebrow">
-                What happens when you confirm
+                {t("workflow.whatHappens")}
               </span>
-              <h3>{stateGuide[pending.to].headline}</h3>
-              <p>{stateGuide[pending.to].summary}</p>
+              <h3>{getStateGuide(pending.to, lang).headline}</h3>
+              <p>{getStateGuide(pending.to, lang).summary}</p>
               <ul>
-                {stateGuide[pending.to].effects.map((effect) => (
+                {getStateGuide(pending.to, lang).effects.map((effect) => (
                   <li key={effect}>{effect}</li>
                 ))}
               </ul>
             </div>
 
-            {stateGuide[pending.to].caution && (
+            {getStateGuide(pending.to, lang).caution && (
               <div className="transition-caution">
                 <Info size={15} />
-                <span>{stateGuide[pending.to].caution}</span>
+                <span>{getStateGuide(pending.to, lang).caution}</span>
               </div>
             )}
 
@@ -376,12 +384,11 @@ export function WorkflowPage({
               pending.item.status,
               pending.to,
               isApprover,
+              lang,
             ).needsApprover && (
               <div className="transition-approver">
                 <LockKeyhole size={14} />
-                <span>
-                  Approver action — your admin or lead role is required.
-                </span>
+                <span>{t("workflow.approverRequired")}</span>
               </div>
             )}
           </div>
@@ -391,14 +398,18 @@ export function WorkflowPage({
               disabled={busy}
               onClick={() => setPending(null)}
             >
-              Cancel
+              {t("workflow.cancel")}
             </Button>
             <Button
               variant="primary"
               disabled={busy}
               onClick={() => void confirmMove()}
             >
-              {busy ? "Moving…" : `Move to ${stateGuide[pending.to].label}`}
+              {busy
+                ? t("workflow.moving")
+                : t("workflow.moveTo", {
+                    status: getStateGuide(pending.to, lang).label,
+                  })}
               {!busy && <ArrowRight size={14} />}
             </Button>
           </div>

@@ -20,6 +20,9 @@ export default defineConfig({
       "/api": {
         target: process.env.VITE_PROXY_TARGET ?? "http://localhost:4000",
         changeOrigin: true,
+        // The dashboard's WebSocket shares the /api prefix, so the dev proxy
+        // must forward the upgrade handshake as well as normal HTTP requests.
+        ws: true,
       },
     },
   },

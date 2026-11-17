@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react"
-import { ShieldCheck, Trash2, Edit3, Pause, Play, UserPlus, X } from "lucide-react"
+import { ShieldCheck, Trash2, Edit3, Pause, Play, UserPlus } from "lucide-react"
 
 import { api, type Member, type MemberRole } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "../ui"
 
 import { Badge, Button, Field, Heading, Input, Modal, Select } from "../ui"
 import { Empty, initials } from "../shared"
+import { useDashboardLang } from "../i18n"
 
 const tone: Record<MemberRole, "brand" | "warning" | "neutral"> = {
   admin: "brand",
@@ -15,6 +16,7 @@ const tone: Record<MemberRole, "brand" | "warning" | "neutral"> = {
 }
 
 export function UsersPage({ canEdit }: { canEdit: boolean }) {
+  const { t, errorMessage } = useDashboardLang()
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -39,14 +41,15 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
 
   const { success, error: toastError } = useToastActions()
 
+  const roleLabel = (role: MemberRole) => t(`users.role.${role}`)
+
   const load = async () => {
     setLoading(true)
     try {
       const res = await api.members()
       setMembers(res.items)
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setLoading(false)
     }
@@ -54,7 +57,27 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     void load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Role, suspension and profile changes made elsewhere converge here. Skip
+  // the refresh while a form is open so typed-but-unsaved values are safe.
+  useRealtimeEvent(
+    ["members", "session"],
+    () => {
+      if (
+        editOpen ||
+        inviteOpen ||
+        deleteOpen ||
+        editBusy ||
+        inviteBusy ||
+        deleteBusy ||
+        suspendBusy
+      ) return
+      void load()
+    },
+    250,
+  )
 
   const setRole = async (m: Member, role: MemberRole) => {
     setMembers((list) =>
@@ -62,15 +85,14 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
     )
     try {
       await api.updateMemberRole(m.userId, role)
-      success("Role updated")
+      success(t("users.roleUpdated"))
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
       void load()
     }
   }
 
-  const editInfo = async (m: Member) => {
+  const editInfo = (m: Member) => {
     setEditMember(m)
     setEditName(m.name)
     setEditEmail(m.email)
@@ -92,11 +114,10 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
             : x,
         ),
       )
-      success("Changes saved")
+      success(t("users.changesSaved"))
       setEditOpen(false)
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setEditBusy(false)
     }
@@ -111,10 +132,9 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
           x.userId === m.userId ? { ...x, suspendedAt: res.suspendedAt } : x,
         ),
       )
-      success("Member suspended")
+      success(t("users.memberSuspended"))
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setSuspendBusy(null)
     }
@@ -129,10 +149,9 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
           x.userId === m.userId ? { ...x, suspendedAt: res.suspendedAt } : x,
         ),
       )
-      success("Member resumed")
+      success(t("users.memberResumed"))
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setSuspendBusy(null)
     }
@@ -149,11 +168,10 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
     try {
       await api.deleteMember(deleteTarget)
       setMembers((list) => list.filter((x) => x.userId !== deleteTarget))
-      success("Member removed")
+      success(t("users.memberRemoved"))
       setDeleteOpen(false)
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setDeleteBusy(false)
       setDeleteTarget(null)
@@ -174,29 +192,28 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
     try {
       const res = await api.inviteMember({ email: inviteEmail, name: inviteName, role: inviteRole })
       setInviteResult({ tempPassword: res.tempPassword })
-      success(res.tempPassword ? "Invitation sent — share the temporary password securely" : "Member added")
+      success(
+        res.tempPassword ? t("users.inviteSentSecure") : t("users.memberAdded"),
+      )
       await load()
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setInviteBusy(false)
     }
   }
 
-  const isSelf = (m: Member) => m.userId === members.find((x) => x.email === m.email)?.userId
-
   return (
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>Users & roles</Heading>
-          <p>Who can access this workspace and what they can do.</p>
+          <Heading level={2}>{t("users.title")}</Heading>
+          <p>{t("users.subtitle")}</p>
         </div>
         {canEdit && (
           <Button variant="primary" onClick={openInvite}>
             <UserPlus size={15} />
-            Invite member
+            {t("users.invite")}
           </Button>
         )}
         <ShieldCheck size={18} strokeWidth={1.5} />
@@ -212,14 +229,14 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
           ))}
         </div>
       ) : members.length === 0 ? (
-        <Empty icon={ShieldCheck} title="Only you so far">
+        <Empty icon={ShieldCheck} title={t("users.empty")}>
           {canEdit ? (
             <Button variant="primary" onClick={openInvite}>
               <UserPlus size={15} />
-              Invite your first teammate
+              {t("users.inviteFirst")}
             </Button>
           ) : (
-            <p>Ask an admin to invite teammates.</p>
+            <p>{t("users.askAdmin")}</p>
           )}
         </Empty>
       ) : (
@@ -238,7 +255,7 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                     {m.name}
                     {m.suspendedAt && (
                       <span className="ml-2 inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-0.5 text-xs text-warning-strong">
-                        <Pause size={10} /> Suspended
+                        <Pause size={10} /> {t("users.suspended")}
                       </span>
                     )}
                   </p>
@@ -248,7 +265,7 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Badge tone={tone[m.role]}>{m.role}</Badge>
+                <Badge tone={tone[m.role]}>{roleLabel(m.role)}</Badge>
                 {canEdit && (
                   <>
                     <Button
@@ -256,7 +273,7 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                       className="icon-button"
                       disabled={editBusy || !!m.suspendedAt}
                       onClick={() => editInfo(m)}
-                      aria-label={`Edit ${m.name}`}
+                      aria-label={t("users.edit", { name: m.name })}
                     >
                       <Edit3 size={15} />
                     </Button>
@@ -267,11 +284,11 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                           void setRole(m, e.target.value as MemberRole)
                         }
-                        aria-label={`Role for ${m.name}`}
+                        aria-label={t("users.roleFor", { name: m.name })}
                       >
-                        <option value="admin">Admin</option>
-                        <option value="lead">Lead</option>
-                        <option value="member">Member</option>
+                        <option value="admin">{roleLabel("admin")}</option>
+                        <option value="lead">{roleLabel("lead")}</option>
+                        <option value="member">{roleLabel("member")}</option>
                       </Select>
                     ) : null}
                     {!m.suspendedAt ? (
@@ -279,14 +296,14 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                         variant="ghost"
                         disabled={suspendBusy === m.userId || !canEdit}
                         onClick={() => doSuspend(m)}
-                        aria-label={`Suspend ${m.name}`}
+                        aria-label={t("users.suspendName", { name: m.name })}
                       >
                         {suspendBusy === m.userId ? (
                           <span className="animate-pulse" />
                         ) : (
                           <>
                             <Pause size={15} />
-                            Suspend
+                            {t("users.suspend")}
                           </>
                         )}
                       </Button>
@@ -295,14 +312,14 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                         variant="ghost"
                         disabled={suspendBusy === m.userId || !canEdit}
                         onClick={() => doResume(m)}
-                        aria-label={`Resume ${m.name}`}
+                        aria-label={t("users.resumeName", { name: m.name })}
                       >
                         {suspendBusy === m.userId ? (
                           <span className="animate-pulse" />
                         ) : (
                           <>
                             <Play size={15} />
-                            Resume
+                            {t("users.resume")}
                           </>
                         )}
                       </Button>
@@ -312,7 +329,7 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                       className="text-danger"
                       disabled={deleteBusy || !canEdit}
                       onClick={() => confirmDelete(m.userId)}
-                      aria-label={`Delete ${m.name}`}
+                      aria-label={t("users.deleteName", { name: m.name })}
                     >
                       <Trash2 size={15} />
                     </Button>
@@ -325,16 +342,16 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
       )}
 
       {editOpen && editMember && (
-        <Modal title={`Edit ${editMember.name}`} onClose={() => setEditOpen(false)}>
+        <Modal title={t("users.edit", { name: editMember.name })} onClose={() => setEditOpen(false)}>
           <div className="modal-body">
-            <Field label="Name" required>
+            <Field label={t("users.name")} required>
               <Input
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 disabled={editBusy}
               />
             </Field>
-            <Field label="Email" required>
+            <Field label={t("users.email")} required>
               <Input
                 type="email"
                 value={editEmail}
@@ -345,30 +362,27 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
           </div>
           <div className="modal-foot">
             <Button variant="ghost" onClick={() => setEditOpen(false)}>
-              Cancel
+              {t("users.cancel")}
             </Button>
             <Button
               variant="primary"
               disabled={editBusy || !editName || !editEmail}
               onClick={() => void saveEdit()}
             >
-              {editBusy ? "Saving…" : "Save changes"}
+              {editBusy ? t("users.saving") : t("users.saveChanges")}
             </Button>
           </div>
         </Modal>
       )}
 
       {deleteOpen && deleteTarget && (
-        <Modal title="Remove member" onClose={() => setDeleteOpen(false)}>
+        <Modal title={t("users.removeMember")} onClose={() => setDeleteOpen(false)}>
           <div className="modal-body">
-            <p>
-              Remove this member from the workspace? They will lose access and
-              their records will be unassigned.
-            </p>
+            <p>{t("users.removeQuestion")}</p>
           </div>
           <div className="modal-foot">
             <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
-              Cancel
+              {t("users.cancel")}
             </Button>
             <Button
               variant="ghost"
@@ -376,22 +390,22 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
               disabled={deleteBusy}
               onClick={() => void doDelete()}
             >
-              {deleteBusy ? "Removing…" : "Delete member"}
+              {deleteBusy ? t("users.removing") : t("users.deleteMember")}
             </Button>
           </div>
         </Modal>
       )}
 
       {inviteOpen && (
-        <Modal title="Invite member" onClose={() => setInviteOpen(false)}>
+        <Modal title={t("users.invite")} onClose={() => setInviteOpen(false)}>
           {inviteResult ? (
             <div className="modal-body space-y-4">
               <div className="p-4 rounded border border-line bg-ivory-2">
-                <p className="text-sm font-medium">Invitation sent!</p>
+                <p className="text-sm font-medium">{t("users.invited")}</p>
                 <p className="mt-1 text-xs text-slate-strong">
                   {inviteResult.tempPassword ? (
                     <>
-                      A temporary password has been generated. Share it securely with the new member:
+                      {t("users.tempPassword")}
                       <div className="mt-2 flex items-center gap-2">
                         <code className="flex-1 rounded border border-line bg-ivory px-2 py-1 font-mono text-xs">
                           {inviteResult.tempPassword}
@@ -402,19 +416,19 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                             navigator.clipboard.writeText(inviteResult.tempPassword || "")
                           }}
                         >
-                          Copy
+                          {t("users.copy")}
                         </Button>
                       </div>
                     </>
                   ) : (
-                    "The user already had an account. They can sign in with their existing password."
+                    t("users.existingAccount")
                   )}
                 </p>
               </div>
             </div>
           ) : (
             <div className="modal-body space-y-4">
-              <Field label="Name" required>
+              <Field label={t("users.name")} required>
                 <Input
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
@@ -422,7 +436,7 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                   autoFocus
                 />
               </Field>
-              <Field label="Email" required>
+              <Field label={t("users.email")} required>
                 <Input
                   type="email"
                   value={inviteEmail}
@@ -430,43 +444,38 @@ export function UsersPage({ canEdit }: { canEdit: boolean }) {
                   disabled={inviteBusy}
                 />
               </Field>
-              <Field label="Role" required>
+              <Field label={t("users.role")} required>
                 <Select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as MemberRole)}
                   disabled={inviteBusy}
                 >
-                  <option value="member">Member</option>
-                  <option value="lead">Lead</option>
-                  <option value="admin">Admin</option>
+                  <option value="member">{roleLabel("member")}</option>
+                  <option value="lead">{roleLabel("lead")}</option>
+                  <option value="admin">{roleLabel("admin")}</option>
                 </Select>
               </Field>
               <p className="text-xs text-slate-strong">
-                {inviteResult === null && (
-                  <>
-                    If the email is new, a temporary password will be generated and shown once.
-                    If the user exists, they will be added with their existing password.
-                  </>
-                )}
+                {inviteResult === null && t("users.inviteNote")}
               </p>
             </div>
           )}
           <div className="modal-foot">
             {inviteResult ? (
               <Button variant="primary" onClick={() => setInviteOpen(false)}>
-                Done
+                {t("users.done")}
               </Button>
             ) : (
               <>
                 <Button variant="ghost" onClick={() => setInviteOpen(false)}>
-                  Cancel
+                  {t("users.cancel")}
                 </Button>
                 <Button
                   variant="primary"
                   disabled={inviteBusy || !inviteName || !inviteEmail}
                   onClick={() => void doInvite()}
                 >
-                  {inviteBusy ? "Inviting…" : "Send invitation"}
+                  {inviteBusy ? t("users.inviting") : t("users.sendInvitation")}
                 </Button>
               </>
             )}

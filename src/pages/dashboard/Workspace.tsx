@@ -17,8 +17,17 @@ import {
   X,
 } from "lucide-react"
 
+import {
+  RealtimeBadge,
+  RealtimeProvider,
+  useRealtimeEvent,
+  type RealtimeFeed,
+  type RealtimeIdentity,
+} from "@/lib/realtime"
+
 import { useWorkspace } from "./hooks/useWorkspace"
 import { DashboardThemeProvider, useDashboardTheme } from "./theme"
+import { DashboardLangProvider, useDashboardLang } from "./i18n"
 import "@/styles/dashboard.css"
 import { collections, type Collection } from "./content-model"
 import { Alert, Button, Heading, Input, Modal, ToastProvider } from "./ui"
@@ -60,6 +69,43 @@ const MemoUsers = memo(UsersPage)
 const MemoActivity = memo(ActivityPage)
 const MemoSettings = memo(SettingsPage)
 
+/* Navigation, page and collection labels all resolve through the shared
+   catalog, so the shell, the breadcrumb and the page heading can never drift
+   apart on a name between English and Arabic. */
+type Translate = (key: string, params?: Record<string, string | number>) => string
+
+const NAV_KEYS: Record<string, string> = {
+  overview: "nav.overview",
+  content: "nav.content",
+  media: "nav.media",
+  workflow: "nav.workflow",
+  website: "nav.websiteSettings",
+  audiences: "nav.audiences",
+  submissions: "nav.submissions",
+  "data-requests": "nav.dataRequests",
+  users: "nav.users",
+  activity: "nav.activity",
+  settings: "nav.settings",
+}
+
+const GROUP_KEYS: Record<string, string> = {
+  Workspace: "nav.workspace",
+  Website: "nav.website",
+  Management: "nav.management",
+}
+
+function navLabel(id: string, t: Translate, fallback: string) {
+  return NAV_KEYS[id] ? t(NAV_KEYS[id]) : fallback
+}
+
+function groupLabel(title: string, t: Translate) {
+  return GROUP_KEYS[title] ? t(GROUP_KEYS[title]) : title
+}
+
+const collectionName = (c: Collection, t: Translate) => t(`collection.${c.id}`)
+const collectionDescription = (c: Collection, t: Translate) =>
+  t(`collectionDesc.${c.id}`)
+
 /* Workspace — the authenticated shell at /dashboard.
 
    Only the chrome lives here: the navy spine, the topbar, the page heading and
@@ -71,6 +117,7 @@ const MemoSettings = memo(SettingsPage)
 function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
   const { data, loading, error, reload, logout } = ws
   const { theme, toggleTheme } = useDashboardTheme()
+  const { t, pick, dir, lang, setLang } = useDashboardLang()
 
   const [page, setPage] = useState("overview")
   const [contentOpen, setContentOpen] = useState(false)
@@ -87,6 +134,27 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
   const [group, setGroup] = useState("All collections")
   const [sort, setSort] = useState("default")
   const [collectionRefreshKey, setCollectionRefreshKey] = useState(0)
+
+  /* One subscription for the shell. Any change to the shared workspace feeds
+     re-reads the summary and re-keys the collection list. Pages with their own
+     loaders (media, inbox, members, …) subscribe to their own feeds below. */
+  const sharedFeeds: RealtimeFeed[] = [
+    "content",
+    "counts",
+    "workflow",
+    "activity",
+    "settings",
+    "members",
+    "session",
+  ]
+  useRealtimeEvent(
+    sharedFeeds,
+    () => {
+      void reload()
+      setCollectionRefreshKey((key) => key + 1)
+    },
+    250,
+  )
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -208,28 +276,28 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
 
   const heading = currentCollection
     ? {
-        eyebrow: currentCollection.group.toUpperCase(),
-        title: currentCollection.name,
-        body: currentCollection.description,
+        eyebrow: groupLabel(currentCollection.group, t).toUpperCase(),
+        title: collectionName(currentCollection, t),
+        body: collectionDescription(currentCollection, t),
       }
     : page === "overview"
       ? {
-          eyebrow: "YOUR WORKSPACE, AT A GLANCE",
-          title: "Workspace overview",
-          body: "A clear view of your content, your workflow, and what comes next.",
+          eyebrow: t("chrome.overviewEyebrow").toUpperCase(),
+          title: t("chrome.overviewTitle"),
+          body: t("chrome.overviewBody"),
         }
       : {
-          eyebrow: "WEBSITE MANAGEMENT",
-          title: pageNames[page] ?? page,
-          body: "Manage your website in one thoughtfully organised workspace.",
+          eyebrow: t("chrome.websiteEyebrow"),
+          title: navLabel(page, t, pageNames[page] ?? page),
+          body: t("chrome.websiteBody"),
         }
 
-  const sessionName = data?.session?.user.name ?? "Workspace"
+  const sessionName = data?.session?.user.name ?? t("nav.workspace")
   const sessionRole = data?.session?.role ?? "member"
 
   return (
-    <ToastProvider>
-      <div className="tm-workspace" data-theme={theme}>
+    <div className="tm-workspace" data-theme={theme} lang={lang} dir={dir}>
+      <ToastProvider>
         <div className="app-shell">
           {mobileNav && (
             <div className="nav-scrim" onClick={() => setMobileNav(false)} />
@@ -262,10 +330,10 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             </div>
           </div>
 
-          <nav aria-label="Dashboard navigation">
+          <nav aria-label={t("chrome.breadcrumb")}>
             {navGroups.map((g) => (
               <div className="nav-group" key={g.title}>
-                <div className="nav-label">{g.title}</div>
+                <div className="nav-label">{groupLabel(g.title, t)}</div>
                 {g.items.map((item) => (
                   <div key={item.id}>
                     <Button
@@ -285,7 +353,7 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                       }}
                     >
                       <item.icon size={17} strokeWidth={1.6} />
-                      <span>{item.label}</span>
+                      <span>{navLabel(item.id, t, item.label)}</span>
                       {item.expandable && (
                         <ChevronDown
                           size={13}
@@ -305,7 +373,7 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                               className={page === c.id ? "sub-active" : ""}
                               onClick={() => navigate(c.id)}
                             >
-                              {c.name}
+                              {collectionName(c, t)}
                             </Button>
                           ))}
                       </div>
@@ -320,12 +388,12 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             <Button
               variant="ghost"
               className="help-link"
-              aria-label="Help & documentation"
-              title="Help & documentation"
+              aria-label={t("nav.help")}
+              title={t("nav.help")}
               onClick={() => setModal("help")}
             >
               <CircleHelp size={17} />
-              <span>Help &amp; documentation</span>
+              <span>{t("nav.help")}</span>
             </Button>
 
             <div className="session-card">
@@ -337,8 +405,8 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               <Button
                 variant="ghost"
                 className="icon-button"
-                aria-label="Sign out"
-                title="Sign out"
+                aria-label={t("chrome.signOut")}
+                title={t("chrome.signOut")}
                 onClick={() => void logout()}
               >
                 <X size={15} />
@@ -349,9 +417,9 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               variant="ghost"
               className={`collapse-toggle ${sidebarCollapsed ? "collapsed" : ""}`}
               aria-label={
-                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                t(sidebarCollapsed ? "chrome.expandSidebar" : "chrome.collapseSidebar")
               }
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={t(sidebarCollapsed ? "chrome.expandSidebar" : "chrome.collapseSidebar")}
               aria-expanded={!sidebarCollapsed}
               aria-controls="dashboard-sidebar"
               onClick={() => setSidebarCollapsed((v) => !v)}
@@ -371,12 +439,12 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               <Button
                 className="icon-button mobile-menu"
                 variant="ghost"
-                aria-label="Open navigation"
+                aria-label={t("chrome.openNav")}
                 onClick={() => setMobileNav(true)}
               >
                 <Menu size={19} />
               </Button>
-              <span className="desktop-breadcrumb">Workspace</span>
+              <span className="desktop-breadcrumb">{t("chrome.breadcrumb")}</span>
               <ChevronRight size={13} />
               <span>{heading.title}</span>
             </div>
@@ -391,23 +459,29 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                 }}
               >
                 <Search size={15} />
-                <span>Search workspace</span>
+                <span>{t("chrome.search")}</span>
                 <kbd>⌘ K</kbd>
               </Button>
+              <RealtimeBadge />
               <span className="topbar-divider" />
+              <Button
+                variant="ghost"
+                className="language-toggle"
+                onClick={() => setLang(lang === "en" ? "ar" : "en")}
+                aria-label={pick("Switch to Arabic", "التبديل إلى الإنجليزية")}
+                title={pick("Switch to Arabic", "التبديل إلى الإنجليزية")}
+              >
+                {t("chrome.language")}
+              </Button>
               <Button
                 variant="ghost"
                 className="icon-button theme-toggle"
                 onClick={toggleTheme}
                 aria-label={
-                  theme === "dark"
-                    ? "Switch to light theme"
-                    : "Switch to dark theme"
+                  t(theme === "dark" ? "chrome.themeLight" : "chrome.themeDark")
                 }
                 title={
-                  theme === "dark"
-                    ? "Switch to light theme"
-                    : "Switch to dark theme"
+                  t(theme === "dark" ? "chrome.themeLight" : "chrome.themeDark")
                 }
               >
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -417,18 +491,18 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                 className="view-website"
                 onClick={() => window.open("/", "_blank")}
               >
-                View website
+                {t("chrome.viewWebsite")}
                 <ArrowRight size={14} />
               </Button>
               <Button
                 variant="ghost"
                 className="icon-button notification-button"
                 onClick={() => setModal("notifications")}
-                aria-label="Notifications"
+                aria-label={t("chrome.notifications")}
               >
                 <Bell size={18} />
               </Button>
-              <span className="preview-avatar" title={`Signed in as ${sessionName}`}>
+              <span className="preview-avatar" title={`${t("chrome.signedIn")}: ${sessionName}`}>
                 {initials(sessionName)}
               </span>
             </div>
@@ -453,8 +527,10 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               >
                 <Plus size={16} />
                 {currentCollection
-                  ? `Add ${currentCollection.singular.toLowerCase()}`
-                  : "Create content"}
+                  ? t("chrome.addItem", {
+                      item: collectionName(currentCollection, t).toLowerCase(),
+                    })
+                  : t("chrome.createContent")}
                 <ChevronDown size={13} />
               </Button>
             </div>
@@ -462,10 +538,10 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             {error && (
               <Alert
                 tone="error"
-                title="Could not load workspace data"
+                title={t("chrome.loadError")}
                 body={error}
                 retry={reload}
-                retryLabel="Retry"
+                retryLabel={t("chrome.retry")}
               />
             )}
 
@@ -481,10 +557,8 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             ) : page === "overview" ? (
               <MemoOverview
                 counts={counts}
-                activity={data?.activity.items ?? []}
                 board={data?.workflowBoard ?? null}
                 onNavigate={navigate}
-                onOpenEditor={openEditor}
               />
             ) : page === "content" ? (
               <MemoContent
@@ -531,12 +605,12 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
 
             <footer className="main-footer">
               <span>
-                TerraMorph <span className="footer-dot">·</span> Leverage for
-                Good.
+                TerraMorph <span className="footer-dot">·</span> Leverage for Good.
               </span>
               <span>
                 <LockKeyhole size={11} />
-                Live workspace <span className="footer-dot">·</span> Signed in
+                {t("chrome.liveWorkspace")} <span className="footer-dot">·</span>{" "}
+                {t("chrome.signedIn")}
               </span>
             </footer>
           </main>
@@ -544,15 +618,12 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
 
         {modal === "create" && (
           <Modal
-            title="What would you like to create?"
+            title={t("modal.createTitle")}
             onClose={() => setModal(null)}
             wide
           >
             <div className="modal-body">
-              <p>
-                Choose a collection. You can save drafts and move records
-                through the publishing workflow.
-              </p>
+              <p>{t("modal.createBody")}</p>
               <div className="create-options">
                 {collections.map((c) => (
                   <Button
@@ -562,8 +633,8 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                   >
                     <IconTile icon={collectionIcons[c.id]} />
                     <div>
-                      <strong>{c.singular}</strong>
-                      <span>{c.description}</span>
+                      <strong>{collectionName(c, t)}</strong>
+                      <span>{collectionDescription(c, t)}</span>
                     </div>
                     <ChevronRight size={15} />
                   </Button>
@@ -574,14 +645,14 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
         )}
 
         {modal === "search" && (
-          <Modal title="Search workspace" onClose={() => setModal(null)}>
+          <Modal title={t("chrome.search")} onClose={() => setModal(null)}>
             <div className="modal-body">
               <div className="search-field modal-search">
                 <Search size={17} />
                 <Input
                   autoFocus
-                  placeholder="Find a collection…"
-                  aria-label="Find a collection"
+                  placeholder={t("chrome.searchPlaceholder")}
+                  aria-label={t("chrome.searchPlaceholder")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -601,7 +672,7 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                       }}
                     >
                       <FolderOpen size={15} />
-                      {c.name}
+                      {collectionName(c, t)}
                       <ArrowRight size={14} />
                     </Button>
                   ))}
@@ -611,7 +682,7 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
         )}
 
         {modal === "notifications" && (
-          <Modal title="Notifications" onClose={() => setModal(null)}>
+          <Modal title={t("chrome.notifications")} onClose={() => setModal(null)}>
             {data?.activity.items && data.activity.items.length > 0 ? (
               <div className="modal-body">
                 <ul className="activity-list">
@@ -631,42 +702,29 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                 </ul>
               </div>
             ) : (
-              <Empty icon={Bell} title="No notifications yet">
-                Review requests, scheduled publications and system alerts will
-                appear here.
+              <Empty icon={Bell} title={t("modal.notificationsEmpty")}>
+                {t("modal.notificationsBody")}
               </Empty>
             )}
           </Modal>
         )}
 
         {modal === "help" && (
-          <Modal title="Your publishing guide" onClose={() => setModal(null)}>
+          <Modal title={t("modal.guideTitle")} onClose={() => setModal(null)}>
             <div className="modal-body">
-              <p>
-                Good evidence is structured, bilingual and reviewed. Follow this
-                sequence for every new case study.
-              </p>
+              <p>{t("modal.guideBody")}</p>
               <ol className="guide-list">
                 <li>
-                  <strong>Prepare the evidence</strong>
-                  <p>
-                    Add the client, mandate, constraint, work delivered,
-                    outcomes and measurement. Include a verifiable source.
-                  </p>
+                  <strong>{t("modal.guide1")}</strong>
+                  <p>{t("modal.guide1Body")}</p>
                 </li>
                 <li>
-                  <strong>Add both languages</strong>
-                  <p>
-                    English and Arabic belong to one record. Review each
-                    translation separately.
-                  </p>
+                  <strong>{t("modal.guide2")}</strong>
+                  <p>{t("modal.guide2Body")}</p>
                 </li>
                 <li>
-                  <strong>Review before publishing</strong>
-                  <p>
-                    Request review, obtain approval and verify publication
-                    permission before moving a record to Published.
-                  </p>
+                  <strong>{t("modal.guide3")}</strong>
+                  <p>{t("modal.guide3Body")}</p>
                 </li>
               </ol>
             </div>
@@ -689,8 +747,8 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
             />
           )
         })()}
-      </div>
-    </ToastProvider>
+      </ToastProvider>
+    </div>
   )
 }
 
@@ -699,9 +757,26 @@ export default function Workspace({
 }: {
   ws: ReturnType<typeof useWorkspace>
 }) {
+  const session = ws.data?.session
+  const identity = useMemo<RealtimeIdentity | null>(
+    () =>
+      session
+        ? {
+            workspaceId: session.workspace.id,
+            workspaceSlug: session.workspace.slug,
+            userId: session.user.id,
+          }
+        : null,
+    [session],
+  )
+
   return (
-    <DashboardThemeProvider>
-      <WorkspaceShell ws={ws} />
-    </DashboardThemeProvider>
+    <RealtimeProvider identity={identity}>
+      <DashboardThemeProvider>
+        <DashboardLangProvider>
+          <WorkspaceShell ws={ws} />
+        </DashboardLangProvider>
+      </DashboardThemeProvider>
+    </RealtimeProvider>
   )
 }

@@ -4,10 +4,18 @@ import { Check, ChevronRight, ListFilter, Plus, Search } from "lucide-react"
 import type { ContentCounts } from "@/lib/api"
 import { SkeletonRows } from "@/components/ui"
 
+import { Pagination } from "../components/Pagination"
 import type { Collection } from "../content-model"
 import { useCollection } from "../hooks/useCollection"
 import { Badge, Button, Field, Input } from "../ui"
-import { collectionIcons, Empty, recordLanguages, statusTone } from "../shared"
+import {
+  collectionIcons,
+  Empty,
+  recordLanguages,
+  statusLabel,
+  statusTone,
+} from "../shared"
+import { useDashboardLang } from "../i18n"
 
 /* Collections that have both geography and sector fields for server-side filtering. */
 const COLLECTIONS_WITH_GEO_SECTOR = new Set(["cases", "publications", "instruments"])
@@ -25,6 +33,7 @@ export function CollectionPage({
   onCreate: () => void
   refreshKey?: number
 }) {
+  const { t, lang } = useDashboardLang()
   const hasGeoSector = COLLECTIONS_WITH_GEO_SECTOR.has(collection.id)
   const {
     items,
@@ -46,34 +55,39 @@ export function CollectionPage({
   const [filters, setFilters] = useState(false)
   const byStatus = counts?.byKind?.[collection.id]?.byStatus
 
-  const tabs: { key: string; label: string }[] = [
-    { key: "All", label: "All content" },
-    { key: "DRAFT", label: "Draft" },
-    { key: "REVIEW", label: "Review" },
-    { key: "APPROVED", label: "Approved" },
-    { key: "SCHEDULED", label: "Scheduled" },
-    { key: "PUBLISHED", label: "Published" },
-    { key: "UNPUBLISHED", label: "Unpublished" },
-    { key: "ARCHIVED", label: "Archived" },
-  ]
+  /* Keep raw status keys as filter values; only the visible label is localized
+     so server-side filtering and saved state stay stable across languages. */
+  const tabs = useMemo(
+    () => [
+      { key: "All", label: t("collection.allContent") },
+      { key: "DRAFT", label: statusLabel("DRAFT", lang) },
+      { key: "REVIEW", label: statusLabel("REVIEW", lang) },
+      { key: "APPROVED", label: statusLabel("APPROVED", lang) },
+      { key: "SCHEDULED", label: statusLabel("SCHEDULED", lang) },
+      { key: "PUBLISHED", label: statusLabel("PUBLISHED", lang) },
+      { key: "UNPUBLISHED", label: statusLabel("UNPUBLISHED", lang) },
+      { key: "ARCHIVED", label: statusLabel("ARCHIVED", lang) },
+    ],
+    [t, lang],
+  )
 
   return (
     <section className="panel">
       <div className="status-tabs">
-        {tabs.map((t) => (
+        {tabs.map((tab) => (
           <Button
-            key={t.key}
+            key={tab.key}
             variant="ghost"
-            className={(status ?? "All") === t.key ? "selected" : ""}
+            className={(status ?? "All") === tab.key ? "selected" : ""}
             onClick={() =>
-              setStatus(t.key === "All" ? undefined : (t.key as never))
+              setStatus(tab.key === "All" ? undefined : (tab.key as never))
             }
           >
-            {t.label}
+            {tab.label}
             <span>
-              {t.key === "All"
+              {tab.key === "All"
                 ? (counts?.byKind?.[collection.id]?.total ?? 0)
-                : (byStatus?.[t.key] ?? 0)}
+                : (byStatus?.[tab.key] ?? 0)}
             </span>
           </Button>
         ))}
@@ -85,8 +99,8 @@ export function CollectionPage({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${collection.name.toLowerCase()}…`}
-            aria-label={`Search ${collection.name}`}
+            placeholder={t("collection.search", { name: collection.name.toLowerCase() })}
+            aria-label={t("collection.searchAria", { name: collection.name })}
           />
         </div>
         {hasGeoSector && (
@@ -96,7 +110,7 @@ export function CollectionPage({
             aria-expanded={filters}
           >
             <ListFilter size={15} />
-            Filters
+            {t("collection.filters")}
             {filters && <Check size={13} />}
           </Button>
         )}
@@ -104,33 +118,33 @@ export function CollectionPage({
 
       {filters && hasGeoSector && (
         <div className="expanded-filters">
-          <Field label="Geography">
+          <Field label={t("collection.geography")}>
             <Input
               value={geography}
               onChange={(e) => setGeography(e.target.value)}
-              placeholder="Filter by geography"
+              placeholder={t("collection.filterGeography")}
             />
           </Field>
-          <Field label="Sector">
+          <Field label={t("collection.sector")}>
             <Input
               value={sector}
               onChange={(e) => setSector(e.target.value)}
-              placeholder="Filter by sector"
+              placeholder={t("collection.filterSector")}
             />
           </Field>
         </div>
       )}
 
       <div className="records-table-head">
-        <span>Title</span>
-        <span>Status</span>
-        <span>Languages</span>
-        <span>Last updated</span>
+        <span>{t("collection.colTitle")}</span>
+        <span>{t("collection.colStatus")}</span>
+        <span>{t("collection.colLanguages")}</span>
+        <span>{t("collection.colLastUpdated")}</span>
       </div>
 
       {error && (
         <p className="panel-foot is-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
 
@@ -139,15 +153,15 @@ export function CollectionPage({
       ) : items.length === 0 ? (
         <Empty
           icon={collectionIcons[collection.id]}
-          title={`No ${collection.name.toLowerCase()} yet`}
+          title={t("collection.emptyTitle", { name: collection.name.toLowerCase() })}
           action={
             <Button className="mt-2" onClick={onCreate}>
               <Plus size={15} />
-              Add {collection.singular.toLowerCase()}
+              {t("collection.add", { item: collection.singular.toLowerCase() })}
             </Button>
           }
         >
-          Create your first record to see it here.
+          {t("collection.emptyBody")}
         </Empty>
       ) : (
         <div>
@@ -159,11 +173,11 @@ export function CollectionPage({
               className="item-row"
             >
               <div className="min-w-0">
-                <p className="truncate">{it.title || "Untitled"}</p>
+                <p className="truncate">{it.title || t("common.untitled")}</p>
                 <p className="truncate">/{it.slug}</p>
               </div>
               <div>
-                <Badge tone={statusTone(it.status)}>{it.status}</Badge>
+                <Badge tone={statusTone(it.status)}>{statusLabel(it.status, lang)}</Badge>
               </div>
               <div className="language-pills">
                 {recordLanguages(it, collection).map((l) => (
@@ -172,7 +186,9 @@ export function CollectionPage({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[10px] tracking-wide text-slate-strong">
-                  {new Date(it.updatedAt).toLocaleDateString()}
+                  {new Date(it.updatedAt).toLocaleDateString(
+                    lang === "ar" ? "ar-EG" : "en-GB",
+                  )}
                 </span>
                 <ChevronRight size={14} />
               </div>
@@ -181,29 +197,12 @@ export function CollectionPage({
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="panel-foot" style={{ justifyContent: "space-between" }}>
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page <= 1}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page >= totalPages}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        disabled={loading}
+      />
     </section>
   )
 }

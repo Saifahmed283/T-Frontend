@@ -318,7 +318,11 @@ export function Join({ lang }: { lang: Lang }) {
 
   const [cvName, setCvName] = useState("")
 
+  const [cvFile, setCvFile] = useState<File | null>(null)
+
   const [cvErr, setCvErr] = useState("")
+
+  const [cvUploadFailed, setCvUploadFailed] = useState(false)
 
   const [req, setReq] = useState<RequestConfig | null>(null)
 
@@ -368,7 +372,7 @@ export function Join({ lang }: { lang: Lang }) {
 
       const linkedinVal = String(values.linkedin).trim()
 
-      await api.submit({
+      const receipt = await api.submit({
         kind: "EXPERT_REGISTRATION",
 
         email: emailVal,
@@ -376,6 +380,8 @@ export function Join({ lang }: { lang: Lang }) {
         name: nameVal || undefined,
 
         source: "site",
+
+        locale: lang,
 
         payload: {
           location: String(values.location).trim() || undefined,
@@ -387,6 +393,26 @@ export function Join({ lang }: { lang: Lang }) {
           ...(cvName ? { cvFileName: cvName } : {}),
         },
       })
+
+      // The submission is already recorded, so a failed CV upload must not
+      // pretend the whole registration failed. Surface it on the success step
+      // instead and let the visitor retry during review.
+      if (cvFile) {
+        try {
+          await api.submissionAttachmentUpload(
+            receipt.id,
+            receipt.uploadToken,
+            cvFile,
+            "CV",
+          )
+
+          setCvUploadFailed(false)
+        } catch {
+          setCvUploadFailed(true)
+        }
+      } else {
+        setCvUploadFailed(false)
+      }
 
       setStep(3)
 
@@ -428,6 +454,7 @@ export function Join({ lang }: { lang: Lang }) {
 
     if (!f) {
       setCvName("")
+      setCvFile(null)
 
       return
     }
@@ -440,6 +467,7 @@ export function Join({ lang }: { lang: Lang }) {
       )
 
       setCvName("")
+      setCvFile(null)
 
       return
     }
@@ -450,11 +478,13 @@ export function Join({ lang }: { lang: Lang }) {
       )
 
       setCvName("")
+      setCvFile(null)
 
       return
     }
 
     setCvName(f.name)
+    setCvFile(f)
   }
 
   /** Validate the fields owned by `step` before moving forward. */
@@ -498,8 +528,9 @@ export function Join({ lang }: { lang: Lang }) {
     form.reset()
 
     setCvName("")
-
+    setCvFile(null)
     setCvErr("")
+    setCvUploadFailed(false)
   }
 
   return (
@@ -757,8 +788,8 @@ export function Join({ lang }: { lang: Lang }) {
                         </label>
                         <p className="mt-3 text-xs text-ivory/50">
                           {ar
-                            ? "الملف نفسه يُطلب بأمان أثناء المراجعة — لا يُخزَّن هنا."
-                            : "The file itself is requested securely during review — it is not stored here."}
+                            ? "يُرفع الملف بأمان مع طلبك ولا يمكن لغير المخولين الاطلاع عليه."
+                            : "Your CV uploads securely with your application and stays private to our review team."}
                         </p>
                         {cvErr && (
                           <p
@@ -822,6 +853,13 @@ export function Join({ lang }: { lang: Lang }) {
                       ? "سنطابقك مع مهام قائمة ونؤهّلك بمنهج الترحيب من TerraMorph."
                       : "We'll match you to live assignments and onboard you with the TerraMorph welcome method."}
                   </p>
+                  {cvUploadFailed && (
+                    <p role="alert" className="mt-3 text-xs text-error-light">
+                      {ar
+                        ? "تعذّر رفع السيرة الذاتية. تم حفظ طلبك — سيُطلب منك الملف أثناء المراجعة."
+                        : "We couldn't upload your CV. Your application is saved — we'll request the file during review."}
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={startOver}

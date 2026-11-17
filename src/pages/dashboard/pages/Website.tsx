@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import { LockKeyhole } from "lucide-react"
 
 import { api } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "../ui"
 
 import { Button, Field, Heading, Input, Textarea } from "../ui"
+import { useDashboardLang } from "../i18n"
 
 /* Website settings — typed form for contact, legal, social, SEO, hero,
    announcement banner, and navigation order. */
@@ -76,10 +77,12 @@ const defaults: SiteSettings = {
 }
 
 export function WebsitePage({ canEdit }: { canEdit: boolean }) {
+  const { t, lang, errorMessage } = useDashboardLang()
   const [settings, setSettings] = useState<SiteSettings>(defaults)
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
 
   const { success, error: toastError } = useToastActions()
 
@@ -90,9 +93,9 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
       const data = res.data as SiteSettings
       setSettings({ ...defaults, ...data })
       setUpdatedAt(res.updatedAt)
+      setDirty(false)
     } catch (ex) {
-      const { message } = messageForError(ex)
-      toastError(message)
+      toastError(errorMessage(ex))
     } finally {
       setLoading(false)
     }
@@ -100,9 +103,22 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     void load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Site settings saved elsewhere refresh this form, but never over the top of
+  // values the current user has typed and not yet saved.
+  useRealtimeEvent(
+    ["settings"],
+    () => {
+      if (dirty || busy) return
+      void load()
+    },
+    250,
+  )
+
   const updateField = <K extends keyof SiteSettings>(section: K, field: string, value: string) => {
+    setDirty(true)
     setSettings((prev) => ({
       ...prev,
       [section]: { ...prev[section], [field]: value },
@@ -110,6 +126,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
   }
 
   const updateAnnouncement = (field: keyof Announcement, value: string | boolean) => {
+    setDirty(true)
     setSettings((prev) => ({
       ...prev,
       announcement: { ...prev.announcement, [field]: value },
@@ -122,10 +139,10 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
       const res = await api.updateSiteSettings(settings)
       setSettings(res.data as SiteSettings)
       setUpdatedAt(res.updatedAt)
-      success("Website settings saved")
+      setDirty(false)
+      success(t("website.saved"))
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -142,25 +159,22 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <Heading level={2}>Website settings</Heading>
-          <p>
-            Contact, legal identity, social links, default SEO, homepage hero,
-            announcement banner, and navigation order.
-          </p>
+          <Heading level={2}>{t("website.title")}</Heading>
+          <p>{t("website.subtitle")}</p>
         </div>
         <Button
           variant="primary"
           disabled={busy || !canEdit}
           onClick={() => void save()}
         >
-          {busy ? "Saving…" : "Save settings"}
+          {busy ? t("website.saving") : t("website.save")}
         </Button>
       </div>
 
       {!canEdit && (
         <p className="panel-foot">
           <LockKeyhole size={12} />
-          Only workspace admins and leads can edit website settings.
+          {t("website.readOnly")}
         </p>
       )}
 
@@ -174,14 +188,18 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </span>
             {updatedAt && (
               <span className="font-mono text-[10px] text-slate-strong">
-                Updated {new Date(updatedAt).toLocaleString()}
+                {t("website.updated", {
+                  date: new Date(updatedAt).toLocaleString(
+                    lang === "ar" ? "ar-EG" : "en-GB",
+                  ),
+                })}
               </span>
             )}
           </div>
 
-          {renderSection("Announcement banner", (
+          {renderSection(t("website.section.announcement"), (
             <>
-              <Field label="Enabled">
+              <Field label={t("website.enabled")}>
                 <input
                   type="checkbox"
                   checked={settings.announcement.enabled}
@@ -189,31 +207,33 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   disabled={!canEdit}
                 />
               </Field>
-              <Field label="Message (EN)">
+              <Field label={t("website.messageEn")}>
                 <Input
                   value={settings.announcement.message}
                   onChange={(e) => updateAnnouncement("message", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="Announcement text in English"
+                  placeholder={t("website.messageEnPlaceholder")}
                 />
               </Field>
-              <Field label="Message (AR)">
+              <Field label={t("website.messageAr")}>
                 <Input
                   value={settings.announcement.messageAr}
                   onChange={(e) => updateAnnouncement("messageAr", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="نص الإعلان بالعربية"
+                  placeholder={t("website.messageArPlaceholder")}
+                  dir="rtl"
+                  lang="ar"
                 />
               </Field>
-              <Field label="Link text">
+              <Field label={t("website.linkText")}>
                 <Input
                   value={settings.announcement.linkText}
                   onChange={(e) => updateAnnouncement("linkText", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="Read more"
+                  placeholder={t("website.linkTextPlaceholder")}
                 />
               </Field>
-              <Field label="Link URL">
+              <Field label={t("website.linkUrl")}>
                 <Input
                   type="url"
                   value={settings.announcement.linkUrl}
@@ -222,23 +242,23 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://example.com"
                 />
               </Field>
-              <Field label="Type">
+              <Field label={t("website.type")}>
                 <select
                   value={settings.announcement.type}
                   onChange={(e) => updateAnnouncement("type", e.target.value as Announcement["type"])}
                   disabled={!canEdit}
                 >
-                  <option value="info">Info</option>
-                  <option value="warning">Warning</option>
-                  <option value="success">Success</option>
+                  <option value="info">{t("website.type.info")}</option>
+                  <option value="warning">{t("website.type.warning")}</option>
+                  <option value="success">{t("website.type.success")}</option>
                 </select>
               </Field>
             </>
           ))}
 
-          {renderSection("Contact", (
+          {renderSection(t("website.section.contact"), (
             <>
-              <Field label="Email">
+              <Field label={t("website.email")}>
                 <Input
                   type="email"
                   value={settings.contact.email}
@@ -247,7 +267,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="hello@askterramorph.com"
                 />
               </Field>
-              <Field label="Phone">
+              <Field label={t("website.phone")}>
                 <Input
                   value={settings.contact.phone}
                   onChange={(e) => updateField("contact", "phone", e.target.value)}
@@ -255,7 +275,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="+20 2 1234 5678"
                 />
               </Field>
-              <Field label="Address">
+              <Field label={t("website.address")}>
                 <Input
                   value={settings.contact.address}
                   onChange={(e) => updateField("contact", "address", e.target.value)}
@@ -266,9 +286,9 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </>
           ))}
 
-          {renderSection("Legal", (
+          {renderSection(t("website.section.legal"), (
             <>
-              <Field label="Company name">
+              <Field label={t("website.companyName")}>
                 <Input
                   value={settings.legal.companyName}
                   onChange={(e) => updateField("legal", "companyName", e.target.value)}
@@ -276,21 +296,21 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="TerraMorph Advisory LLC"
                 />
               </Field>
-              <Field label="Registration number">
+              <Field label={t("website.registrationNumber")}>
                 <Input
                   value={settings.legal.registrationNumber}
                   onChange={(e) => updateField("legal", "registrationNumber", e.target.value)}
                   disabled={!canEdit}
                 />
               </Field>
-              <Field label="VAT number">
+              <Field label={t("website.vatNumber")}>
                 <Input
                   value={settings.legal.vatNumber}
                   onChange={(e) => updateField("legal", "vatNumber", e.target.value)}
                   disabled={!canEdit}
                 />
               </Field>
-              <Field label="Privacy policy URL">
+              <Field label={t("website.privacyUrl")}>
                 <Input
                   type="url"
                   value={settings.legal.privacyPolicyUrl}
@@ -299,7 +319,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://askterramorph.com/privacy"
                 />
               </Field>
-              <Field label="Terms of service URL">
+              <Field label={t("website.termsUrl")}>
                 <Input
                   type="url"
                   value={settings.legal.termsOfServiceUrl}
@@ -311,9 +331,9 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </>
           ))}
 
-          {renderSection("Social links", (
+          {renderSection(t("website.section.social"), (
             <>
-              <Field label="LinkedIn">
+              <Field label={t("website.linkedin")}>
                 <Input
                   type="url"
                   value={settings.social.linkedin}
@@ -322,7 +342,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://linkedin.com/company/terramorph"
                 />
               </Field>
-              <Field label="Twitter / X">
+              <Field label={t("website.twitter")}>
                 <Input
                   type="url"
                   value={settings.social.twitter}
@@ -331,7 +351,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://x.com/terramorph"
                 />
               </Field>
-              <Field label="YouTube">
+              <Field label={t("website.youtube")}>
                 <Input
                   type="url"
                   value={settings.social.youtube}
@@ -340,7 +360,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://youtube.com/@terramorph"
                 />
               </Field>
-              <Field label="Instagram">
+              <Field label={t("website.instagram")}>
                 <Input
                   type="url"
                   value={settings.social.instagram}
@@ -352,9 +372,9 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </>
           ))}
 
-          {renderSection("Default SEO", (
+          {renderSection(t("website.section.seo"), (
             <>
-              <Field label="Default title">
+              <Field label={t("website.defaultTitle")}>
                 <Input
                   value={settings.seo.defaultTitle}
                   onChange={(e) => updateField("seo", "defaultTitle", e.target.value)}
@@ -362,16 +382,16 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="TerraMorph — Leverage for Good"
                 />
               </Field>
-              <Field label="Default description">
+              <Field label={t("website.defaultDescription")}>
                 <Textarea
                   value={settings.seo.defaultDescription}
                   onChange={(e) => updateField("seo", "defaultDescription", e.target.value)}
                   disabled={!canEdit}
                   rows={3}
-                  placeholder="Evidence-based advisory for sustainable development."
+                  placeholder={t("website.defaultDescriptionPlaceholder")}
                 />
               </Field>
-              <Field label="Default social image">
+              <Field label={t("website.defaultImage")}>
                 <Input
                   type="url"
                   value={settings.seo.defaultImage}
@@ -380,7 +400,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="https://askterramorph.com/og-image.png"
                 />
               </Field>
-              <Field label="Twitter handle">
+              <Field label={t("website.twitterHandle")}>
                 <Input
                   value={settings.seo.twitterHandle}
                   onChange={(e) => updateField("seo", "twitterHandle", e.target.value)}
@@ -391,33 +411,33 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </>
           ))}
 
-          {renderSection("Homepage hero", (
+          {renderSection(t("website.section.hero"), (
             <>
-              <Field label="Headline">
+              <Field label={t("website.headline")}>
                 <Input
                   value={settings.hero.headline}
                   onChange={(e) => updateField("hero", "headline", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="Good content. Lasting impact."
+                  placeholder={t("website.headlinePlaceholder")}
                 />
               </Field>
-              <Field label="Subheadline">
+              <Field label={t("website.subheadline")}>
                 <Input
                   value={settings.hero.subheadline}
                   onChange={(e) => updateField("hero", "subheadline", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="From the first draft to the published page…"
+                  placeholder={t("website.subheadlinePlaceholder")}
                 />
               </Field>
-              <Field label="CTA text">
+              <Field label={t("website.ctaText")}>
                 <Input
                   value={settings.hero.ctaText}
                   onChange={(e) => updateField("hero", "ctaText", e.target.value)}
                   disabled={!canEdit}
-                  placeholder="Explore our work"
+                  placeholder={t("website.ctaTextPlaceholder")}
                 />
               </Field>
-              <Field label="CTA URL">
+              <Field label={t("website.ctaUrl")}>
                 <Input
                   type="url"
                   value={settings.hero.ctaUrl}
@@ -426,7 +446,7 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   placeholder="/evidence"
                 />
               </Field>
-              <Field label="Background image">
+              <Field label={t("website.backgroundImage")}>
                 <Input
                   type="url"
                   value={settings.hero.backgroundImage}
@@ -438,10 +458,8 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
             </>
           ))}
 
-          {renderSection("Navigation order", (
-            <p className="text-xs text-slate-strong">
-              Navigation ordering is managed via the Audience Hubs page.
-            </p>
+          {renderSection(t("website.section.nav"), (
+            <p className="text-xs text-slate-strong">{t("website.navBody")}</p>
           ))}
         </div>
       )}

@@ -222,3 +222,73 @@ describe("api request hardening", () => {
     expect(error).toMatchObject({ status: 0, code: "TIMEOUT" })
   })
 })
+
+/* The public expert/job forms create a submission and then attach a CV with a
+   short-lived capability token. These two calls are the whole upload contract:
+   if either shape drifts, the CV silently never reaches the admin inbox. */
+describe("submission upload flow", () => {
+  const receipt = {
+    id: "sub-1",
+    kind: "EXPERT_REGISTRATION",
+    status: "NEW",
+    createdAt: "2026-11-17T00:00:00.000Z",
+    uploadToken: "capability-token",
+  }
+
+  it("submits with the visitor's locale and returns the upload token", async () => {
+    fetchMock.mockResolvedValue(fetchResponse(receipt))
+
+    await expect(
+      api.submit({
+        kind: "EXPERT_REGISTRATION",
+        email: "expert@example.com",
+        name: "Mona",
+        locale: "ar",
+        payload: { linkedin: "in/mona" },
+      }),
+    ).resolves.toEqual(receipt)
+
+    const [url, init] = fetchMock.mock.calls[0]
+
+    expect(url).toBe("/api/v1/submissions")
+    expect(init?.method).toBe("POST")
+
+    const body = JSON.parse(String(init?.body))
+    expect(body.locale).toBe("ar")
+    expect(body.kind).toBe("EXPERT_REGISTRATION")
+    expect(body.payload).toEqual({ linkedin: "in/mona" })
+  })
+
+  it("attaches a CV as multipart data carrying the capability token", async () => {
+    fetchMock.mockResolvedValue(
+      fetchResponse({
+        id: "att-1",
+        kind: "CV",
+        filename: "cv.pdf",
+        mimeType: "application/pdf",
+        size: 4,
+        url: "/hidden",
+        createdAt: "2026-11-17T00:00:00.000Z",
+      }),
+    )
+
+    const file = new File(["%PDF"], "cv.pdf", { type: "application/pdf" })
+
+    await api.submissionAttachmentUpload("sub-1", "capability-token", file, "CV")
+
+    const [url, init] = fetchMock.mock.calls[0]
+
+    expect(url).toBe("/api/v1/submissions/sub-1/attachments")
+    expect(init?.method).toBe("POST")
+    expect(init?.body).toBeInstanceOf(FormData)
+
+    /* Multipart must not pin a boundary in the header — the browser sets it. */
+    expect(init?.headers).not.toHaveProperty("Content-Type")
+
+    const form = init?.body as FormData
+    expect(form.get("token")).toBe("capability-token")
+    expect(form.get("kind")).toBe("CV")
+    expect(form.get("file")).toBeInstanceOf(File)
+    expect((form.get("file") as File).name).toBe("cv.pdf")
+  })
+})

@@ -8,6 +8,7 @@ import {
   cloneElement,
   isValidElement,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -15,6 +16,8 @@ import {
 } from "react"
 
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info, Loader2 } from "lucide-react"
+
+import { useDashboardLang } from "./i18n"
 
 export function Button({
   variant = "secondary",
@@ -96,6 +99,7 @@ export function Modal({
   wide?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const { t } = useDashboardLang()
   useEffect(() => {
     const element = dialog.current
     element?.showModal()
@@ -117,7 +121,7 @@ export function Modal({
           variant="ghost"
           className="icon-button"
           onClick={onClose}
-          aria-label="Close dialog"
+          aria-label={t("ui.closeDialog")}
         >
           ✕
         </Button>
@@ -155,7 +159,9 @@ export interface AlertProps {
   className?: string
 }
 
-export function Alert({ tone, title, body, retry, retryLabel = "Retry", dismissible = false, onDismiss, className = "" }: AlertProps) {
+export function Alert({ tone, title, body, retry, retryLabel, dismissible = false, onDismiss, className = "" }: AlertProps) {
+  const { t } = useDashboardLang()
+  const label = retryLabel ?? t("ui.retry")
   const handleDismiss = useCallback(() => {
     onDismiss?.()
   }, [onDismiss])
@@ -170,13 +176,13 @@ export function Alert({ tone, title, body, retry, retryLabel = "Retry", dismissi
         {body && <div className="alert-body">{body}</div>}
         {retry && (
           <Button variant="secondary" className="alert-retry" onClick={retry}>
-            {retryLabel}
+            {label}
             <Loader2 size={14} className="animate-spin" />
           </Button>
         )}
       </div>
       {dismissible && (
-        <Button variant="ghost" className="icon-button alert-dismiss" onClick={handleDismiss} aria-label="Dismiss">
+        <Button variant="ghost" className="icon-button alert-dismiss" onClick={handleDismiss} aria-label={t("ui.dismiss")}>
           <X size={14} />
         </Button>
       )}
@@ -228,13 +234,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastElement({ toast, onRemove }: { toast: Toast; onRemove: (id: number) => void }) {
+  const { t } = useDashboardLang()
   const handleAction = useCallback(() => {
     toast.action?.onClick()
     onRemove(toast.id)
   }, [toast.action, onRemove])
 
+  const duration = toast.duration ?? (toast.tone === "success" ? 5000 : 8000)
+  const style = { "--tm-toast-duration": `${duration}ms` } as CSSProperties
+
   return (
-    <div className={`toast toast-${toast.tone}`} role={toast.tone === "error" || toast.tone === "warning" ? "alert" : "status"}>
+    <div
+      className={`toast toast-${toast.tone} ${duration === 0 ? "toast-persistent" : ""}`}
+      style={style}
+      role={toast.tone === "error" || toast.tone === "warning" ? "alert" : "status"}
+    >
       <div className="toast-icon" aria-hidden="true">
         {TONE_ICONS[toast.tone]}
       </div>
@@ -248,7 +262,7 @@ function ToastElement({ toast, onRemove }: { toast: Toast; onRemove: (id: number
         </Button>
       )}
       {toast.dismissible && (
-        <Button variant="ghost" className="icon-button toast-dismiss" onClick={() => onRemove(toast.id)} aria-label="Dismiss">
+        <Button variant="ghost" className="icon-button toast-dismiss" onClick={() => onRemove(toast.id)} aria-label={t("ui.dismiss")}>
           <X size={14} />
         </Button>
       )}
@@ -381,8 +395,8 @@ export function ConfirmDialog({
   body,
   onConfirm,
   onCancel,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
 }: {
   title: string
@@ -393,6 +407,7 @@ export function ConfirmDialog({
   cancelLabel?: string
   destructive?: boolean
 }) {
+  const { t } = useDashboardLang()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current
@@ -407,7 +422,7 @@ export function ConfirmDialog({
           variant="ghost"
           className="icon-button"
           onClick={onCancel}
-          aria-label="Close dialog"
+          aria-label={t("ui.closeDialog")}
         >
           <X size={14} />
         </Button>
@@ -415,10 +430,10 @@ export function ConfirmDialog({
       <div className="modal-body">{body}</div>
       <div className="modal-foot">
         <Button variant="ghost" onClick={onCancel}>
-          {cancelLabel}
+          {cancelLabel ?? t("ui.cancel")}
         </Button>
         <Button variant={destructive ? "primary" : "primary"} className={destructive ? "text-danger" : ""} onClick={() => { onConfirm(); dialog.current?.close() }}>
-          {confirmLabel}
+          {confirmLabel ?? t("ui.confirm")}
         </Button>
       </div>
     </dialog>

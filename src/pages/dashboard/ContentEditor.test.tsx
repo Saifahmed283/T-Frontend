@@ -1,10 +1,18 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ContentItemDetail } from "@/lib/api"
+import { RealtimeProvider } from "@/lib/realtime"
 
 import { ToastProvider } from "./ui"
+
+/* ContentEditor subscribes to live content events. A null identity keeps the
+   provider offline and socket-free so these tests stay deterministic. */
+function renderEditor(ui: ReactNode) {
+  return render(<RealtimeProvider identity={null}>{ui}</RealtimeProvider>)
+}
 import ContentEditor from "./ContentEditor"
 import type { Collection } from "./content-model"
 
@@ -119,7 +127,7 @@ describe("ContentEditor", () => {
 
     const onSaved = vi.fn()
 
-    render(
+    renderEditor(
       <ToastProvider>
         <ContentEditor
           collection={collection}
@@ -187,7 +195,7 @@ describe("ContentEditor", () => {
 
     const onSaved = vi.fn()
 
-    const { rerender } = render(
+    const { rerender } = renderEditor(
       <ToastProvider>
         <ContentEditor
           collection={collection}
@@ -235,16 +243,18 @@ describe("ContentEditor", () => {
     ).toBeEnabled()
 
     rerender(
-      <ToastProvider>
-        <ContentEditor
-          collection={collection}
-          itemId="c1"
-          isApprover
-          isAdmin={true}
-          onClose={vi.fn()}
-          onSaved={onSaved}
-        />
-      </ToastProvider>,
+      <RealtimeProvider identity={null}>
+        <ToastProvider>
+          <ContentEditor
+            collection={collection}
+            itemId="c1"
+            isApprover
+            isAdmin={true}
+            onClose={vi.fn()}
+            onSaved={onSaved}
+          />
+        </ToastProvider>
+      </RealtimeProvider>,
     )
 
     const publish = screen.getByRole("button", { name: /move to published/i })

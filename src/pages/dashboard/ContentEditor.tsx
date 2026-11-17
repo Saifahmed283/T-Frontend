@@ -18,8 +18,10 @@ import {
   type ContentItemDetail,
   type ContentStatus,
 } from "@/lib/api"
-import { messageForError } from "@/lib/messages"
+import { useRealtimeEvent } from "@/lib/realtime"
 import { useToastActions } from "./ui"
+import { useDashboardLang } from "./i18n"
+import { fieldHint, fieldLabel, statusLabel } from "./shared"
 
 import type { Collection, FieldDefinition } from "./content-model"
 
@@ -135,10 +137,22 @@ export function ContentEditor({
   const [busy, setBusy] = useState(false)
 
   const { success, error: toastError } = useToastActions()
+  const { t, pick, lang, errorMessage } = useDashboardLang()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const [dirty, setDirty] = useState(false)
+
+  /* Bumped by a realtime content event so the existing loader below re-runs.
+     Unsaved edits are never replaced by another tab's version. */
+  const [remoteRefresh, setRemoteRefresh] = useState(0)
+  useRealtimeEvent(
+    ["content"],
+    () => {
+      if (!dirty && !busy) setRemoteRefresh((key) => key + 1)
+    },
+    200,
+  )
 
   /* Track if form has unsaved changes to show a confirmation on close/reload. */
   useEffect(() => {
@@ -194,8 +208,7 @@ export function ContentEditor({
         setScheduledUnpublishAt(item?.scheduledUnpublishAt?.slice(0, 16) ?? "")
       } catch (e) {
         if (active) {
-          const { message } = messageForError(e)
-          toastError(message)
+          toastError(errorMessage(e))
         }
       } finally {
         if (active) setLoading(false)
@@ -207,7 +220,7 @@ export function ContentEditor({
     return () => {
       active = false
     }
-  }, [collection, itemId])
+  }, [collection, itemId, remoteRefresh])
 
   /* Mark form as dirty when user edits any field. */
   const setField = (key: string, value: unknown) => {
@@ -254,13 +267,13 @@ export function ContentEditor({
     localizedRequired.every((f) => asLocalized(data[f.key])[locale].trim())
 
   const titleValue = useMemo(() => {
-    const t = asLocalized(data.title)
+    const title = asLocalized(data.title)
 
     return (
-      (language === "ar" ? t.ar : t.en) ||
-      (language === "ar" ? "عنوان المحتوى" : "Untitled content")
+      (language === "ar" ? title.ar : title.en) ||
+      pick("Untitled content", "عنوان المحتوى")
     )
-  }, [data, language])
+  }, [data, language, pick])
 
   /* Validate all required fields (localized and non-localized) for the current language. */
   const validateRequired = (): string | null => {
@@ -270,11 +283,11 @@ export function ContentEditor({
       if (f.localized) {
         const loc = asLocalized(value)
         if (!loc.en.trim() && !loc.ar.trim()) {
-          return `${f.label} is required`
+          return t("editor.fieldRequired", { field: fieldLabel(f, lang) })
         }
       } else {
         if (!String(value ?? "").trim()) {
-          return `${f.label} is required`
+          return t("editor.fieldRequired", { field: fieldLabel(f, lang) })
         }
       }
     }
@@ -330,11 +343,10 @@ export function ContentEditor({
       }
 
       setDirty(false)
-      success(isEdit ? "Changes saved" : "Content created")
+      success(isEdit ? t("editor.saved") : t("editor.created"))
       onSaved()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -348,11 +360,10 @@ export function ContentEditor({
     try {
       await api.contentTransition(collection.id, itemId, to)
 
-      success("Status updated")
+      success(t("editor.statusUpdated"))
       onSaved()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -366,11 +377,10 @@ export function ContentEditor({
     try {
       await api.contentDelete(collection.id, itemId)
 
-      success("Content deleted")
+      success(t("editor.deleted"))
       onSaved()
     } catch (e) {
-      const { message } = messageForError(e)
-      toastError(message)
+      toastError(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -383,18 +393,18 @@ export function ContentEditor({
       wide
       title={
         preview
-          ? "Draft layout preview"
-          : `${isEdit ? "Edit" : "New"} ${collection.singular.toLowerCase()}`
+          ? t("editor.previewTitle")
+          : `${isEdit ? pick("Edit", "تعديل") : pick("New", "جديد")} ${collection.singular.toLowerCase()}`
       }
       onClose={onClose}
     >
       <div className="editor-topline">
         <Badge tone={isEdit && detail ? statusTone[detail.status] : "neutral"}>
-          {isEdit && detail ? detail.status : "New record"}
+          {isEdit && detail ? statusLabel(detail.status, lang) : t("editor.newRecord")}
         </Badge>
         <span>
           <LockKeyhole size={13} />
-          {isEdit && detail ? `slug /${detail.slug}` : "Not saved yet"}
+          {isEdit && detail ? `slug /${detail.slug}` : t("editor.notSaved")}
         </span>
       </div>
 
@@ -426,7 +436,7 @@ export function ContentEditor({
             <Button
               variant="ghost"
               className={device === "desktop" ? "selected" : ""}
-              aria-label="Desktop preview"
+              aria-label={t("editor.desktopPreview")}
               onClick={() => setDevice("desktop")}
             >
               <Monitor size={18} />
@@ -434,7 +444,7 @@ export function ContentEditor({
             <Button
               variant="ghost"
               className={device === "mobile" ? "selected" : ""}
-              aria-label="Mobile preview"
+              aria-label={t("editor.mobilePreview")}
               onClick={() => setDevice("mobile")}
             >
               <Smartphone size={18} />
@@ -443,24 +453,33 @@ export function ContentEditor({
         ) : (
           <span className="translation-note">
             <Languages size={15} />
-            {language === "en" ? "English" : "Arabic"}:{" "}
+            {pick(
+              language === "en" ? "English" : "Arabic",
+              language === "en" ? "الإنجليزية" : "العربية",
+            )}:{" "}
             {languageComplete(language)
-              ? "Required fields filled"
-              : "Incomplete"}
+              ? t("editor.requiredFilled")
+              : t("editor.incomplete")}
           </span>
         )}
       </div>
 
       {!preview && (
         <div className="status-tabs editor-tabs">
-          {(["Content", "SEO", "Publishing"] as const).map((t) => (
+          {(["Content", "SEO", "Publishing"] as const).map((tabId) => (
             <Button
-              key={t}
+              key={tabId}
               variant="ghost"
-              className={tab === t ? "selected" : ""}
-              onClick={() => setTab(t)}
+              className={tab === tabId ? "selected" : ""}
+              onClick={() => setTab(tabId)}
             >
-              {t}
+              {t(
+                tabId === "Content"
+                  ? "editor.tabContent"
+                  : tabId === "SEO"
+                    ? "editor.tabSeo"
+                    : "editor.tabPublishing",
+              )}
             </Button>
           ))}
         </div>
@@ -498,13 +517,13 @@ export function ContentEditor({
 
                 return (
                   <section key={f.key}>
-                    <Heading level={3}>{f.label}</Heading>
+                    <Heading level={3}>{fieldLabel(f, lang)}</Heading>
                     <p>{value}</p>
                   </section>
                 )
               })}
             <div className="preview-note">
-              Temporary layout preview only. This is not the public site.
+              {t("editor.previewNote")}
             </div>
           </div>
         ) : tab === "Content" ? (
@@ -519,8 +538,8 @@ export function ContentEditor({
                 return (
                   <Field
                     key={f.key}
-                    label={`${f.label} · ${language.toUpperCase()}`}
-                    hint={f.hint}
+                    label={`${fieldLabel(f, lang)} · ${language.toUpperCase()}`}
+                    hint={fieldHint(f, lang)}
                     required={f.required}
                   >
                     {f.type === "textarea" ? (
@@ -530,7 +549,9 @@ export function ContentEditor({
                         onChange={(e) =>
                           setLocalized(f.key, language, e.target.value)
                         }
-                        placeholder={`Enter ${f.label.toLowerCase()}`}
+                        placeholder={t("editor.enterField", {
+                          field: fieldLabel(f, lang).toLowerCase(),
+                        })}
                       />
                     ) : (
                       <Input
@@ -547,7 +568,9 @@ export function ContentEditor({
                         onChange={(e) =>
                           setLocalized(f.key, language, e.target.value)
                         }
-                        placeholder={`Enter ${f.label.toLowerCase()}`}
+                        placeholder={t("editor.enterField", {
+                          field: fieldLabel(f, lang).toLowerCase(),
+                        })}
                       />
                     )}
                   </Field>
@@ -559,8 +582,8 @@ export function ContentEditor({
               return (
                 <Field
                   key={f.key}
-                  label={f.label}
-                  hint={f.hint}
+                  label={fieldLabel(f, lang)}
+                  hint={fieldHint(f, lang)}
                   required={f.required}
                 >
                   {f.type === "textarea" ? (
@@ -590,17 +613,14 @@ export function ContentEditor({
           </div>
         ) : tab === "SEO" ? (
           <>
-            <Field
-              label="Slug"
-              hint="Leave blank to generate from the title."
-            >
+            <Field label={t("editor.slug")} hint={t("editor.slugHint")}>
               <Input
                 value={slug}
                 onChange={(e) => setSlugField(e.target.value)}
                 placeholder="stable-content-slug"
               />
             </Field>
-            <Field label={`SEO title · ${language.toUpperCase()}`}>
+            <Field label={`${t("editor.seoTitle")} · ${language.toUpperCase()}`}>
               <Input
                 maxLength={60}
                 value={String(asLocalized(seo.seoTitle)[language] || "")}
@@ -613,7 +633,7 @@ export function ContentEditor({
                 }
               />
             </Field>
-            <Field label={`SEO description · ${language.toUpperCase()}`}>
+            <Field label={`${t("editor.seoDescription")} · ${language.toUpperCase()}`}>
               <Textarea
                 maxLength={160}
                 rows={3}
@@ -627,7 +647,7 @@ export function ContentEditor({
                 }
               />
             </Field>
-            <Field label="Canonical URL">
+            <Field label={t("editor.canonical")}>
               <Input
                 type="url"
                 placeholder="https://"
@@ -635,13 +655,13 @@ export function ContentEditor({
                 onChange={(e) => setSeoField("canonical", e.target.value)}
               />
             </Field>
-            <Field label="Search engine visibility">
+            <Field label={t("editor.visibility")}>
               <Select
                 value={String(seo.index ?? "index")}
                 onChange={(e) => setSeoField("index", e.target.value)}
               >
-                <option value="index">Allow indexing</option>
-                <option value="noindex">Noindex</option>
+                <option value="index">{t("editor.allowIndex")}</option>
+                <option value="noindex">{t("editor.noindex")}</option>
               </Select>
             </Field>
           </>
@@ -649,11 +669,8 @@ export function ContentEditor({
           <>
             {isEdit && detail && (
               <div className="editor-section-heading">
-                <Heading level={3}>Workflow</Heading>
-                <p>
-                  Move this record through the publishing states. Approver
-                  states are restricted to admin and lead roles.
-                </p>
+                <Heading level={3}>{t("editor.workflow")}</Heading>
+                <p>{t("editor.workflowBody")}</p>
               </div>
             )}
             {isEdit && (
@@ -668,35 +685,37 @@ export function ContentEditor({
                       disabled={busy || (needsApprover && !isApprover)}
                       title={
                         needsApprover && !isApprover
-                          ? "Approver action"
+                          ? t("editor.approverAction")
                           : undefined
                       }
                       onClick={() => void transition(to)}
                     >
                       {to === "ARCHIVED"
-                        ? "Archive"
-                        : `Move to ${to.toLowerCase()}`}
+                        ? t("editor.archive")
+                        : t("editor.moveTo", {
+                            status: statusLabel(to, lang).toLowerCase(),
+                          })}
                     </Button>
                   )
                 })}
               </div>
             )}
-            <Field label="Source / permission reference">
+            <Field label={t("editor.sourceRef")}>
               <Input
                 value={sourceReference}
                 onChange={(e) => setSourceReferenceField(e.target.value)}
-                placeholder="Reference or supporting evidence"
+                placeholder={t("editor.sourceRefHint")}
               />
             </Field>
             <div className="two-fields">
-              <Field label="Scheduled publish date">
+              <Field label={t("editor.scheduledPublish")}>
                 <Input
                   type="datetime-local"
                   value={scheduledPublishAt}
                   onChange={(e) => setScheduledPublishAtField(e.target.value)}
                 />
               </Field>
-              <Field label="Scheduled unpublish date">
+              <Field label={t("editor.scheduledUnpublish")}>
                 <Input
                   type="datetime-local"
                   value={scheduledUnpublishAt}
@@ -711,12 +730,12 @@ export function ContentEditor({
       <div className="editor-footer">
         <span>
           <LockKeyhole size={13} />
-          Changes are saved to the live workspace
+          {t("editor.liveSave")}
         </span>
         <div>
           <Button onClick={() => setPreview(!preview)}>
             {preview ? <ArrowLeft size={16} /> : <Monitor size={16} />}
-            {preview ? "Back to editor" : "Preview layout"}
+            {preview ? t("editor.backToEditor") : t("editor.previewLayout")}
           </Button>
           {isEdit && isAdmin && (
             <Button
@@ -724,7 +743,7 @@ export function ContentEditor({
               disabled={busy}
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2 size={15} /> Delete
+              <Trash2 size={15} /> {t("editor.delete")}
             </Button>
           )}
           <Button
@@ -733,12 +752,12 @@ export function ContentEditor({
             onClick={() => void save()}
           >
             {busy ? (
-              "Saving…"
+              t("editor.saving")
             ) : isEdit ? (
-              "Save changes"
+              t("editor.saveChanges")
             ) : (
               <>
-                <Plus size={15} /> Create {collection.singular.toLowerCase()}
+                <Plus size={15} /> {t("editor.create", { item: collection.singular.toLowerCase() })}
               </>
             )}
           </Button>
@@ -746,18 +765,15 @@ export function ContentEditor({
       </div>
 
       {confirmDelete && (
-        <div className="modal-body border-t border-line pt-6 space-y-4" role="alertdialog" aria-label="Confirm deletion">
-          <Heading level={3}>Delete this record?</Heading>
-          <p className="text-sm text-slate-strong">
-            This action cannot be undone. The record will be removed from the
-            workspace and the public site.
-          </p>
+        <div className="modal-body border-t border-line pt-6 space-y-4" role="alertdialog" aria-label={t("editor.confirmDelete")}>
+          <Heading level={3}>{t("editor.deleteQuestion")}</Heading>
+          <p className="text-sm text-slate-strong">{t("editor.deleteBody")}</p>
           <div className="flex gap-3">
             <Button
               variant="ghost"
               onClick={() => setConfirmDelete(false)}
             >
-              Cancel
+              {t("editor.cancel")}
             </Button>
             <Button
               variant="primary"
@@ -767,7 +783,7 @@ export function ContentEditor({
                 void remove()
               }}
             >
-              {busy ? "Deleting…" : "Delete permanently"}
+              {busy ? t("editor.deleting") : t("editor.deletePermanent")}
             </Button>
           </div>
         </div>
@@ -778,11 +794,15 @@ export function ContentEditor({
           className="modal-body"
           style={{ borderTop: "1px solid var(--border)" }}
         >
-          <Heading level={3}>History</Heading>
+          <Heading level={3}>{t("editor.history")}</Heading>
           <ul className="activity-list">
             {detail.activities.map((a) => (
               <li key={a.id}>
-                <span>{new Date(a.createdAt).toLocaleString()}</span>
+                <span>
+                  {new Date(a.createdAt).toLocaleString(
+                    lang === "ar" ? "ar-EG" : "en-GB",
+                  )}
+                </span>
                 <div>
                   <p>{a.message}</p>
                   {a.user && <p className="field-hint">{a.user.name}</p>}

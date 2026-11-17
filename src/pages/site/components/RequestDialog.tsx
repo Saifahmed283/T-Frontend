@@ -64,6 +64,7 @@ export function RequestDialog({
         message: String(values.message).trim() || undefined,
         source: "site",
         payload: request.context,
+        locale: lang,
       })
 
       setDone(true)

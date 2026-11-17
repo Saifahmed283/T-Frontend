@@ -46,7 +46,9 @@ export function useCollection(
       setTotalPages(res.pagination.totalPages)
     } catch {
       if (id !== requestId.current) return
-      setError("Failed to load items")
+      /* Store a stable key; the page translates it so switching language
+         never leaves a stale English error on screen. */
+      setError("collection.loadFailed")
       setItems([])
       setTotalPages(1)
     } finally {
