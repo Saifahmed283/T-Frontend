@@ -10,12 +10,15 @@ import {
   FolderOpen,
   LockKeyhole,
   Menu,
+  Moon,
   Plus,
   Search,
+  Sun,
   X,
 } from "lucide-react"
 
 import { useWorkspace } from "./hooks/useWorkspace"
+import { DashboardThemeProvider, useDashboardTheme } from "./theme"
 import "@/styles/dashboard.css"
 import { collections, type Collection } from "./content-model"
 import { Alert, Button, Heading, Input, Modal, ToastProvider } from "./ui"
@@ -65,8 +68,9 @@ const MemoSettings = memo(SettingsPage)
    never fires a second round of requests and there is no signed-out branch to
    keep in sync. */
 
-export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
+function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
   const { data, loading, error, reload, logout } = ws
+  const { theme, toggleTheme } = useDashboardTheme()
 
   const [page, setPage] = useState("overview")
   const [contentOpen, setContentOpen] = useState(false)
@@ -120,6 +124,7 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
       "media",
       "website",
       "submissions",
+      "data-requests",
       "users",
       "activity",
       "settings",
@@ -224,7 +229,7 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
 
   return (
     <ToastProvider>
-      <div className="tm-workspace">
+      <div className="tm-workspace" data-theme={theme}>
         <div className="app-shell">
           {mobileNav && (
             <div className="nav-scrim" onClick={() => setMobileNav(false)} />
@@ -392,6 +397,23 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               <span className="topbar-divider" />
               <Button
                 variant="ghost"
+                className="icon-button theme-toggle"
+                onClick={toggleTheme}
+                aria-label={
+                  theme === "dark"
+                    ? "Switch to light theme"
+                    : "Switch to dark theme"
+                }
+                title={
+                  theme === "dark"
+                    ? "Switch to light theme"
+                    : "Switch to dark theme"
+                }
+              >
+                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              </Button>
+              <Button
+                variant="ghost"
                 className="view-website"
                 onClick={() => window.open("/", "_blank")}
               >
@@ -488,6 +510,8 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               <MemoWorkflow
                 board={data?.workflowBoard ?? null}
                 onOpenItem={openWorkflowItem}
+                isApprover={data?.isApprover ?? false}
+                onChanged={reload}
               />
             ) : page === "media" ? (
               <MemoMedia canEdit={data?.isAdmin ?? false} />
@@ -670,4 +694,14 @@ export function Workspace({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
   )
 }
 
-export default Workspace
+export default function Workspace({
+  ws,
+}: {
+  ws: ReturnType<typeof useWorkspace>
+}) {
+  return (
+    <DashboardThemeProvider>
+      <WorkspaceShell ws={ws} />
+    </DashboardThemeProvider>
+  )
+}

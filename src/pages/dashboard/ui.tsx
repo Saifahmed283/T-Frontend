@@ -313,6 +313,69 @@ export function Field({
   )
 }
 
+/* SegmentedControl — a compact, accessible option switch used for chart date
+   ranges and view toggles. The active option is exposed via aria-pressed. */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className = "",
+}: {
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+  label: string
+  className?: string
+}) {
+  return (
+    <div
+      className={`segmented ${className}`}
+      role="group"
+      aria-label={label}
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={`segmented-option ${value === option.value ? "active" : ""}`}
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* Skeleton — a theme-aware loading placeholder. Uses the workspace token so it
+   reads correctly in both themes without any per-theme rules. */
+export function Skeleton({
+  width,
+  height = 12,
+  radius = 6,
+  className = "",
+}: {
+  width?: number | string
+  height?: number | string
+  radius?: number
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`skeleton ${className}`}
+      style={{
+        display: "block",
+        width: width ?? "100%",
+        height,
+        borderRadius: radius,
+      }}
+    />
+  )
+}
+
 export function ConfirmDialog({
   title,
   body,

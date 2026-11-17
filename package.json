@@ -28,6 +28,7 @@
     "lucide-react": "1.57.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "recharts": "^3.10.1",
     "vike": "^0.4.268",
     "vike-react": "^0.6.29"
   },
