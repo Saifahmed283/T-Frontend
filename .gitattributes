@@ -159,3 +159,9 @@ public/og-image.png -filter -diff -merge -text
 # LFS-tracked font would be published as a pointer and every self-hosted face
 # would 404. Keep these eight files as normal binary blobs in git.
 public/fonts/*.woff2 -filter -diff -merge -text
+
+# public/favicon.ico is copied verbatim into the build and requested by browsers
+# as the fallback tab icon. Same reason as the OG image: the Hostinger build does
+# not run `git lfs pull`, so an LFS-tracked .ico would be published as a 129-byte
+# pointer and the tab icon would break. Keep it as a normal binary blob in git.
+public/favicon.ico -filter -diff -merge -text
