@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
  * and react to conversation state (idle, thinking, speaking).
  */
 export function AvatarOrb({
-  size = 44,
+  size = 64,
   tracking = true,
   pulse = true,
   thinking = false,
@@ -21,6 +21,8 @@ export function AvatarOrb({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState(false);
+  const [tapped, setTapped] = useState(false);
   const uid = useId().replace(/:/g, "");
 
   // Eye expression based on state
@@ -34,20 +36,27 @@ export function AvatarOrb({
       const rect = el.getBoundingClientRect();
       const dx = event.clientX - (rect.left + rect.width / 2);
       const dy = event.clientY - (rect.top + rect.height / 2);
-      const reach = 200;
+      const reach = 260;
       const strength = Math.max(0, 1 - Math.hypot(dx, dy) / reach);
-      const max = size * 0.08;
+      const max = size * 0.12;
       setGaze({
-        x: Math.max(-max, Math.min(max, (dx / reach) * max * 5 * strength)),
-        y: Math.max(-max, Math.min(max, (dy / reach) * max * 5 * strength)),
+        x: Math.max(-max, Math.min(max, (dx / reach) * max * 6 * strength)),
+        y: Math.max(-max, Math.min(max, (dy / reach) * max * 6 * strength)),
       });
     };
     window.addEventListener("mousemove", handle, { passive: true });
     return () => window.removeEventListener("mousemove", handle);
   }, [tracking, size]);
 
+  const handleTap = () => {
+    setTapped(true);
+    setTimeout(() => setTapped(false), 400);
+  };
+
   const stateClass = [
     "avatar-orb",
+    hovered && "hovered",
+    tapped && "tapped",
     pulse && (thinking ? "pulse-thinking" : speaking ? "pulse-speaking" : "pulse-idle"),
     thinking && "state-thinking",
     speaking && "state-speaking",
@@ -61,6 +70,9 @@ export function AvatarOrb({
       className={stateClass}
       style={{ width: size, height: size }}
       aria-hidden="true"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={handleTap}
     >
       <svg viewBox="0 0 100 100" width={size} height={size}>
         <defs>
@@ -303,6 +315,21 @@ export function AvatarOrb({
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          cursor: pointer;
+          transition: transform 0.2s cubic-bezier(.34,1.56,.64,1);
+        }
+        .avatar-orb.hovered {
+          transform: scale(1.06);
+        }
+        .avatar-orb.tapped {
+          animation: tap-bounce 0.4s cubic-bezier(.34,1.56,.64,1);
+        }
+        @keyframes tap-bounce {
+          0% { transform: scale(1); }
+          30% { transform: scale(1.18); }
+          50% { transform: scale(0.92); }
+          70% { transform: scale(1.08); }
+          100% { transform: scale(1); }
         }
 
         /* ---- HEAD ---- */

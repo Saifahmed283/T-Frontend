@@ -87,6 +87,15 @@
 @layer base {
   html { scroll-behavior: smooth; --tm-header-h: 115px; }
   body { @apply bg-ivory text-navy font-sans font-light antialiased; }
+  /* The document gets a custom section rail (see SectionRail.tsx), so its native
+     bar is hidden. `body` re-declares the branded values below; because
+     scrollbar-* inherit, inner scrollers stay navy/gold while the root does not. */
+  :root { color-scheme: light; }
+  html { scrollbar-width: none; }
+  body {
+    scrollbar-color: var(--color-gold) var(--color-navy-3);
+    scrollbar-width: thin;
+  }
   ::selection { background: var(--color-gold-light); color: var(--color-navy); }
   h1, h2, h3 { @apply font-display; }
   :focus { outline: none; }
@@ -217,6 +226,41 @@
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/*
+ * Branded scrollbar (WebKit/Blink). Navy rail + brushed-gold pill, with a thin
+ * gold hairline separating the rail from the page. The transparent border is
+ * punched out by `background-clip: padding-box`, giving the thumb a navy inset
+ * on every side instead of a flat system block. Unlayered so the more specific
+ * `.no-scrollbar::-webkit-scrollbar` above still wins on tab strips.
+ */
+::-webkit-scrollbar { width: 12px; height: 12px; background: var(--color-navy-3); }
+::-webkit-scrollbar-track {
+  background: var(--color-navy-3);
+  box-shadow: inset 1px 0 0 rgba(196, 168, 104, 0.22);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--color-gold-light), var(--color-gold));
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  /* Gradients don't interpolate, so animate brightness instead of background. */
+  transition: filter 200ms ease;
+}
+::-webkit-scrollbar-thumb:hover { filter: brightness(1.18); }
+::-webkit-scrollbar-corner { background: var(--color-navy-3); }
+
+/* Hide only the document scrollbar; the rules above still style every inner
+   scroller because they inherit the branded values declared on `body`. */
+html::-webkit-scrollbar,
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
 /* Intro + hero globe */
 @keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -245,4 +289,6 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* Pseudo-elements aren't matched by the `*` catch-all above. */
+  ::-webkit-scrollbar-thumb { transition: none; }
 }

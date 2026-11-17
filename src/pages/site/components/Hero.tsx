@@ -113,6 +113,7 @@ function Hero({ lang }: { lang: Lang }) {
     <>
       <section
         ref={sec}
+        data-tm-hero
         onPointerMove={light}
         className="relative isolate flex min-h-[calc(100svh-90px)] flex-col overflow-hidden bg-navy-3 text-ivory [--mx:70%] [--my:30%] sm:min-h-[calc(100svh-110px)]"
       >

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import Intro from "./Intro"
+import IntroSequence from "./components/IntroSequence"
 
 import { WhatsNew, CauseExhibition, WhoWeAre } from "@/pages/site/additions"
 
@@ -26,6 +26,7 @@ import { DetailPage } from "./pages/DetailPage"
 
 import { MorpheWidget } from "@/components/morphe"
 import { useCookieConsent } from "@/components/ui/CookieBanner"
+import SectionRail from "@/components/ui/SectionRail"
 
 import type { SectionId } from "@/lib/routes"
 
@@ -51,16 +52,10 @@ export default function Site(props: Props) {
   const { section } = props
   const { showBanner, mounted: consentMounted } = useCookieConsent()
 
-  // Never read sessionStorage during render (breaks SSR/prerender). Start with
-
-  // no intro and enable it in an effect so the prerendered HTML is stable.
-
-  const [intro, setIntro] = useState(() => {
-    if (props.hub || props.section || props.page) return false
-    try { return !sessionStorage.getItem("tm-intro") } catch { return false }
-  })
-
-  const [heroReady, setHeroReady] = useState(true)
+  /* The intro owns its own session gate; Site only needs to know when it has
+     finished so the chatbot can come back. Starts true so prerendered HTML is
+     stable — IntroSequence renders nothing until its mount effect decides. */
+  const [introVisible, setIntroVisible] = useState(true)
 
   const mounted = useRef(false)
 
@@ -92,26 +87,22 @@ export default function Site(props: Props) {
     mounted.current = true
   }, [section, props.hub, props.page])
 
-  const lift = useCallback(() => setHeroReady(true), [])
+  const onIntroDone = useCallback(() => setIntroVisible(false), [])
 
-  const done = useCallback(() => {
-    try {
-      sessionStorage.setItem("tm-intro", "1")
-    } catch {
-      /* storage unavailable */
-    }
-
-    setIntro(false)
-  }, [])
+  const introEnabled = !props.section && !props.hub && !props.page && !props.children
 
   // Only reveal the chatbot after the cookie banner has been dismissed
   // (consent given or already saved). While the banner is up, the widget
   // stays hidden so it never sits on top of the consent layer.
-  const chatVisible = consentMounted && !showBanner && !intro
+  const chatVisible = consentMounted && !showBanner && !introVisible
 
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>
-      {intro && <Intro onDone={done} onLift={lift} lang={props.lang} />}
+      <IntroSequence
+        onDone={onIntroDone}
+        enabled={introEnabled}
+        lang={props.lang}
+      />
       <Header {...props} />
       <div style={{ height: "var(--tm-header-h)" }} aria-hidden />
       <main id="main">
@@ -123,11 +114,7 @@ export default function Site(props: Props) {
           <Hub slug={props.hub} lang={props.lang} />
         ) : (
           <>
-            {!heroReady ? (
-              <div className="min-h-[calc(100svh-110px)]" />
-            ) : (
-              <Hero lang={props.lang} />
-            )}
+            <Hero lang={props.lang} />
             <div className="tm-section scroll-mt-40" id="for">
               <Audiences lang={props.lang} />
             </div>
@@ -149,10 +136,10 @@ export default function Site(props: Props) {
             <div className="tm-section scroll-mt-40" id="about">
               <WhoWeAre lang={props.lang} />
             </div>
-            <div className="tm-section">
+            <div className="tm-section scroll-mt-40" id="join">
               <Join lang={props.lang} />
             </div>
-            <div className="tm-section">
+            <div className="tm-section scroll-mt-40" id="conversation">
               <Conversation lang={props.lang} />
             </div>
           </>
@@ -160,6 +147,7 @@ export default function Site(props: Props) {
       </main>
       <Footer lang={props.lang} />
       {chatVisible && <MorpheWidget lang={props.lang} />}
+      <SectionRail lang={props.lang} />
     </div>
   )
 }

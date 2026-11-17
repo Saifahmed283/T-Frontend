@@ -1,0 +1,178 @@
+/* Homepage section navigator. Replaces the document thumb scrollbar with a
+   long, labelled rail. Inner scrollers keep their native branded bars. */
+.tm-section-rail {
+  position: fixed;
+  top: calc(var(--tm-header-h, 115px) + 18px);
+  bottom: 120px; /* clears the floating chatbot launcher in the bottom-right */
+  right: 8px;
+  z-index: 30; /* below header (z-50), mobile menu (z-40) and chatbot (z-1100) */
+  width: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(8px);
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+
+.tm-section-rail[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.tm-section-rail__line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 13px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    rgba(196, 168, 104, 0.12),
+    rgba(196, 168, 104, 0.48) 18%,
+    rgba(196, 168, 104, 0.48) 82%,
+    rgba(196, 168, 104, 0.12)
+  );
+}
+
+.tm-section-rail__stops {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.tm-section-rail__stop {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tm-section-rail__tick {
+  width: 9px;
+  height: 1px;
+  margin-right: 9px;
+  border-radius: 999px;
+  background: rgba(12, 29, 48, 0.55);
+  transition: width 220ms ease, height 220ms ease, background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.tm-section-rail__stop.is-active .tm-section-rail__tick {
+  width: 15px;
+  height: 2px;
+  background: #e9d9a6;
+  box-shadow: 0 0 10px rgba(233, 217, 166, 0.55);
+}
+
+.tm-section-rail__stop:hover .tm-section-rail__tick,
+.tm-section-rail__stop.is-dwelling .tm-section-rail__tick,
+.tm-section-rail__stop:focus-visible .tm-section-rail__tick {
+  width: 15px;
+  height: 2px;
+  background: #e9d9a6;
+  box-shadow: 0 0 12px rgba(233, 217, 166, 0.6);
+}
+
+.tm-section-rail__label {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  min-width: 124px;
+  padding: 7px 10px 9px;
+  border: 1px solid rgba(233, 217, 166, 0.35);
+  border-radius: 10px;
+  background: #0c1d30;
+  color: #e9d9a6;
+  box-shadow: 0 8px 24px rgba(15, 28, 46, 0.2);
+  text-align: start;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.tm-section-rail__name {
+  display: block;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tm-section-rail__label small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.68;
+}
+
+.tm-section-rail__progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 0 0 9px 9px;
+  background: #e9d9a6;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.tm-section-rail__stop.is-dwelling .tm-section-rail__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.tm-section-rail__stop.is-dwelling .tm-section-rail__progress {
+  animation: tm-rail-dwell 10s linear forwards;
+}
+
+@keyframes tm-rail-dwell {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tm-section-rail__stop:hover .tm-section-rail__label,
+.tm-section-rail__stop:focus-visible .tm-section-rail__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.tm-section-rail__stop:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Touch screens have no hover/dwell; the page keeps its normal scrolling there. */
+@media (hover: none), (max-width: 767px) {
+  .tm-section-rail {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-section-rail,
+  .tm-section-rail__tick,
+  .tm-section-rail__label {
+    transition-duration: 0.01ms;
+  }
+
+  .tm-section-rail__stop.is-dwelling .tm-section-rail__progress {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

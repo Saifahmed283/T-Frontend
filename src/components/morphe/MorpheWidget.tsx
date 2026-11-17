@@ -40,6 +40,7 @@ import {
 import { KnowledgeIcon } from "./KnowledgeIcon";
 import { api } from "@/lib/api";
 import type { MorpheChatAttachment, MorpheChatResponse } from "@/lib/api";
+import { chatOpenStore } from "@/lib/chatOpen";
 import { AvatarOrb } from "./AvatarOrb";
 import { MorpheIntro, VOICE_PROFILES, DEFAULT_VOICE_ID, normalizeVoiceId, getProfilesForLanguage, type VoiceProfileId } from "./MorpheIntro";
 import { RichContent } from "./richText";
@@ -295,6 +296,12 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   }, [ar]);
 
   const [open, setOpen] = useState(false);
+
+  // Publish chat visibility so the homepage section rail can hide while open.
+  useEffect(() => {
+    chatOpenStore.set(open);
+    return () => chatOpenStore.set(false);
+  }, [open]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -302,6 +309,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [useKnowledge, setUseKnowledge] = useState(true);
   const [isListening, setIsListening] = useState(false);
@@ -616,14 +624,14 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   useEffect(() => {
     if (!launcherVisible || open || launcherHiding) return;
     const pill = launcherButtonRef.current;
-    pill?.classList.add("idle-float", "idle-pulse");
+    pill?.classList.add("idle-float");
     const rotateBubble = () => {
       if (!launcherVisible || open || launcherHiding) return;
       setCurrentBubble((prev) => (prev + 1) % 4);
       bubbleTimerRef.current = setTimeout(rotateBubble, 4000);
     };
     bubbleTimerRef.current = setTimeout(rotateBubble, 2500);
-    return () => { pill?.classList.remove("idle-float", "idle-pulse"); if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current); };
+    return () => { pill?.classList.remove("idle-float"); if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current); };
   }, [launcherVisible, open, launcherHiding]);
 
   useEffect(() => {
@@ -1175,13 +1183,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   return (
     <div dir={dir} style={{ fontFamily: "Jost, system-ui, -apple-system, sans-serif" }}>
       <style>{`
-        .widget-launcher { position: fixed; bottom: 40px; right: 24px; z-index: 1100; }
-        .launcher-pill { display:flex; align-items:center; gap:10px; padding:10px 16px 10px 14px; background:#0F1C2E; border:2px solid #C9A227; border-radius:32px; color:#FBF9F0; cursor:pointer; box-shadow:0 8px 32px rgba(15,28,46,0.35),0 0 0 0 rgba(201,162,39,0); transition:all .4s cubic-bezier(.34,1.56,.64,1); }
-        .launcher-pill:hover { box-shadow:0 12px 40px rgba(15,28,46,0.45),0 0 0 4px rgba(201,162,39,0.3); transform:translateY(-2px); }
-        .launcher-pill.expanded { background:linear-gradient(135deg,#0F1C2E 60%,#1a2f4a); padding-right:20px; }
-        .launcher-pill.is-close { background:linear-gradient(135deg,#C9A227,#E4C57E); border-color:#0F1C2E; color:#0F1C2E; padding:10px 20px 10px 12px; box-shadow:0 12px 38px rgba(201,162,39,.45),0 4px 14px rgba(15,28,46,.25); }
+        .widget-launcher { position: fixed; bottom: 24px; right: 24px; z-index: 1100; }
+        .launcher-pill { display:flex; align-items:center; gap:6px; padding:10px 16px 10px 14px; background:transparent; border:none; border-radius:32px; color:#C9A227; cursor:pointer; box-shadow:none; transition:transform .4s cubic-bezier(.34,1.56,.64,1),color .3s ease; }
+        .launcher-pill:hover { transform:translateY(-2px); color:#E4C57E; }
+        .launcher-pill.expanded { background:transparent; border:none; padding-right:20px; color:#C9A227; }
+        .launcher-pill.is-close { background:transparent; border:none; color:#C9A227; padding:10px 20px 10px 12px; box-shadow:0 12px 38px rgba(15,28,46,0.45),0 4px 14px rgba(15,28,46,0.25); }
         .launcher-pill.is-close:hover { box-shadow:0 16px 46px rgba(201,162,39,.55),0 0 0 5px rgba(201,162,39,.22); transform:translateY(-3px) rotate(-1.5deg); }
-        .launcher-close-icon { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:#0F1C2E; color:#E4C57E; flex-shrink:0; }
+        .launcher-close-icon { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:#C9A227; color:#0F1C2E; flex-shrink:0; box-shadow:0 4px 12px rgba(201,162,39,.35); }
         .launcher-pill.is-close .launcher-title { font-weight:700; }
         .launcher-pill.is-close .launcher-subtitle { opacity:.75; }
         .launcher-text { display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; white-space:nowrap; overflow:hidden; max-width:0; opacity:0; transition:max-width .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease; }
@@ -1193,21 +1201,19 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .launcher-bubbles { position:absolute; bottom:72px; right:8px; display:flex; flex-direction:column; gap:6px; pointer-events:none; z-index:1101; }
         .launcher-bubble { padding:8px 14px; background:#FFF; border:1px solid #D8D4C4; border-radius:16px; font-size:12px; color:#1A1A1A; box-shadow:0 8px 24px rgba(15,28,46,0.15); white-space:nowrap; }
         @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-        @keyframes pulseGlow { 0%,100%{box-shadow:0 8px 32px rgba(15,28,46,.35),0 0 0 0 rgba(201,162,39,0)} 50%{box-shadow:0 8px 32px rgba(15,28,46,.35),0 0 0 8px rgba(201,162,39,.15)} }
         .launcher-pill.idle-float { animation: float 3s ease-in-out infinite; }
-        .launcher-pill.idle-pulse { animation: pulseGlow 2.5s ease-in-out infinite; }
         .launcher-pill.hiding { animation: hideRight .5s cubic-bezier(.4,0,1,1) forwards; }
         @keyframes hideRight { 0%{transform:translateX(0);opacity:1} 100%{transform:translateX(calc(100% + 40px));opacity:0} }
 
-        .widget-panel { position:fixed; bottom:112px; right:20px; width:460px; max-width:calc(100vw - 40px); height:78vh; max-height:calc(100vh - 136px); background:linear-gradient(160deg,#FBF9F0,#FFFFFF); border:1px solid #D8D4C4; border-radius:28px; box-shadow:0 40px 120px rgba(15,28,46,.45),0 0 0 1px rgba(201,162,39,.08); display:flex; flex-direction:column; overflow:hidden; backdrop-filter:blur(20px); z-index:1100; transform-origin:100% 100%; }
-        @media (max-width:767px){ .widget-panel{ bottom:82px; right:12px; left:12px; width:auto; max-width:calc(100vw - 24px); height:calc(100dvh - 100px); max-height:calc(100dvh - 100px); border-radius:18px; } .widget-launcher{ bottom:14px; right:14px; } }
-        .widget-header { position:relative; background:linear-gradient(135deg,#0F1C2E,#16263F); color:#FBF9F0; padding:16px 18px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(216,212,196,.35); flex-shrink:0; overflow:hidden; }
+        .widget-panel { position:fixed; bottom:96px; right:20px; width:400px; max-width:calc(100vw - 40px); height:65vh; max-height:calc(100vh - 120px); background:linear-gradient(160deg,#FBF9F0,#FFFFFF); border:1px solid #D8D4C4; border-radius:28px; box-shadow:0 40px 120px rgba(15,28,46,.45),0 0 0 1px rgba(201,162,39,.08); display:flex; flex-direction:column; overflow:hidden; backdrop-filter:blur(20px); z-index:1100; transform-origin:100% 100%; }
+        @media (max-width:767px){ .widget-panel{ bottom:74px; right:12px; left:12px; width:auto; max-width:calc(100vw - 24px); height:calc(100dvh - 92px); max-height:calc(100dvh - 92px); border-radius:18px; } .widget-launcher{ bottom:8px; right:14px; } }
+        .widget-header { position:relative; background:linear-gradient(135deg,#0F1C2E,#16263F); color:#FBF9F0; padding:14px 18px; display:flex; align-items:center; gap:12px; border-bottom:none; flex-shrink:0; overflow:hidden; }
         .widget-title { display:flex; flex-direction:column; line-height:1.1; position:relative; z-index:1; }
         .widget-title strong { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:18px; }
         .widget-title small { font-size:10.5px; opacity:.75; margin-top:2px; }
         .widget-tools { display:flex; gap:6px; margin-left:auto; flex-shrink:0; position:relative; z-index:1; }
-        .widget-tool { background:rgba(255,255,255,.08); border:1px solid rgba(216,212,196,.35); border-radius:10px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:rgba(255,255,255,.92); transition:all .2s; }
-        .widget-tool:hover:not(:disabled){ background:rgba(255,255,255,.16); border-color:#C9A227; }
+        .widget-tool { background:#FFF; border:1px solid #D8D4C4; border-radius:10px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#0F1C2E; transition:all .2s; }
+        .widget-tool:hover:not(:disabled){ background:#F3F0E6; border-color:#C9A227; color:#C9A227; }
         .widget-tool.active{ background:rgba(201,162,39,.2); border-color:#C9A227; color:#E4C57E; }
         .widget-tool:disabled{ opacity:.4; cursor:not-allowed; }
         .export-menu { position:absolute; top:78px; inset-inline-end:12px; z-index:30; width:min(320px, calc(100% - 24px)); display:flex; flex-direction:column; gap:4px; padding:6px; background:#FFF; border:1px solid #D8D4C4; border-radius:14px; box-shadow:0 16px 40px rgba(15,28,46,.16); }
@@ -1224,6 +1230,18 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .clear-confirm button { padding:6px 14px; border-radius:8px; font-weight:600; font-size:12px; cursor:pointer; }
         .clear-confirm button:first-of-type { background:#C9A227; color:#0F1C2E; border:none; }
         .clear-confirm button:last-of-type { background:transparent; color:#6B7280; border:1px solid #D8D4C4; }
+
+        .close-confirm-overlay { position:absolute; inset:0; z-index:10; background:rgba(15,28,46,0.35); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; }
+        .close-confirm-card { background:#FBF9F0; border:1px solid #D8D4C4; border-radius:20px; padding:20px 24px; width:min(320px, 85vw); max-width:360px; display:flex; flex-direction:column; gap:14px; box-shadow:0 20px 60px rgba(15,28,46,0.35); }
+        .close-confirm-title { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:16px; color:#0F1C2E; margin:0; }
+        .close-confirm-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+        .close-confirm-btn { padding:8px 16px; border-radius:10px; font-weight:600; font-size:13px; cursor:pointer; transition:all .2s; border:none; }
+        .close-confirm-save { background:#C9A227; color:#0F1C2E; }
+        .close-confirm-save:hover { background:#E4C57E; }
+        .close-confirm-clear { background:#FBF9F0; color:#B42318; border:1px solid #E1DDCE; }
+        .close-confirm-clear:hover { background:#F7F4EA; }
+        .close-confirm-cancel { background:transparent; color:#6B7280; border:1px solid #D8D4C4; }
+        .close-confirm-cancel:hover { background:#F3F0E6; }
 
         .intake-brief { margin:10px 12px 0; border:1px solid #D8D4C4; border-radius:14px; background:rgba(255,255,255,.7); overflow:hidden; flex-shrink:0; }
         .brief-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:transparent; border:none; cursor:pointer; color:#0F1C2E; }
@@ -1243,7 +1261,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .brief-field dd { margin:1px 0 0; font-size:12px; color:#1A1A1A; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .brief-empty { margin:0; font-size:12px; color:#6B7280; }
 
-        .widget-scroll { flex:1; overflow-y:auto; overflow-x:hidden; padding:14px 14px 16px; display:flex; flex-direction:column; gap:12px; background:#F3F0E6; min-height:0; position:relative; }
+        .widget-scroll { flex:1; overflow-y:auto; overflow-x:hidden; padding:14px 14px 16px; display:flex; flex-direction:column; gap:12px; background:#F3F0E6; min-height:0; position:relative; border-top:1px solid #E1DDCE; }
         .widget-welcome { display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:16px 10px; width:100%; box-sizing:border-box; }
         .welcome-kicker { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#C9A227; }
         .widget-welcome h2 { font-family:'Cormorant Garamond', Georgia, serif; font-size:28px; line-height:1.2; color:#0F1C2E; margin:0; }
@@ -1334,8 +1352,10 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .widget-time-inline { align-self:auto; margin-inline-start:2px; padding:0; }
         .widget-message-body { display:flex; flex-direction:column; gap:6px; }
         .widget-message.user .widget-message-body { align-items:flex-end; }
-        .widget-message-content { max-width:88%; padding:11px 15px; border-radius:18px; white-space:normal; word-break:break-word; background:linear-gradient(135deg,#FFFFFF,#F7F4EA); color:#1A1A1A; border:1px solid #D8D4C4; box-shadow:0 2px 10px rgba(15,28,46,.05); line-height:1.55; font-size:14.5px; }
-        .widget-message.user .widget-message-content { background:linear-gradient(135deg,#0F1C2E,#16263F); color:#FBF9F0; border:1px solid rgba(201,162,39,.35); box-shadow:0 6px 18px rgba(15,28,46,.18); }
+        .widget-message-content { max-width:88%; padding:11px 15px; border-radius:18px; white-space:normal; word-break:break-word; background:linear-gradient(135deg,#FFFFFF,#F7F4EA); color:#1A1A1A; border:1px solid #D8D4C4; box-shadow:0 2px 10px rgba(15,28,46,.05); line-height:1.55; font-size:14.5px; position:relative; }
+        .widget-message-content::before { content:""; position:absolute; left:-8px; top:14px; width:0; height:0; border-top:6px solid transparent; border-bottom:6px solid transparent; border-right:8px solid #E1DDCE; }
+        .widget-message.user .widget-message-content { background:linear-gradient(135deg,#0F1C2E,#16263F); color:#FBF9F0; border:1px solid rgba(201,162,39,.35); box-shadow:0 6px 18px rgba(15,28,46,.18); position:relative; }
+        .widget-message.user .widget-message-content::before { left:auto; right:-8px; border-right:none; border-left:8px solid #16263F; }
         .msg-p { margin:0 0 .45em; } .msg-p:last-child { margin-bottom:0; }
         .msg-list { margin:.1em 0 .3em 1.1em; padding:0; } .msg-list li { margin:.15em 0; }
         .msg-h { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; line-height:1.25; letter-spacing:.005em; color:#0F1C2E; margin:.4em 0 .26em; }
@@ -1392,7 +1412,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .widget-error { font-size:12px; color:#B42318; margin-top:4px; padding:8px 12px; background:rgba(180,35,24,.08); border-radius:10px; border:1px solid rgba(180,35,24,.18); display:flex; align-items:center; justify-content:space-between; gap:8px; }
         .error-retry { border:1px solid rgba(180,35,24,.25); background:#fff; color:#B42318; border-radius:8px; padding:4px 10px; font-size:11px; font-weight:600; cursor:pointer; }
 
-        .widget-composer { border-top:1px solid #D8D4C4; padding:10px 12px 12px; background:linear-gradient(135deg,#FBF9F0,#FFFFFF); flex-shrink:0; position:relative; }
+        .widget-composer { border-top:1px solid #D8D4C4; padding:10px 12px 12px; background:linear-gradient(135deg,#FBF9F0,#FFFFFF); flex-shrink:0; position:relative; box-shadow:0 -4px 20px rgba(15,28,46,.04); }
         .widget-composer.is-hidden { display:none; }
         .command-menu { position:absolute; left:12px; right:12px; bottom:100%; margin-bottom:8px; background:#FFF; border:1px solid #D8D4C4; border-radius:14px; box-shadow:0 16px 40px rgba(15,28,46,.18); padding:6px; display:flex; flex-direction:column; gap:2px; z-index:2; }
         .command-item { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 10px; border-radius:10px; border:none; background:transparent; cursor:pointer; text-align:left; }
@@ -1447,7 +1467,14 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
             )}
             <motion.button ref={launcherButtonRef} className={`launcher-pill${launcherExpanded || open ? " expanded" : ""}${launcherHiding ? " hiding" : ""}${open ? " is-close" : ""}`}
               onClick={() => {
-                if (open) { setOpen(false); return; }
+                if (open) {
+                  if (messages.length > 0) {
+                    setConfirmClose(true);
+                    return;
+                  }
+                  setOpen(false);
+                  return;
+                }
                 setLauncherExpanded(true); setShowBubbles(false);
                 if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
                 setOpen(true);
@@ -1470,7 +1497,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                   </motion.span>
                 ) : (
                   <motion.span key="avatar" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={{ duration: 0.2 }}>
-                    <AvatarOrb size={32} tracking={false} pulse={false} />
+                    <AvatarOrb size={48} tracking={false} pulse={false} />
                   </motion.span>
                 )}
               </AnimatePresence>
@@ -1487,7 +1514,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       </AnimatePresence>
 
       {!launcherVisible && !open && (
-        <div ref={launcherRef} onMouseEnter={() => { setLauncherVisible(true); setLauncherHiding(false); }} aria-hidden="true" style={{ position: "fixed", bottom: 24, right: 16, width: 96, height: 96, borderRadius: 24, opacity: 0, zIndex: 1099 }} />
+        <div ref={launcherRef} onMouseEnter={() => { setLauncherVisible(true); setLauncherHiding(false); }} aria-hidden="true" style={{ position: "fixed", bottom: 8, right: 16, width: 96, height: 96, borderRadius: 24, opacity: 0, zIndex: 1099 }} />
       )}
 
       <AnimatePresence>
@@ -1498,7 +1525,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
             exit={{ opacity: 0, y: 100, scale: 0.5, rotate: -2 }}
             transition={{ type: "spring", stiffness: 250, damping: 21, mass: 0.9 }}>
             <header className="widget-header" ref={headerRef}>
-              <AvatarOrb size={42} tracking={!isMobile} pulse={phase === "idle"} thinking={phase === "thinking"} speaking={phase === "streaming" || !!speakingId} />
+              <AvatarOrb size={56} tracking={!isMobile} pulse={phase === "idle"} thinking={phase === "thinking"} speaking={phase === "streaming" || !!speakingId} />
               <div className="widget-title">
                 <strong>Morphe</strong>
                 <small>{t("Your intake companion · LDIA-guided", "رفيقك في الاستقبال · موجّه بـ LDIA")}</small>
@@ -1541,6 +1568,45 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                   <span>{t("Start a new conversation?", "بدء محادثة جديدة؟ سيؤدي ذلك إلى مسح المحادثة الحالية.")}</span>
                   <button onClick={() => { startOver(); setConfirmClear(false); }}>{t("Clear", "مسح")}</button>
                   <button onClick={() => setConfirmClear(false)}>{t("Cancel", "إلغاء")}</button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {confirmClose && (
+                <motion.div
+                  className="close-confirm-overlay"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <motion.div
+                    className="close-confirm-card"
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.9, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                  >
+                    <span className="close-confirm-title">
+                      {t("Save conversation before closing?", "حفظ المحادثة قبل الإغلاق؟")}
+                    </span>
+                    <div className="close-confirm-actions">
+                      <button
+                        className="close-confirm-btn close-confirm-save"
+                        onClick={() => { setConfirmClose(false); setOpen(false); }}
+                      >
+                        {t("Save & Close", "حفظ وإغلاق")}
+                      </button>
+                      <button
+                        className="close-confirm-btn close-confirm-clear"
+                        onClick={() => { startOver(); setConfirmClose(false); setOpen(false); }}
+                      >
+                        {t("Clear & Close", "مسح وإغلاق")}
+                      </button>
+                    </div>
+                  </motion.div>
                 </motion.div>
               )}
             </AnimatePresence>

@@ -1,0 +1,283 @@
+/*
+ * IntroSequence — "The Column Resolves"
+ *
+ * The mark is the real emblem: the exact paths from public/emblem.svg, drawn
+ * with the original intro's `intro-draw` / `intro-rise` classes (defined in
+ * index.css). Every frame is a subset of the real logo, so the circle and
+ * column can never drift into a different shape. All other keyframes live
+ * here — no runtime <style> tag.
+ */
+
+:root {
+  --tm-intro-navy: #0b1b2e;
+  --tm-intro-ivory: #f4f1e6;
+  --tm-intro-gold: #b6957a;
+}
+
+/* ------------------------------------------------------------------ *
+ * Keyframes
+ * ------------------------------------------------------------------ */
+
+@keyframes tm-letter-in {
+  from { opacity: 0; transform: translateY(110%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tm-rule-grow {
+  from { width: 0; }
+  to { width: 22px; }
+}
+
+@keyframes tm-tagline-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tm-scene-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes tm-ivory-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tm-navy-wipe {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes tm-navy-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tm-reduced-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ *
+ * Root + layers
+ * ------------------------------------------------------------------ */
+
+.tm-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tm-intro__ivory,
+.tm-intro__navy {
+  position: absolute;
+  inset: 0;
+}
+
+.tm-intro__ivory {
+  z-index: 0;
+  background: var(--tm-intro-ivory);
+}
+
+.tm-intro__navy {
+  z-index: 2;
+  background: var(--tm-intro-navy);
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+}
+
+.tm-intro__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+}
+
+/* ------------------------------------------------------------------ *
+ * The mark
+ * ------------------------------------------------------------------ */
+
+/* The gold hairline the column rises from — same gesture as the old intro. */
+.tm-intro__ground {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(182, 149, 122, 0.35);
+  animation: grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tm-intro__mark {
+  position: relative;
+  width: min(180px, 46vw);
+  aspect-ratio: 75 / 74;
+}
+
+.tm-intro__emblem-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------ *
+ * Wordmark + tagline
+ * ------------------------------------------------------------------ */
+
+.tm-intro__word {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 0.08em 0.12em;
+  color: var(--tm-intro-navy);
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-weight: 500;
+  font-size: clamp(30px, 5vw, 54px);
+  line-height: 1;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+.tm-intro__letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(110%);
+  animation: tm-letter-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  /* animation-delay is set per-letter in the component (45ms stagger) */
+}
+
+.tm-intro__tagline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  opacity: 0;
+  animation: tm-tagline-in 0.6s ease forwards 2.3s;
+}
+
+.tm-intro__rule {
+  width: 0;
+  height: 1px;
+  background: var(--tm-intro-gold);
+  animation: tm-rule-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards 2.3s;
+}
+
+.tm-intro__tagline-text {
+  color: var(--tm-intro-navy);
+  font-family: var(--font-sans, 'Jost', sans-serif);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ *
+ * Skip affordance
+ * ------------------------------------------------------------------ */
+
+.tm-intro__skip {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  border: 0;
+  background: none;
+  padding: 8px 12px;
+  color: var(--tm-intro-navy);
+  font-family: var(--font-sans, 'Jost', sans-serif);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.tm-intro__skip[data-enabled='true'] {
+  opacity: 0.5;
+  pointer-events: auto;
+}
+
+.tm-intro__skip[data-enabled='true']:hover,
+.tm-intro__skip[data-enabled='true']:focus-visible {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ *
+ * Reveal phase
+ * ------------------------------------------------------------------ */
+
+.tm-intro[data-phase='revealing'] .tm-intro__scene {
+  animation: tm-scene-out 0.35s ease both 0.15s;
+}
+
+.tm-intro[data-phase='revealing'] .tm-intro__ivory {
+  animation: tm-ivory-out 0.4s ease both 0.7s;
+}
+
+.tm-intro[data-phase='revealing'] .tm-intro__navy {
+  animation:
+    tm-navy-wipe 0.7s cubic-bezier(0.76, 0, 0.24, 1) both,
+    tm-navy-out 0.5s ease both 0.75s;
+}
+
+.tm-intro[data-phase='revealing'] .tm-intro__skip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * Reduced motion
+ * ------------------------------------------------------------------ */
+
+.tm-intro--reduced {
+  background: var(--tm-intro-ivory);
+  cursor: default;
+}
+
+.tm-intro__reduced {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  height: 100%;
+  animation: tm-reduced-in 0.4s ease both;
+}
+
+.tm-intro__reduced img {
+  width: min(112px, 26vw);
+  height: auto;
+}
+
+.tm-intro__reduced span {
+  color: var(--tm-intro-navy);
+  font-family: var(--font-display, 'Cormorant Garamond', Georgia, serif);
+  font-weight: 500;
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: 0.22em;
+}
+
+/* Safety net if the OS preference flips while the intro is mounted. index.css
+   already neutralises .intro-draw / .intro-rise under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .tm-intro__ground,
+  .tm-intro__letter,
+  .tm-intro__rule,
+  .tm-intro__tagline {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}

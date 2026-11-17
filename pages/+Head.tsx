@@ -307,6 +307,22 @@ export default function Head() {
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
+      {/* The intro and above-the-fold headings both use these two faces. Keep
+          the URLs in sync with src/styles/fonts.css (including ?v=). */}
+      <link
+        rel="preload"
+        as="font"
+        type="font/woff2"
+        href="/fonts/cormorant-garamond-latin.woff2?v=2"
+        crossOrigin="anonymous"
+      />
+      <link
+        rel="preload"
+        as="font"
+        type="font/woff2"
+        href="/fonts/jost-latin.woff2?v=2"
+        crossOrigin="anonymous"
+      />
       {noindex || is404 ? (
         <meta name="robots" content="noindex, follow" />
       ) : null}
