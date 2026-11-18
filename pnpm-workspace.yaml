@@ -1,0 +1,10 @@
+overrides:
+  zod: ^4.6.6
+  source-map-js: ^1.2.2
+  effect: 4.0.5
+  '@effect/vitest': 4.0.5
+  '@effect/platform-bun': 4.0.5
+  '@effect/platform-node': 4.0.5
+  '@effect/platform-node-shared': 4.0.5
+allowBuilds:
+  esbuild: true

@@ -13,9 +13,10 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowJs": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["node"],
+    "types": ["node", "bun"],
     "strict": true,
     "noFallthroughCasesInSwitch": true
   },

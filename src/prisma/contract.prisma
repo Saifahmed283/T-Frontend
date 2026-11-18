@@ -1,0 +1,5 @@
+// use prisma-8
+// TerraMorph's frontend serves a prerendered site and owns no tables. The
+// contract is empty: the baseline migration exists so a fresh database is
+// brought to this contract by `prisma db migrate` and verified by
+// `prisma db verify` (the deploy's migration step does the same).
