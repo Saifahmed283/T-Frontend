@@ -273,4 +273,42 @@ describe("ContentEditor", () => {
       ),
     )
   })
+
+  it("surfaces publishing for a draft and publishes in one click", async () => {
+    const user = userEvent.setup()
+
+    const onChanged = vi.fn()
+
+    renderEditor(
+      <ToastProvider>
+        <ContentEditor
+          collection={collection}
+          itemId="c1"
+          isApprover
+          isAdmin={true}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onChanged={onChanged}
+        />
+      </ToastProvider>,
+    )
+
+    await screen.findByDisplayValue("Water reuse")
+
+    expect(screen.getByText("Not on the public site yet")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: /publish now/i }))
+
+    await waitFor(() =>
+      expect(mocks.contentTransition).toHaveBeenCalledWith(
+        "cases",
+
+        "c1",
+
+        "PUBLISHED",
+      ),
+    )
+
+    expect(onChanged).toHaveBeenCalled()
+  })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import {
   ArrowLeft,
@@ -82,6 +82,66 @@ function asSeo(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" ? { ...v as Record<string, unknown> } : {}
 }
 
+/* Unsaved edits live in sessionStorage for the life of the tab.
+ *
+ * A live update used to unmount this editor, and a revoked session or a real
+ * reload does the same. Persisting the draft means a person never has to retype
+ * work: reopening the record offers the unsaved version, with an explicit way
+ * to throw it away. sessionStorage is per-tab, so another tab's draft can never
+ * leak into this one. */
+type EditorDraft = {
+  data: Record<string, unknown>
+  seo: Record<string, unknown>
+  slug: string
+  sourceReference: string
+  scheduledPublishAt: string
+  scheduledUnpublishAt: string
+  at: number
+}
+
+function draftKeyFor(collectionId: string, itemId?: string): string {
+  return `tm:editor-draft:${collectionId}:${itemId ?? "new"}`
+}
+
+function readDraft(key: string): EditorDraft | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<EditorDraft>
+    if (!parsed || typeof parsed !== "object" || !parsed.data) return null
+    return {
+      data: parsed.data,
+      seo: parsed.seo ?? {},
+      slug: parsed.slug ?? "",
+      sourceReference: parsed.sourceReference ?? "",
+      scheduledPublishAt: parsed.scheduledPublishAt ?? "",
+      scheduledUnpublishAt: parsed.scheduledUnpublishAt ?? "",
+      at: Number(parsed.at) || 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(key: string, draft: EditorDraft): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(draft))
+  } catch {
+    /* Storage can be full or blocked; the in-memory editor still works. */
+  }
+}
+
+function clearDraft(key: string): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.removeItem(key)
+  } catch {
+    /* ignore */
+  }
+}
+
 export function ContentEditor({
   collection,
 
@@ -94,6 +154,8 @@ export function ContentEditor({
   onClose,
 
   onSaved,
+
+  onChanged,
 }: {
   collection: Collection
 
@@ -105,7 +167,12 @@ export function ContentEditor({
 
   onClose: () => void
 
-  onSaved: () => void
+  /* Called after a save, a transition or a delete. A created record passes its
+     id so the caller can reopen it on the publish step instead of closing. */
+  onSaved: (itemId?: string) => void
+
+  /* Refresh the surrounding lists without unmounting the editor. */
+  onChanged?: () => void
 }) {
   const isEdit = Boolean(itemId)
 
@@ -144,6 +211,15 @@ export function ContentEditor({
 
   const [dirty, setDirty] = useState(false)
 
+  /* True when what is on screen came back from a saved draft rather than from
+     the server. The banner offers an explicit discard. */
+  const [restoredDraft, setRestoredDraft] = useState(false)
+
+  const draftKey = useMemo(
+    () => draftKeyFor(collection.id, itemId),
+    [collection.id, itemId],
+  )
+
   /* Bumped by a realtime content event so the existing loader below re-runs.
      Unsaved edits are never replaced by another tab's version. */
   const [remoteRefresh, setRemoteRefresh] = useState(0)
@@ -169,7 +245,23 @@ export function ContentEditor({
 
   useEffect(() => {
     if (!itemId) {
-      setData(emptyData(collection.fields))
+      const draft = readDraft(draftKey)
+
+      setData(draft?.data ?? emptyData(collection.fields))
+
+      setSeo(draft?.seo ?? {})
+
+      setSlug(draft?.slug ?? "")
+
+      setSourceReference(draft?.sourceReference ?? "")
+
+      setScheduledPublishAt(draft?.scheduledPublishAt ?? "")
+
+      setScheduledUnpublishAt(draft?.scheduledUnpublishAt ?? "")
+
+      setDirty(Boolean(draft))
+
+      setRestoredDraft(Boolean(draft))
 
       setLoading(false)
 
@@ -192,21 +284,41 @@ export function ContentEditor({
 
         setDetail(item)
 
+        /* A draft from this tab wins over the server copy: it is the person's
+           unsaved work, not a stale view. */
+        const draft = readDraft(draftKey)
+
         setData(
-          item
-            ? { ...emptyData(collection.fields), ...item.data }
-            : emptyData(collection.fields),
+          draft
+            ? { ...emptyData(collection.fields), ...draft.data }
+            : item
+              ? { ...emptyData(collection.fields), ...item.data }
+              : emptyData(collection.fields),
         )
 
-        setSeo(asSeo(item?.seo))
+        setSeo(draft ? draft.seo : asSeo(item?.seo))
 
-        setSlug(item?.slug ?? "")
+        setSlug(draft ? draft.slug : item?.slug ?? "")
 
-        setSourceReference(item?.sourceReference ?? "")
+        setSourceReference(
+          draft ? draft.sourceReference : item?.sourceReference ?? "",
+        )
 
-        setScheduledPublishAt(item?.scheduledPublishAt?.slice(0, 16) ?? "")
+        setScheduledPublishAt(
+          draft
+            ? draft.scheduledPublishAt
+            : item?.scheduledPublishAt?.slice(0, 16) ?? "",
+        )
 
-        setScheduledUnpublishAt(item?.scheduledUnpublishAt?.slice(0, 16) ?? "")
+        setScheduledUnpublishAt(
+          draft
+            ? draft.scheduledUnpublishAt
+            : item?.scheduledUnpublishAt?.slice(0, 16) ?? "",
+        )
+
+        setDirty(Boolean(draft))
+
+        setRestoredDraft(Boolean(draft))
       } catch (e) {
         if (active) {
           toastError(errorMessage(e))
@@ -221,7 +333,49 @@ export function ContentEditor({
     return () => {
       active = false
     }
-  }, [collection, itemId, remoteRefresh])
+  }, [collection, itemId, remoteRefresh, draftKey])
+
+  /* Mirror unsaved edits into sessionStorage on every change. Nothing is
+     written once the form is clean, so a saved record leaves no draft behind. */
+  useEffect(() => {
+    if (loading) return
+
+    if (!dirty) {
+      clearDraft(draftKey)
+
+      return
+    }
+
+    writeDraft(draftKey, {
+      data,
+      seo,
+      slug,
+      sourceReference,
+      scheduledPublishAt,
+      scheduledUnpublishAt,
+      at: Date.now(),
+    })
+  }, [
+    draftKey,
+    dirty,
+    loading,
+    data,
+    seo,
+    slug,
+    sourceReference,
+    scheduledPublishAt,
+    scheduledUnpublishAt,
+  ])
+
+  const discardDraft = useCallback(() => {
+    clearDraft(draftKey)
+
+    setRestoredDraft(false)
+
+    setDirty(false)
+
+    setRemoteRefresh((key) => key + 1)
+  }, [draftKey])
 
   /* Mark form as dirty when user edits any field. */
   const setField = (key: string, value: unknown) => {
@@ -295,16 +449,18 @@ export function ContentEditor({
     return null
   }
 
-  const save = async () => {
+  const save = async (options?: { stay?: boolean }): Promise<boolean> => {
     const validationError = validateRequired()
     if (validationError) {
       toastError(validationError)
-      return
+      return false
     }
 
     setBusy(true)
 
     try {
+      let createdId: string | undefined
+
       if (isEdit && itemId) {
         await api.contentUpdate(collection.id, itemId, {
           data,
@@ -324,7 +480,7 @@ export function ContentEditor({
             : null,
         })
       } else {
-        await api.contentCreate(collection.id, {
+        const created = await api.contentCreate(collection.id, {
           data,
 
           seo,
@@ -341,11 +497,59 @@ export function ContentEditor({
             ? new Date(scheduledUnpublishAt).toISOString()
             : null,
         })
+
+        createdId = created?.id
       }
 
       setDirty(false)
-      success(isEdit ? t("editor.saved") : t("editor.created"))
-      onSaved()
+
+      clearDraft(draftKey)
+
+      setRestoredDraft(false)
+
+      /* A new record is always a draft. Keep the editor open on it so the
+         publish note and its button are the next thing the person sees. */
+      if (createdId) {
+        success(t("editor.created"))
+        onSaved(createdId)
+        return true
+      }
+
+      success(
+        !options?.stay && isEdit && detail && detail.status !== "PUBLISHED"
+          ? t("editor.savedNotPublished")
+          : t("editor.saved"),
+      )
+
+      if (options?.stay) {
+        onChanged?.()
+      } else {
+        onSaved()
+      }
+
+      return true
+    } catch (e) {
+      toastError(errorMessage(e))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const publishNow = async () => {
+    if (!itemId) return
+
+    /* Publishing a stale workspace copy would put the old version live. */
+    if (dirty && !(await save({ stay: true }))) return
+
+    setBusy(true)
+
+    try {
+      const item = await api.contentTransition(collection.id, itemId, "PUBLISHED")
+
+      setDetail((d) => (d ? { ...d, ...item } : d))
+      success(t("editor.published"))
+      onChanged?.()
     } catch (e) {
       toastError(errorMessage(e))
     } finally {
@@ -359,10 +563,11 @@ export function ContentEditor({
     setBusy(true)
 
     try {
-      await api.contentTransition(collection.id, itemId, to)
+      const item = await api.contentTransition(collection.id, itemId, to)
 
+      setDetail((d) => (d ? { ...d, ...item } : d))
       success(t("editor.statusUpdated"))
-      onSaved()
+      onChanged?.()
     } catch (e) {
       toastError(errorMessage(e))
     } finally {
@@ -378,6 +583,8 @@ export function ContentEditor({
     try {
       await api.contentDelete(collection.id, itemId)
 
+      clearDraft(draftKey)
+      setRestoredDraft(false)
       success(t("editor.deleted"))
       onSaved()
     } catch (e) {
@@ -408,6 +615,47 @@ export function ContentEditor({
           {isEdit && detail ? `slug /${detail.slug}` : t("editor.notSaved")}
         </span>
       </div>
+
+      {isEdit && detail && detail.status !== "PUBLISHED" && (
+        <div className="publish-banner" role="status">
+          <div>
+            <strong>{t("editor.notLive")}</strong>
+            <p>
+              {t("editor.notLiveBody", {
+                status: statusLabel(detail.status, lang).toLowerCase(),
+              })}
+            </p>
+          </div>
+          {transitions.includes("PUBLISHED") ? (
+            isApprover ? (
+              <Button
+                variant="primary"
+                disabled={busy || loading}
+                onClick={() => void publishNow()}
+              >
+                {t("editor.publishNow")}
+              </Button>
+            ) : (
+              <span className="publish-banner-note">
+                {t("editor.notLiveApprover")}
+              </span>
+            )
+          ) : (
+            <span className="publish-banner-note">
+              {t("editor.notLiveRestore")}
+            </span>
+          )}
+        </div>
+      )}
+
+      {restoredDraft && !loading && (
+        <div className="draft-banner" role="status">
+          <span>{t("editor.draftRestored")}</span>
+          <Button variant="ghost" onClick={discardDraft}>
+            {t("editor.discardDraft")}
+          </Button>
+        </div>
+      )}
 
       <div className="editor-controls">
         <div className="locale-switch">

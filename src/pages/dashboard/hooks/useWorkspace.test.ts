@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ApiError, type SessionInfo } from "@/lib/api"
@@ -151,5 +151,70 @@ describe("useWorkspace", () => {
 
       error: "Workspace unavailable",
     })
+  })
+
+  it("re-reads behind the mounted workspace instead of showing the skeleton again", async () => {
+    const { result } = renderHook(() => useWorkspace())
+
+    await waitFor(() => expect(result.current.data).not.toBeNull())
+
+    const first = result.current.data
+
+    let release: (value: SessionInfo) => void = () => {}
+
+    mocks.me.mockImplementationOnce(
+      () =>
+        new Promise<SessionInfo>((resolve) => {
+          release = resolve
+        }),
+    )
+
+    act(() => {
+      void result.current.reload()
+    })
+
+    /* A live update is a refresh, not a first load: the shell and any open
+       editor must stay mounted. */
+    expect(result.current.loading).toBe(false)
+
+    expect(result.current.refreshing).toBe(true)
+
+    expect(result.current.data).toBe(first)
+
+    await act(async () => {
+      release(session)
+
+      await Promise.resolve()
+    })
+
+    await waitFor(() => expect(result.current.refreshing).toBe(false))
+
+    expect(result.current.loading).toBe(false)
+
+    expect(result.current.data).not.toBeNull()
+  })
+
+  it("keeps the workspace on a transient refresh failure", async () => {
+    const { result } = renderHook(() => useWorkspace())
+
+    await waitFor(() => expect(result.current.data).not.toBeNull())
+
+    const first = result.current.data
+
+    mocks.me.mockRejectedValueOnce(
+      new ApiError(500, "Workspace unavailable", "INTERNAL_ERROR"),
+    )
+
+    await act(async () => {
+      await result.current.reload()
+    })
+
+    expect(result.current.data).toBe(first)
+
+    expect(result.current.loading).toBe(false)
+
+    expect(result.current.refreshing).toBe(false)
+
+    expect(result.current.needsAuth).toBe(false)
   })
 })

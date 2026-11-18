@@ -3028,6 +3028,68 @@
   color: var(--ws-muted-2);
 }
 
+/* A draft came back after a reload, a revoked session or a crash. State that
+   plainly and offer one click to fall back to the saved version. */
+.tm-workspace .draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--ws-warn-border, #e8d9ae);
+  background: var(--ws-warn-bg, #fdf6e3);
+  font-size: 12px;
+  color: var(--ws-ink, #132b45);
+}
+
+.tm-workspace .draft-banner .button {
+  flex: none;
+  font-size: 11px;
+  text-decoration: underline;
+}
+
+/* A saved record is invisible on the site until it is published. Say that in
+   the editor itself, next to a one-click publish, instead of leaving the
+   person to discover the Publishing tab. */
+.tm-workspace .publish-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--ws-warn-border, #e8d9ae);
+  background: var(--ws-warn-bg, #fdf6e3);
+  color: var(--ws-ink, #132b45);
+}
+
+.tm-workspace .publish-banner strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tm-workspace .publish-banner p {
+  margin: 2px 0 0;
+  max-width: 60ch;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ws-muted, #5a6b7d);
+}
+
+.tm-workspace .publish-banner .button {
+  flex: none;
+  font-size: 11px;
+}
+
+.tm-workspace .publish-banner-note {
+  flex: none;
+  max-width: 34ch;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--ws-muted, #5a6b7d);
+}
+
 .tm-workspace .editor-tabs {
   display: flex;
   gap: 4px;
@@ -5741,6 +5803,31 @@
   height: 6px;
   border-radius: 50%;
   background: var(--ws-muted-2);
+}
+
+/* A live re-read happens behind the current screen. Say so quietly instead of
+   replacing the workspace with a loading state. */
+.tm-workspace .sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ws-muted);
+}
+
+.tm-workspace .sync-chip__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ws-gold, var(--ws-muted));
+  animation: tm-realtime-pulse 1.1s ease-in-out infinite;
 }
 
 .tm-workspace .realtime-badge--live {

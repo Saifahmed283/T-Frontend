@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   api,
   ApiError,
@@ -19,7 +19,10 @@ export type WorkspaceData = {
 
 export type WorkspaceState = {
   data: WorkspaceData | null
+  /** True only while the very first payload is loading (no workspace yet). */
   loading: boolean
+  /** True while a live update re-reads the workspace behind what is on screen. */
+  refreshing: boolean
   error: string | null
   needsAuth: boolean
 }
@@ -27,6 +30,7 @@ export type WorkspaceState = {
 const initial: WorkspaceState = {
   data: null,
   loading: true,
+  refreshing: false,
   error: null,
   needsAuth: false,
 }
@@ -34,8 +38,23 @@ const initial: WorkspaceState = {
 export function useWorkspace() {
   const [state, setState] = useState<WorkspaceState>(initial)
 
+  /* Every live event asks for a re-read. Keep the newest request only so a
+     slow earlier response cannot overwrite a fresher one. */
+  const requestId = useRef(0)
+
   const load = useCallback(async () => {
-    setState((s) => ({ ...s, loading: true, error: null }))
+    const id = ++requestId.current
+
+    /* Re-read in place whenever a workspace is already on screen. Flipping
+       `loading` here used to swap the whole dashboard for the skeleton, which
+       unmounted an open editor and silently discarded unsaved edits every time
+       another tab (or the same tab's own write) published an event. */
+    setState((s) => ({
+      ...s,
+      loading: s.data === null,
+      refreshing: s.data !== null,
+      error: null,
+    }))
 
     /* The session probe is authoritative. A confirmed 401 means “signed out”;
        anything else (network, 429, 5xx) is a transient problem — we show a
@@ -44,19 +63,25 @@ export function useWorkspace() {
     try {
       session = await api.me()
     } catch (err) {
+      if (id !== requestId.current) return
       const apiErr =
         err instanceof ApiError
           ? err
           : new ApiError(0, "Network error", "NETWORK_ERROR")
       const needsAuth = apiErr.status === 401
-      setState({
-        data: null,
+      setState((s) => ({
+        /* A transient failure during a live refresh must not blank a workspace
+           the user is already working in. Only a confirmed 401 does that. */
+        data: needsAuth ? null : s.data,
         loading: false,
+        refreshing: false,
         error: needsAuth ? null : apiErr.message,
         needsAuth,
-      })
+      }))
       return
     }
+
+    if (id !== requestId.current) return
 
     const isAdmin = session.role === "admin"
     const isApprover = isAdmin || session.role === "lead"
@@ -76,6 +101,8 @@ export function useWorkspace() {
       api.workflowBoard().then((b) => { workflowBoard = b }).catch(() => {}),
     ])
 
+    if (id !== requestId.current) return
+
     setState({
       data: {
         session,
@@ -86,6 +113,7 @@ export function useWorkspace() {
         workflowBoard,
       },
       loading: false,
+      refreshing: false,
       error: null,
       needsAuth: false,
     })

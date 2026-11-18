@@ -1,6 +1,6 @@
 import { Badge, Figure } from "@/components/ui"
 
-import { Contours, Reveal, SplitText, Spotlight } from "@/components/motion/fx"
+import { Contours, Portrait, Reveal, SplitText, Spotlight } from "@/components/motion/fx"
 
 import { mapPerson, usePublicCollection } from "@/lib/publicContent"
 
@@ -112,11 +112,10 @@ function TeamBlock({
           const card = (
             <>
               {p.photo ? (
-                <img
+                <Portrait
                   src={p.photo}
                   alt={p.alt}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full border-b border-line object-cover"
+                  className="aspect-[4/5] w-full border-b border-line"
                 />
               ) : (
                 <span className="grid aspect-[4/5] w-full place-items-center border-b border-line bg-ivory-2 font-display text-4xl text-gold-strong">

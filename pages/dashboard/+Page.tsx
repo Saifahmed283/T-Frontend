@@ -30,11 +30,11 @@ export default function Page() {
     }
   }, [loading, needsAuth])
 
-  if (loading || (!data && !error)) {
-    return <DashboardSkeleton />
-  }
-
+  /* The skeleton belongs to the first load only. Live updates keep `data` and
+     refresh behind the mounted workspace, so an open editor never disappears
+     when another tab (or a socket event) changes something. */
   if (!data) {
+    if (!error) return <DashboardSkeleton />
     return (
       <div
         style={{

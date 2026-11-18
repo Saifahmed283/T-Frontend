@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { usePageContext } from "vike-react/usePageContext"
 
-import { Contours, GoldLine, Reveal, SplitText } from "@/components/motion/fx"
+import { Contours, GoldLine, Portrait, Reveal, SplitText } from "@/components/motion/fx"
 
 import { Breadcrumbs, EmptyState, LiveStatus } from "@/components/ui"
 
@@ -326,10 +326,10 @@ function PersonBody({
   return (
     <div className="grid gap-10 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       {photo ? (
-        <img
+        <Portrait
           src={photo}
           alt={photoAlt}
-          className="w-full border border-line object-cover"
+          className="aspect-[4/5] w-full max-w-[320px] border border-line"
         />
       ) : (
         <span className="grid aspect-[4/5] w-full max-w-[320px] place-items-center border border-line bg-ivory-2 font-display text-5xl text-gold-strong">

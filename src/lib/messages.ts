@@ -498,6 +498,7 @@ const AR_MESSAGES: Record<string, { en: string; ar: string }> = {
   "chrome.retry": { en: "Retry", ar: "إعادة المحاولة" },
   "chrome.footerTagline": { en: "Leverage for Good.", ar: "نفع للخير." },
   "chrome.liveWorkspace": { en: "Live workspace", ar: "مساحة عمل مباشرة" },
+  "chrome.syncing": { en: "Syncing", ar: "جارٍ التحديث" },
   "chrome.signedIn": { en: "Signed in", ar: "تم تسجيل الدخول" },
   "modal.createTitle": { en: "What would you like to create?", ar: "ماذا تريد إنشاء؟" },
   "modal.createBody": {
@@ -723,6 +724,11 @@ const AR_MESSAGES: Record<string, { en: string; ar: string }> = {
   // Content editor
   "editor.newRecord": { en: "New record", ar: "سجل جديد" },
   "editor.notSaved": { en: "Not saved yet", ar: "لم يُحفظ بعد" },
+  "editor.draftRestored": {
+    en: "Unsaved changes restored",
+    ar: "تمت استعادة التغييرات غير المحفوظة",
+  },
+  "editor.discardDraft": { en: "Discard", ar: "تجاهل" },
   "editor.desktopPreview": { en: "Desktop preview", ar: "معاينة سطح المكتب" },
   "editor.mobilePreview": { en: "Mobile preview", ar: "معاينة الهاتف" },
   "editor.requiredFilled": { en: "Required fields filled", ar: "الحقول المطلوبة مكتملة" },
@@ -755,7 +761,31 @@ const AR_MESSAGES: Record<string, { en: string; ar: string }> = {
   "editor.sourceRefHint": { en: "Reference or supporting evidence", ar: "المرجع أو الدليل الداعم" },
   "editor.scheduledPublish": { en: "Scheduled publish date", ar: "تاريخ النشر المجدول" },
   "editor.scheduledUnpublish": { en: "Scheduled unpublish date", ar: "تاريخ إلغاء النشر المجدول" },
-  "editor.liveSave": { en: "Changes are saved to the live workspace", ar: "تُحفظ التغييرات في مساحة العمل المباشرة" },
+  "editor.liveSave": {
+    en: "Saving keeps a workspace copy; only published records appear on the site",
+    ar: "الحفظ يُبقي نسخة في مساحة العمل؛ السجلات المنشورة فقط تظهر على الموقع",
+  },
+  "editor.notLive": {
+    en: "Not on the public site yet",
+    ar: "غير ظاهر على الموقع العام بعد",
+  },
+  "editor.notLiveBody": {
+    en: "Saved as {status}. Public pages only show published records, so this stays invisible until you publish it.",
+    ar: "محفوظ كـ {status}. الصفحات العامة تعرض السجلات المنشورة فقط، لذا يبقى غير ظاهر حتى تنشره.",
+  },
+  "editor.notLiveApprover": {
+    en: "An approver has to publish this record.",
+    ar: "يجب أن ينشر هذا السجل أحد المسؤولين.",
+  },
+  "editor.notLiveRestore": {
+    en: "Restore this record to a draft from the Publishing tab to publish it again.",
+    ar: "أعد هذا السجل إلى مسودة من تبويب النشر لنشره مرة أخرى.",
+  },
+  "editor.publishNow": { en: "Publish now", ar: "نشر الآن" },
+  "editor.published": {
+    en: "Published — live on the site",
+    ar: "تم النشر — ظاهر على الموقع",
+  },
   "editor.backToEditor": { en: "Back to editor", ar: "العودة إلى المحرر" },
   "editor.previewLayout": { en: "Preview layout", ar: "معاينة التخطيط" },
   "editor.delete": { en: "Delete", ar: "حذف" },
@@ -774,7 +804,14 @@ const AR_MESSAGES: Record<string, { en: string; ar: string }> = {
   "editor.history": { en: "History", ar: "السجل" },
   "editor.fieldRequired": { en: "{field} is required", ar: "{field} مطلوب" },
   "editor.saved": { en: "Changes saved", ar: "تم حفظ التغييرات" },
-  "editor.created": { en: "Content created", ar: "تم إنشاء المحتوى" },
+  "editor.savedNotPublished": {
+    en: "Changes saved — still not published, so the site is unchanged",
+    ar: "تم حفظ التغييرات — لم تُنشر بعد، لذا لم يتغير الموقع",
+  },
+  "editor.created": {
+    en: "Created as a draft — publish it to show it on the site",
+    ar: "أُنشئ كمسودة — انشره ليظهر على الموقع",
+  },
   "editor.statusUpdated": { en: "Status updated", ar: "تم تحديث الحالة" },
   "editor.deleted": { en: "Content deleted", ar: "تم حذف المحتوى" },
   "editor.previewTitle": { en: "Draft layout preview", ar: "معاينة تخطيط المسودة" },

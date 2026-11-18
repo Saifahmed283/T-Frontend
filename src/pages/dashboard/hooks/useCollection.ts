@@ -47,10 +47,9 @@ export function useCollection(
     } catch {
       if (id !== requestId.current) return
       /* Store a stable key; the page translates it so switching language
-         never leaves a stale English error on screen. */
+         never leaves a stale English error on screen. Rows already on screen
+         stay put: a failed background refresh must not blank the list. */
       setError("collection.loadFailed")
-      setItems([])
-      setTotalPages(1)
     } finally {
       if (id === requestId.current) setLoading(false)
     }

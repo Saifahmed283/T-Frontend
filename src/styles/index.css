@@ -137,6 +137,107 @@
 }
 
 /*
+ * Portrait — black-and-cream duotone that gives way to full colour on hover or
+ * keyboard focus, with the cursor tilt and glare modelled on ReactBits'
+ * TiltedCard. The duotone itself is an SVG luminance map applied inline by the
+ * component; this block only owns the reveal, the tilt and the glare.
+ *
+ * Two stacked images crossfade because `filter: url()` cannot be interpolated.
+ * The coloured copy sits a touch larger so the reveal reads as a lens settling,
+ * not a flat swap.
+ */
+.tm-portrait {
+  background: var(--color-ivory-2);
+  isolation: isolate;
+}
+
+.tm-portrait__tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    perspective(900px)
+    rotateX(var(--tm-rx, 0deg))
+    rotateY(var(--tm-ry, 0deg))
+    scale(var(--tm-scale, 1));
+  transition: transform 600ms cubic-bezier(.2, .8, .2, 1);
+  will-change: transform;
+}
+
+.tm-portrait__mono,
+.tm-portrait__color {
+  transition: opacity 650ms ease, transform 900ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.tm-portrait__color {
+  opacity: 0;
+  transform: scale(1.035);
+}
+
+.tm-portrait__glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--tm-gx, 50%) var(--tm-gy, 50%),
+    rgb(251 248 241 / .38),
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 450ms ease;
+}
+
+.tm-portrait__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1px rgb(251 248 241 / .5),
+    inset 0 1px 0 rgb(251 248 241 / .7);
+  transition: opacity 450ms ease;
+}
+
+.tm-portrait:hover .tm-portrait__color,
+.group:hover .tm-portrait__color,
+.group:focus-visible .tm-portrait__color {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tm-portrait:hover .tm-portrait__mono,
+.group:hover .tm-portrait__mono,
+.group:focus-visible .tm-portrait__mono {
+  opacity: 0;
+}
+
+.tm-portrait:hover .tm-portrait__glare,
+.group:hover .tm-portrait__glare,
+.group:focus-visible .tm-portrait__glare,
+.tm-portrait:hover .tm-portrait__rim,
+.group:hover .tm-portrait__rim,
+.group:focus-visible .tm-portrait__rim {
+  opacity: 1;
+}
+
+/* Touch devices have no hover, so a portrait should simply be in colour. */
+@media (hover: none) {
+  .tm-portrait__color { opacity: 1; transform: none; }
+  .tm-portrait__mono { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-portrait__tilt { transform: none !important; transition: none; will-change: auto; }
+  .tm-portrait__mono,
+  .tm-portrait__color { transition: opacity 200ms linear; }
+  .tm-portrait__color { transform: none; }
+  .tm-portrait__glare,
+  .tm-portrait__rim { transition: none; }
+}
+
+/*
  * Elevations, glows and layout shorthands.
  *
  * These used to live as raw arbitrary values in class attributes

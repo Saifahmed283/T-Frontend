@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   createElement,
@@ -247,6 +248,97 @@ export function Spotlight({
     </div>
   )
 }
+
+/* Portrait — a photograph held in black and cream until it is looked at, after
+   ReactBits' TiltedCard. Two stacked copies of the same file (one duotone, one
+   full colour) crossfade on hover or keyboard focus, so the reveal is a GPU
+   opacity change rather than a filter animation the browser cannot interpolate.
+   The duotone is a real luminance map (black → cream), not a sepia wash, so
+   skin tones and shadows keep their shape. The media area tilts a few degrees
+   toward the cursor with a soft cream glare; both write CSS variables from a
+   rAF-throttled handler, and reduced-motion users get the colour change only. */
+export function Portrait({
+  src,
+  alt,
+  className = "",
+}: {
+  src: string
+  alt: string
+  className?: string
+}) {
+  const filterId = `tm-duotone-${useId().replace(/[:]/g, "")}`
+  const tilt = useRef<HTMLDivElement>(null)
+  const raf = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
+  const move = (e: MouseEvent) => {
+    if (reduced() || raf.current) return
+    const x = e.clientX
+    const y = e.clientY
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0
+      const el = tilt.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const px = (x - r.left) / r.width
+      const py = (y - r.top) / r.height
+      el.style.setProperty("--tm-rx", `${(0.5 - py) * 7}deg`)
+      el.style.setProperty("--tm-ry", `${(px - 0.5) * 7}deg`)
+      el.style.setProperty("--tm-gx", `${px * 100}%`)
+      el.style.setProperty("--tm-gy", `${py * 100}%`)
+      el.style.setProperty("--tm-scale", "1.02")
+    })
+  }
+
+  const leave = () => {
+    const el = tilt.current
+    if (!el) return
+    el.style.setProperty("--tm-rx", "0deg")
+    el.style.setProperty("--tm-ry", "0deg")
+    el.style.setProperty("--tm-scale", "1")
+  }
+
+  return (
+    <div className={`tm-portrait relative overflow-hidden ${className}`}>
+      <svg className="pointer-events-none absolute h-0 w-0" aria-hidden focusable="false">
+        <filter id={filterId} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="saturate" values="0" />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues="0.055 0.973" />
+            <feFuncG type="table" tableValues="0.043 0.953" />
+            <feFuncB type="table" tableValues="0.024 0.894" />
+          </feComponentTransfer>
+        </filter>
+      </svg>
+      <div
+        ref={tilt}
+        className="tm-portrait__tilt h-full w-full"
+        onMouseMove={move}
+        onMouseLeave={leave}
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className="tm-portrait__mono absolute inset-0 h-full w-full object-cover"
+          style={{ filter: `url(#${filterId})` }}
+        />
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          className="tm-portrait__color absolute inset-0 h-full w-full object-cover"
+        />
+        <span className="tm-portrait__glare" aria-hidden />
+        <span className="tm-portrait__rim" aria-hidden />
+      </div>
+    </div>
+  )
+}
+
 
 export function Magnetic({
   children,

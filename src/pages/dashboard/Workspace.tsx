@@ -115,7 +115,7 @@ const collectionDescription = (c: Collection, t: Translate) =>
    keep in sync. */
 
 function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
-  const { data, loading, error, reload, logout } = ws
+  const { data, loading, refreshing, error, reload, logout } = ws
   const { theme, toggleTheme } = useDashboardTheme()
   const { t, pick, dir, lang, setLang } = useDashboardLang()
 
@@ -232,8 +232,18 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
     setModal(null)
   }, [])
   const closeEditor = useCallback(() => setEditor(null), [])
-  const afterSave = useCallback(() => {
-    setEditor(null)
+  const afterSave = useCallback(
+    (itemId?: string) => {
+      setCollectionRefreshKey((k) => k + 1)
+      void reload()
+      /* A freshly created record stays open so publishing is one click away. */
+      setEditor((prev) =>
+        itemId && prev ? { collectionId: prev.collectionId, itemId } : null,
+      )
+    },
+    [reload],
+  )
+  const afterChange = useCallback(() => {
     setCollectionRefreshKey((k) => k + 1)
     void reload()
   }, [reload])
@@ -462,6 +472,12 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
                 <span>{t("chrome.search")}</span>
                 <kbd>⌘ K</kbd>
               </Button>
+              {refreshing && (
+                <span className="sync-chip" role="status" aria-live="polite">
+                  <span className="sync-chip__dot" aria-hidden="true" />
+                  {t("chrome.syncing")}
+                </span>
+              )}
               <RealtimeBadge />
               <span className="topbar-divider" />
               <Button
@@ -574,6 +590,7 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
               />
             ) : isCollectionPage && currentCollection ? (
               <MemoCollection
+                key={currentCollection.id}
                 collection={currentCollection}
                 counts={counts}
                 onOpenItem={openCollectionItem}
@@ -738,12 +755,14 @@ function WorkspaceShell({ ws }: { ws: ReturnType<typeof useWorkspace> }) {
           if (!collection) return null
           return (
             <ContentEditor
+              key={`${editor.collectionId}:${editor.itemId ?? "new"}`}
               collection={collection}
               itemId={editor.itemId}
               isApprover={data?.isApprover ?? false}
               isAdmin={data?.isAdmin ?? false}
               onClose={closeEditor}
               onSaved={afterSave}
+              onChanged={afterChange}
             />
           )
         })()}
