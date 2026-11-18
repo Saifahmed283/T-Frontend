@@ -17,9 +17,72 @@ import { img } from "./shared"
 
 import type { Lang } from "../types"
 
-// What's new: swipeable picture banner → description, likes, four actions
+// What's new: one carousel, but each entry owns the invitation that makes sense
+// for it. A tender is not a story you "like", and a research note is not
+// something you "reserve a seat" for — so the entry decides the actions, the
+// email requirement, the consent prompt and whether it is still open.
 
-const news = [
+type ActionWhen = "always" | "open"
+
+type NewsAction = {
+  key: string
+
+  kind: SubmissionKind
+
+  /** Whether this action needs a reply address. `CONTRIBUTION` is the only
+      anonymous kind the API accepts; everything else requires an email. */
+  needsEmail: boolean
+
+  label: string
+
+  labelAr: string
+
+  done: string
+
+  doneAr: string
+
+  /** Hide the action once a call's deadline has passed. */
+  when?: ActionWhen
+}
+
+type NewsItem = {
+  id: string
+
+  tag: string
+
+  tagAr: string
+
+  title: string
+
+  titleAr: string
+
+  body: string
+
+  bodyAr: string
+
+  /** Display date, e.g. "Oct 2026". */
+  date: string
+
+  dateAr: string
+
+  /** story = editorial update; call = time-bound invitation. */
+  kind: "story" | "call"
+
+  /** Only stories carry engagement; calls carry a status instead. */
+  likes?: number
+
+  /** ISO date (YYYY-MM-DD). A call past this date is closed. */
+  deadline?: string
+
+  /** Seats still available, for a learning call. */
+  seats?: number
+
+  aiGenerated?: boolean
+
+  actions: NewsAction[]
+}
+
+const news: NewsItem[] = [
   {
     id: "photo-1737816149139-ccdb2ce50715",
 
@@ -31,7 +94,7 @@ const news = [
 
     titleAr: "الشارع الرئيسي بأسيوط — مشروع سوق حيّ",
 
-    body: "We are reshaping one street into a working model of local economic development: vendors, municipality and residents designing the place together over twelve weeks.",
+    body: "We are reshaping one street into a working model of local economic development: vendors, the municipality and residents designing the place together over twelve weeks.",
 
     bodyAr:
       "نُعيد تشكيل شارع واحد ليصبح نموذجًا عمليًا للتنمية الاقتصادية المحلية: الباعة والبلدية والسكان يصمّمون المكان معًا على مدى اثني عشر أسبوعًا.",
@@ -40,7 +103,42 @@ const news = [
 
     dateAr: "أكتوبر 2026",
 
+    kind: "story",
+
     likes: 128,
+
+    actions: [
+      {
+        key: "involved",
+
+        kind: "CONTRIBUTION",
+
+        needsEmail: true,
+
+        label: "Get involved",
+
+        labelAr: "شارك معنا",
+
+        done: "Thank you — the team will reply by email",
+
+        doneAr: "شكرًا — سيتواصل معك الفريق بالبريد",
+      },
+      {
+        key: "suggest-partner",
+
+        kind: "CONTRIBUTION",
+
+        needsEmail: false,
+
+        label: "Suggest a partner",
+
+        labelAr: "اقترح شريكًا",
+
+        done: "Suggestion received",
+
+        doneAr: "تم استلام الاقتراح",
+      },
+    ],
   },
 
   {
@@ -63,7 +161,44 @@ const news = [
 
     dateAr: "نوفمبر 2026",
 
-    likes: 86,
+    kind: "call",
+
+    seats: 20,
+
+    actions: [
+      {
+        key: "reserve",
+
+        kind: "SEAT_RESERVATION",
+
+        needsEmail: true,
+
+        label: "Reserve a seat",
+
+        labelAr: "احجز مقعدًا",
+
+        done: "Seat reserved — check your inbox",
+
+        doneAr: "تم حجز المقعد — تحقّق من بريدك",
+
+        when: "open",
+      },
+      {
+        key: "ask",
+
+        kind: "CONTACT",
+
+        needsEmail: true,
+
+        label: "Ask a question",
+
+        labelAr: "اطرح سؤالًا",
+
+        done: "Question sent — we will reply by email",
+
+        doneAr: "أُرسل السؤال — سنرد بالبريد",
+      },
+    ],
   },
 
   {
@@ -86,9 +221,44 @@ const news = [
 
     dateAr: "سبتمبر 2026",
 
+    kind: "story",
+
     likes: 204,
 
     aiGenerated: true,
+
+    actions: [
+      {
+        key: "request-findings",
+
+        kind: "PUBLICATION_REQUEST",
+
+        needsEmail: true,
+
+        label: "Request the findings",
+
+        labelAr: "اطلب النتائج",
+
+        done: "We will email the study when it is published",
+
+        doneAr: "سنرسل الدراسة عند نشرها",
+      },
+      {
+        key: "suggest-site",
+
+        kind: "CONTRIBUTION",
+
+        needsEmail: false,
+
+        label: "Suggest a site",
+
+        labelAr: "اقترح موقعًا",
+
+        done: "Site suggestion received",
+
+        doneAr: "تم استلام اقتراح الموقع",
+      },
+    ],
   },
 
   {
@@ -98,39 +268,55 @@ const news = [
 
     tagAr: "مناقصة",
 
-    title: "Urban mobility diagnostic — expressions of interest",
+    title: "Urban mobility diagnostic — our expression of interest",
 
-    titleAr: "تشخيص التنقل الحضري — إبداء الاهتمام",
+    titleAr: "تشخيص التنقل الحضري — إبداء اهتمامنا",
 
-    body: "We are teaming for a regional urban mobility diagnostic and seeking transport economists and GIS specialists.",
+    body: "We teamed with transport economists and GIS specialists to bid for a regional urban mobility diagnostic. The call closed on 30 October; we will publish the outcome when the client decides.",
 
     bodyAr:
-      "نتحالف من أجل تشخيص إقليمي للتنقل الحضري ونبحث عن خبراء اقتصاديات النقل ومتخصصي نظم المعلومات الجغرافية.",
+      "تحالفنا مع خبراء اقتصاديات النقل ومتخصصي نظم المعلومات الجغرافية للتقدّم لتشخيص إقليمي للتنقل الحضري. أُغلقت الدعوة في 30 أكتوبر، وسننشر النتيجة عند قرار الجهة.",
 
-    date: "Closes 30 Oct",
+    date: "30 Oct 2026",
 
-    dateAr: "يُغلق 30 أكتوبر",
+    dateAr: "30 أكتوبر 2026",
 
-    likes: 41,
+    kind: "call",
+
+    deadline: "2026-10-30",
+
+    actions: [
+      {
+        key: "next-call",
+
+        kind: "TENDER_INTEREST",
+
+        needsEmail: true,
+
+        label: "Ask about the next call",
+
+        labelAr: "اسأل عن الدعوة القادمة",
+
+        done: "We will email you when the next call opens",
+
+        doneAr: "سنراسلك عند فتح الدعوة القادمة",
+      },
+    ],
   },
 ]
 
-type Action = {
-  key: string
+function isCallClosed(item: NewsItem): boolean {
+  if (!item.deadline) return false
 
-  kind: SubmissionKind
+  const end = new Date(`${item.deadline}T23:59:59`)
 
-  action: string
+  return Number.isFinite(end.getTime()) && end.getTime() < Date.now()
+}
 
-  needsEmail: boolean
+function callStatus(item: NewsItem, ar: boolean): string {
+  if (isCallClosed(item)) return ar ? "مغلق" : "Closed"
 
-  label: string
-
-  labelAr: string
-
-  done: string
-
-  doneAr: string
+  return ar ? "مفتوح" : "Open"
 }
 
 export function WhatsNew({ lang }: { lang: Lang }) {
@@ -160,9 +346,19 @@ export function WhatsNew({ lang }: { lang: Lang }) {
      field's error state match the action that was actually chosen. */
   const requireEmail = useRef(false)
 
-  const actionRef = useRef<Action | null>(null)
+  const actionRef = useRef<NewsAction | null>(null)
 
   const n = open !== null ? news[open] : null
+
+  const closed = n ? isCallClosed(n) : false
+
+  const itemActions = n
+    ? n.actions.filter((a) => (a.when ?? "always") === "always" || !closed)
+    : []
+
+  const needsEmail = itemActions.some((a) => a.needsEmail)
+
+  const primary = itemActions[0] ?? null
 
   const form = useFormValidation({
     fields: {
@@ -179,7 +375,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
       },
     },
     onSubmit: async (values) => {
-      const action = actionRef.current
+      const action = actionRef.current ?? primary
       if (!action) return
 
       const emailVal = String(values.email).trim()
@@ -188,17 +384,24 @@ export function WhatsNew({ lang }: { lang: Lang }) {
         .filter(([, checked]) => checked)
         .map(([list]) => list)
 
+      // Marketing lists only accompany an editorial story. A transactional
+      // request (a seat, a tender, a publication) must not silently opt the
+      // sender into newsletters.
+      const shareLists = n?.kind === "story" && selectedLists.length > 0
+
       try {
         await api.submit({
           kind: action.kind,
           email: emailVal || undefined,
           source: "whatsnew",
-          message: `What's new · ${n?.title ?? ""}`,
+          locale: ar ? "ar" : "en",
+          message: `${ar ? "الجديد" : "What's new"} · ${
+            n ? (ar ? n.titleAr : n.title) : ""
+          } · ${ar ? action.labelAr : action.label}`,
           payload: {
-            action: action.action,
+            action: action.key,
             itemId: n?.id,
-            marketingConsent:
-              selectedLists.length > 0 ? selectedLists : undefined,
+            ...(shareLists ? { marketingConsent: selectedLists } : {}),
           },
         })
       } catch {
@@ -210,7 +413,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
       }
 
       // Record marketing consent with backend (non-blocking)
-      if (emailVal && selectedLists.length > 0) {
+      if (emailVal && shareLists) {
         void api
           .marketingConsentSubscribe({
             email: emailVal,
@@ -232,6 +435,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
       })
 
       form.reset()
+      actionRef.current = null
 
       // Record terms acceptance with backend (non-blocking)
       if (emailVal) {
@@ -259,81 +463,21 @@ export function WhatsNew({ lang }: { lang: Lang }) {
 
   const go = (d: number) => setI((x) => (x + d + news.length) % news.length)
 
-  const actions: Action[] = [
-    {
-      key: "suggest",
+  const openItem = (k: number) => {
+    form.reset()
+    setToast(null)
+    setMarketingConsent({
+      newsletter: false,
+      events: false,
+      insights: false,
+      careers: false,
+    })
+    actionRef.current = null
+    requireEmail.current = false
+    setOpen(k)
+  }
 
-      kind: "CONTRIBUTION",
-
-      action: "suggest",
-
-      needsEmail: false,
-
-      label: "Suggest",
-
-      labelAr: "اقترح",
-
-      done: "Your suggestion has been noted",
-
-      doneAr: "تم تسجيل اقتراحك",
-    },
-
-    {
-      key: "join",
-
-      kind: "CONTRIBUTION",
-
-      action: "join",
-
-      needsEmail: false,
-
-      label: "Join the cause",
-
-      labelAr: "انضم إلى القضية",
-
-      done: "Welcome — you have joined the cause",
-
-      doneAr: "مرحبًا — لقد انضممت إلى القضية",
-    },
-
-    {
-      key: "reserve",
-
-      kind: "SEAT_RESERVATION",
-
-      action: "reserve",
-
-      needsEmail: true,
-
-      label: "Reserve a seat",
-
-      labelAr: "احجز مقعدًا",
-
-      done: "Seat reserved — check your inbox",
-
-      doneAr: "تم حجز المقعد — تحقّق من بريدك",
-    },
-
-    {
-      key: "contribute",
-
-      kind: "CONTRIBUTION",
-
-      action: "contribute",
-
-      needsEmail: true,
-
-      label: "Request a payment link",
-
-      labelAr: "اطلب رابط دفع",
-
-      done: "A partner will send you a secure link",
-
-      doneAr: "سيرسل لك أحد الشركاء رابطًا آمنًا",
-    },
-  ]
-
-  const runAction = (action: Action) => {
+  const runAction = (action: NewsAction) => {
     requireEmail.current = action.needsEmail
     actionRef.current = action
     setToast(null)
@@ -348,13 +492,22 @@ export function WhatsNew({ lang }: { lang: Lang }) {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow text-gold-strong">
-            {ar ? "الجديد — ما نقوم به" : "What's new — what we're up to"}
+            {ar ? "الجديد" : "What's new"}
           </p>
           <h2 className="mt-4 text-h2 font-medium">
             <SplitText
-              text={ar ? "الكثير يحدث." : "A whole lot is happening."}
+              text={
+                ar
+                  ? "أعمال جارية ودعوات مفتوحة."
+                  : "Current work and open invitations."
+              }
             />
           </h2>
+          <p className="mt-4 max-w-xl text-navy-2">
+            {ar
+              ? "مستجدات من الممارسة، والأماكن القليلة التي يمكنك المشاركة منها الآن."
+              : "Updates from the practice — and the few places where you can take part right now."}
+          </p>
         </div>
         <div className="flex gap-2">
           <button
@@ -389,11 +542,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
         {news.map((s, k) => (
           <button
             key={s.id}
-            onClick={() => {
-              form.reset()
-              setToast(null)
-              setOpen(k)
-            }}
+            onClick={() => openItem(k)}
             aria-hidden={k !== i}
             tabIndex={k === i ? 0 : -1}
             className="absolute inset-0 text-start transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(.2,.8,.2,1)]"
@@ -401,6 +550,11 @@ export function WhatsNew({ lang }: { lang: Lang }) {
               opacity: k === i ? 1 : 0,
 
               transform: k === i ? "scale(1)" : "scale(1.06)",
+
+              // Inactive slides still occupy the same box; without this the
+              // last one in the DOM sits on top and swallows every click, so
+              // the visible story is never the one that opens.
+              pointerEvents: k === i ? "auto" : "none",
             }}
           >
             <img
@@ -417,12 +571,33 @@ export function WhatsNew({ lang }: { lang: Lang }) {
             <div className="absolute inset-x-0 bottom-0 p-8 text-ivory md:p-12">
               <p className="eyebrow text-gold-light">
                 {ar ? s.tagAr : s.tag} · {ar ? s.dateAr : s.date}
+                {s.kind === "call" && (
+                  <span
+                    className={`ms-3 inline-block border px-2 py-0.5 text-[10px] ${
+                      isCallClosed(s)
+                        ? "border-ivory/40 text-ivory/70"
+                        : "border-gold-light text-gold-light"
+                    }`}
+                  >
+                    {callStatus(s, ar)}
+                  </span>
+                )}
               </p>
               <h3 className="mt-4 max-w-3xl text-h2 font-medium">
                 {ar ? s.titleAr : s.title}
               </h3>
               <span className="eyebrow mt-6 inline-block border-b border-gold-light pb-1">
-                {ar ? "افتح القصة ←" : "Open the story →"}
+                {s.kind === "story"
+                  ? ar
+                    ? "اقرأ المستجد ←"
+                    : "Read the update →"
+                  : isCallClosed(s)
+                    ? ar
+                      ? "اعرف ما التالي ←"
+                      : "See what's next →"
+                    : ar
+                      ? "شارك ←"
+                      : "Take part →"}
               </span>
             </div>
           </button>
@@ -480,6 +655,17 @@ export function WhatsNew({ lang }: { lang: Lang }) {
                     {ar ? "مساعدة بالذكاء الاصطناعي" : "AI-assisted"}
                   </span>
                 )}
+                {n.kind === "call" && (
+                  <span
+                    className={`ms-2 inline-block border px-2 py-0.5 text-xs ${
+                      closed
+                        ? "border-line text-slate"
+                        : "border-gold-strong text-gold-strong"
+                    }`}
+                  >
+                    {callStatus(n, ar)}
+                  </span>
+                )}
               </p>
               <h3
                 id={`whatsnew-title-${open}`}
@@ -490,174 +676,264 @@ export function WhatsNew({ lang }: { lang: Lang }) {
               <p className="mt-5 text-lg leading-relaxed text-navy-2">
                 {ar ? n.bodyAr : n.body}
               </p>
-              <button
-                onClick={() => setLiked({ ...liked, [open]: !liked[open] })}
-                aria-pressed={!!liked[open]}
-                className={`mt-8 inline-flex w-max items-center gap-3 border px-4 py-2 transition ${
-                  liked[open]
-                    ? "border-gold bg-gold/10 text-navy"
-                    : "border-line hover:border-navy"
-                }`}
-              >
-                <span
-                  className={`transition-transform ${
-                    liked[open] ? "scale-125 text-gold-strong" : ""
+
+              {n.kind === "story" && typeof n.likes === "number" ? (
+                <button
+                  onClick={() => setLiked({ ...liked, [open]: !liked[open] })}
+                  aria-pressed={!!liked[open]}
+                  className={`mt-8 inline-flex w-max items-center gap-3 border px-4 py-2 transition ${
+                    liked[open]
+                      ? "border-gold bg-gold/10 text-navy"
+                      : "border-line hover:border-navy"
                   }`}
                 >
-                  {liked[open] ? "♥" : "♡"}
-                </span>
-                <span className="tabular-nums">
-                  {n.likes + (liked[open] ? 1 : 0)}
-                </span>{" "}
-                {ar ? "أعجبهم هذا" : "people like this"}
-              </button>
-              <div className="mt-auto pt-6">
-                <label className="block">
-                  <span className="eyebrow text-slate">
-                    {ar
-                      ? "بريدك الإلكتروني (للرد)"
-                      : "Your email (so we can reply)"}
-                  </span>
-                  <input
-                    {...form.input("email")}
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder="you@example.com"
-                    className={`mt-2 w-full border-b bg-transparent py-2 text-sm focus:border-gold-strong focus:outline-none ${
-                      form.error("email") ? "border-error" : "border-navy/20"
+                  <span
+                    className={`transition-transform ${
+                      liked[open] ? "scale-125 text-gold-strong" : ""
                     }`}
-                  />
-                  {form.error("email") && (
-                    <p
-                      id={form.errorId("email")}
-                      role="alert"
-                      className="mt-2 text-xs font-medium text-error"
-                    >
-                      {form.error("email")}
+                  >
+                    {liked[open] ? "♥" : "♡"}
+                  </span>
+                  <span className="tabular-nums">
+                    {n.likes + (liked[open] ? 1 : 0)}
+                  </span>{" "}
+                  {ar ? "وجدوه مفيدًا" : "people found this useful"}
+                </button>
+              ) : (
+                <div className="mt-8 border border-line bg-ivory-2/60 p-4">
+                  <p className="eyebrow text-slate">
+                    {ar ? "حالة الدعوة" : "Call status"}
+                  </p>
+                  <p className="mt-2 text-sm text-navy">
+                    {closed
+                      ? ar
+                        ? `أُغلقت في ${n.dateAr}`
+                        : `Closed on ${n.date}`
+                      : n.deadline
+                        ? ar
+                          ? `مفتوحة حتى ${n.dateAr}`
+                          : `Open until ${n.date}`
+                        : ar
+                          ? "مفتوحة الآن"
+                          : "Open now"}
+                  </p>
+                  {typeof n.seats === "number" && (
+                    <p className="mt-1 text-sm text-navy-2">
+                      {ar
+                        ? `${n.seats} مقعدًا متاحًا`
+                        : `${n.seats} seats available`}
                     </p>
                   )}
-                </label>
+                </div>
+              )}
 
-                <fieldset className="mt-6 border-t border-line pt-6">
-                  <legend className="eyebrow text-slate mb-4">
-                    {ar
-                      ? "موافقة التسويق (اختياري)"
-                      : "Marketing consent (optional)"}
-                  </legend>
-                  <p className="text-xs text-slate mb-4">
-                    {ar
-                      ? "اختر القوائم التي تريد الاشتراك بها. يمكنك إلغاء الاشتراك في أي وقت."
-                      : "Choose which lists you'd like to join. Unsubscribe anytime."}
-                  </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {MARKETING_LISTS.map((list: { value: MarketingList; label: string; description: string; labelAr?: string; descriptionAr?: string }) => (
-                      <label
-                        key={list.value}
-                        className="flex items-start gap-3 p-3 border border-line rounded-lg hover:border-gold-light hover:bg-ivory transition cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={marketingConsent[list.value]}
-                          onChange={(e) =>
-                            setMarketingConsent((prev) => ({
-                              ...prev,
-                              [list.value]: e.target.checked,
-                            }))
-                          }
-                          className="mt-1 h-4 w-4 shrink-0 rounded border-line text-gold-strong focus:ring-2 focus:ring-gold focus:ring-offset-2"
-                        />
-                        <div>
-                          <span className="block font-medium text-sm text-navy">{ar ? list.labelAr : list.label}</span>
-                          <p className="mt-0.5 text-xs text-slate">{ar ? list.descriptionAr : list.description}</p>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+              <div className="mt-auto pt-6">
+                <form
+                  ref={form.formProps.ref}
+                  noValidate
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (primary) runAction(primary)
+                  }}
+                >
+                  {needsEmail && (
+                    <label className="block">
+                      <span className="eyebrow text-slate">
+                        {ar ? "بريدك الإلكتروني" : "Your email"}
+                      </span>
+                      <input
+                        {...form.input("email")}
+                        type="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        placeholder="you@example.com"
+                        className={`mt-2 w-full border-b bg-transparent py-2 text-sm focus:border-gold-strong focus:outline-none ${
+                          form.error("email")
+                            ? "border-error"
+                            : "border-navy/20"
+                        }`}
+                      />
+                      {form.error("email") ? (
+                        <p
+                          id={form.errorId("email")}
+                          role="alert"
+                          className="mt-2 text-xs font-medium text-error"
+                        >
+                          {form.error("email")}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-xs text-slate">
+                          {ar
+                            ? "نستخدمه للرد على هذا الطلب فقط."
+                            : "We use it only to reply to this request."}
+                        </p>
+                      )}
+                    </label>
+                  )}
 
-                <label className="flex items-start gap-3 mt-5 border-t border-line pt-4">
-                  <input
-                    {...form.checkbox("terms")}
-                    type="checkbox"
-                    className={`mt-1 h-4 w-4 shrink-0 rounded text-gold-strong focus:ring-2 focus:ring-gold focus:ring-offset-2 ${
-                      form.error("terms")
-                        ? "border-error ring-1 ring-error"
-                        : "border-line"
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <span className="block font-medium text-sm text-navy">
-                      {ar ? "أوافق على " : "I accept the "}
-                      <a
-                        href="/legal/privacy-policy"
-                        className="underline decoration-gold underline-offset-2 hover:text-navy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {ar ? "سياسة الخصوصية" : "Privacy Policy"}
-                      </a>{" "}
-                      {ar ? " و " : " and "}
-                      <a
-                        href="/legal/terms-of-service"
-                        className="underline decoration-gold underline-offset-2 hover:text-navy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {ar ? "شروط الخدمة" : "Terms of Service"}
-                      </a>
-                    </span>
-                    <p className="mt-1 text-xs text-slate">
-                      {ar ? "بإرسال هذا الطلب، أنت تقبل معالجة بياناتك وفقًا لسياسة الخصوصية." : "By submitting this request, you accept processing of your data per the Privacy Policy."}
-                    </p>
-                    {form.error("terms") && (
-                      <p
-                        id={form.errorId("terms")}
-                        role="alert"
-                        className="mt-2 text-xs font-medium text-error"
-                      >
-                        {form.error("terms")}
+                  {n.kind === "story" && (
+                    <fieldset className="mt-6 border-t border-line pt-6">
+                      <legend className="eyebrow text-slate mb-4">
+                        {ar
+                          ? "ابقَ على اطلاع (اختياري)"
+                          : "Stay in the loop (optional)"}
+                      </legend>
+                      <p className="text-xs text-slate mb-4">
+                        {ar
+                          ? "اختر القوائم التي تريدها. يمكنك إلغاء الاشتراك في أي وقت."
+                          : "Choose the lists you want. Unsubscribe anytime."}
                       </p>
-                    )}
-                  </div>
-                </label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {MARKETING_LISTS.map((list) => (
+                          <label
+                            key={list.value}
+                            className="flex items-start gap-3 p-3 border border-line rounded-lg hover:border-gold-light hover:bg-ivory transition cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={marketingConsent[list.value]}
+                              onChange={(e) =>
+                                setMarketingConsent((prev) => ({
+                                  ...prev,
+                                  [list.value]: e.target.checked,
+                                }))
+                              }
+                              className="mt-1 h-4 w-4 shrink-0 rounded border-line text-gold-strong focus:ring-2 focus:ring-gold focus:ring-offset-2"
+                            />
+                            <div>
+                              <span className="block font-medium text-sm text-navy">
+                                {ar ? list.labelAr : list.label}
+                              </span>
+                              <p className="mt-0.5 text-xs text-slate">
+                                {ar
+                                  ? list.descriptionAr
+                                  : list.description}
+                              </p>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
 
-                <div className="mt-5 grid grid-cols-2 gap-px bg-line">
-                  {actions.map((a, k) => (
-                    <button
-                      key={a.key}
-                      onClick={() => runAction(a)}
-                      disabled={form.isSubmitting}
-                      aria-busy={(form.isSubmitting && actionRef.current?.key === a.key) || undefined}
-                      className={`p-5 text-start transition disabled:opacity-60 ${
-                        k === 1
-                          ? "bg-navy text-ivory hover:bg-navy-2"
-                          : "bg-ivory hover:bg-ivory-2"
+                  <label className="flex items-start gap-3 mt-5 border-t border-line pt-4">
+                    <input
+                      {...form.checkbox("terms")}
+                      type="checkbox"
+                      className={`mt-1 h-4 w-4 shrink-0 rounded text-gold-strong focus:ring-2 focus:ring-gold focus:ring-offset-2 ${
+                        form.error("terms")
+                          ? "border-error ring-1 ring-error"
+                          : "border-line"
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="block font-medium text-sm text-navy">
+                        {ar ? "أوافق على " : "I accept the "}
+                        <a
+                          href="/legal/privacy-policy"
+                          className="underline decoration-gold underline-offset-2 hover:text-navy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {ar ? "سياسة الخصوصية" : "Privacy Policy"}
+                        </a>{" "}
+                        {ar ? " و " : " and "}
+                        <a
+                          href="/legal/terms-of-service"
+                          className="underline decoration-gold underline-offset-2 hover:text-navy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {ar ? "شروط الخدمة" : "Terms of Service"}
+                        </a>
+                      </span>
+                      <p className="mt-1 text-xs text-slate">
+                        {ar
+                          ? "بإرسال هذا الطلب، أنت تقبل معالجة بياناتك وفقًا لسياسة الخصوصية."
+                          : "By submitting this request, you accept processing of your data per the Privacy Policy."}
+                      </p>
+                      {form.error("terms") && (
+                        <p
+                          id={form.errorId("terms")}
+                          role="alert"
+                          className="mt-2 text-xs font-medium text-error"
+                        >
+                          {form.error("terms")}
+                        </p>
+                      )}
+                    </div>
+                  </label>
+
+                  {itemActions.length > 0 ? (
+                    <div
+                      className={`mt-5 grid gap-px bg-line ${
+                        itemActions.length > 1
+                          ? "grid-cols-1 sm:grid-cols-2"
+                          : "grid-cols-1"
                       }`}
                     >
-                      <span
-                        className={`eyebrow block ${
-                          k === 1 ? "text-gold-light" : "text-gold-strong"
-                        }`}
-                      >
-                        0{k + 1}
-                      </span>
-                      <span className="mt-2 block font-display text-xl">
-                        {ar ? a.labelAr : a.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                {form.submitError && (
-                  <p role="alert" className="eyebrow mt-4 text-error">
-                    ✕ {form.submitError}
-                  </p>
-                )}
-                {toast && (
-                  <p role="status" className="eyebrow mt-4 text-ok">
-                    ✓ {toast.text}
-                  </p>
-                )}
+                      {itemActions.map((a, k) => (
+                        <button
+                          key={a.key}
+                          type="button"
+                          onClick={() => runAction(a)}
+                          disabled={form.isSubmitting}
+                          aria-busy={
+                            (form.isSubmitting &&
+                              actionRef.current?.key === a.key) ||
+                            undefined
+                          }
+                          className={`p-5 text-start transition disabled:opacity-60 ${
+                            k === 0
+                              ? "bg-navy text-ivory hover:bg-navy-2"
+                              : "bg-ivory hover:bg-ivory-2"
+                          }`}
+                        >
+                          <span
+                            className={`eyebrow block ${
+                              k === 0 ? "text-gold-light" : "text-gold-strong"
+                            }`}
+                          >
+                            0{k + 1}
+                          </span>
+                          <span className="mt-2 block font-display text-xl">
+                            {ar ? a.labelAr : a.label}
+                          </span>
+                          <span
+                            className={`mt-1 block text-xs ${
+                              k === 0 ? "text-ivory/70" : "text-slate"
+                            }`}
+                          >
+                            {a.needsEmail
+                              ? ar
+                                ? "سنرد بالبريد"
+                                : "We reply by email"
+                              : ar
+                                ? "بدون بريد إلكتروني"
+                                : "No email needed"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-5 border border-line p-4 text-sm text-slate">
+                      {ar
+                        ? "أُغلقت هذه الدعوة. تابعنا لمعرفة الدعوة القادمة."
+                        : "This call has closed. Follow us for the next one."}
+                    </p>
+                  )}
+
+                  {form.submitError && (
+                    <p role="alert" className="eyebrow mt-4 text-error">
+                      ✕ {form.submitError}
+                    </p>
+                  )}
+                  {toast && (
+                    <p role="status" className="eyebrow mt-4 text-ok">
+                      ✓ {toast.text}
+                    </p>
+                  )}
+                </form>
               </div>
             </div>
           </aside>

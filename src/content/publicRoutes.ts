@@ -31,6 +31,8 @@ export const CMS_ROUTE_BASE: Record<string, string> = {
 
   initiatives: "/about",
 
+  team: "/about",
+
   audiences: "/hub",
 }
 

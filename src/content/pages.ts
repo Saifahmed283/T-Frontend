@@ -125,6 +125,13 @@ export type Block = {
   kind: "team"
   heading?: string
   aside?: string
+  /* Which dashboard records this page owns. "core" shows the founder and core
+     team; "associate" shows the expert bench. When omitted, the heading is
+     used for backwards compatibility. */
+  group?: "core" | "associate"
+  /* Static records are only used when a page has no CMS-backed roster. The
+     About pages publish their people from the dashboard Team collection, so
+     they leave this empty. */
   people: {
     name: string
     role: string
@@ -1790,45 +1797,10 @@ export const PAGES: PageDef[] = [
     blocks: [
       {
         kind: "team",
-        heading: "Core team",
-        people: [
-          {
-            name: "Dr. Sherif El-Masry",
-            role: "Founder & Managing Director",
-            focus:
-              "Local economic development and public investment. Twenty years advising governorates and ministries.",
-          },
-          {
-            name: "Laila Hafez",
-            role: "Director, Policy & Governance",
-            focus:
-              "Regulatory reform and public finance, with a habit of reading the actual statute.",
-          },
-          {
-            name: "Karim Adly",
-            role: "Director, Finance & Enterprise",
-            focus:
-              "Blended finance and SME structures; former development-finance officer.",
-          },
-          {
-            name: "Nour Sami",
-            role: "Head of Learning",
-            focus:
-              "Designs and runs the course catalogue and the train-the-trainer pipeline.",
-          },
-          {
-            name: "Tarek Mansour",
-            role: "Lead, Data & GIS",
-            focus:
-              "Turns registers and surveys into maps and indices practitioners actually use.",
-          },
-          {
-            name: "Amina Hosny",
-            role: "Head of Delivery",
-            focus:
-              "Keeps engagements on track and clients out of avoidable surprises.",
-          },
-        ],
+        heading: "Founder & core team",
+        aside: "The named people who lead and deliver every engagement.",
+        group: "core",
+        people: [],
       },
       {
         kind: "prose",
@@ -1862,42 +1834,11 @@ export const PAGES: PageDef[] = [
     blocks: [
       {
         kind: "team",
-        heading: "Selected associates",
+        heading: "Associates & experts",
         aside:
           "Each associate is engaged under the same compliance file as the core team.",
-        people: [
-          {
-            name: "Prof. Hoda Rizk",
-            role: "TVET & labour economics",
-            focus: "University chair; authors our TVET demand register.",
-          },
-          {
-            name: "Samir Gaber",
-            role: "Industrial zones & land",
-            focus:
-              "Thirty years in industrial-zone development and site servicing.",
-          },
-          {
-            name: "Dr. Yasmin Farouk",
-            role: "Public health systems",
-            focus: "Bridges development work into community health outcomes.",
-          },
-          {
-            name: "Ihab Rami",
-            role: "Financial modelling",
-            focus: "Builds the models behind blended-finance structures.",
-          },
-          {
-            name: "Dr. Layla Amr",
-            role: "Gender & inclusion",
-            focus: "Ensures inclusion is designed in, not appended.",
-          },
-          {
-            name: "Mostafa Zaki",
-            role: "Agri-value chains",
-            focus: "Smallholder aggregation and off-take structuring.",
-          },
-        ],
+        group: "associate",
+        people: [],
       },
       {
         kind: "prose",

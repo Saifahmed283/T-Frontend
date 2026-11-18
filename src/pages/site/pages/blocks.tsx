@@ -2,6 +2,8 @@ import { Badge, Figure } from "@/components/ui"
 
 import { Contours, Reveal, SplitText, Spotlight } from "@/components/motion/fx"
 
+import { mapPerson, usePublicCollection } from "@/lib/publicContent"
+
 import type { Block as BlockDef, Tone } from "@/content/pages"
 
 import type { Lang } from "@/pages/site/types"
@@ -46,6 +48,117 @@ function BlockHead({
       </h2>
       {aside && <p className="max-w-xs text-sm text-slate">{aside}</p>}
     </div>
+  )
+}
+
+/* The team roster is published entirely from the dashboard Team collection.
+   Each page declares which group it owns (`block.group`), and records are
+   filtered by their dashboard Group field: "core" shows the founder and core
+   team, "associate" shows the expert bench. Nothing is hardcoded; if no records
+   are published the block renders nothing rather than demo profiles. */
+function TeamBlock({
+  block,
+  index,
+  lang,
+}: {
+  block: Extract<BlockDef, { kind: "team" }>
+  index: number
+  lang: Lang
+}) {
+  const ar = lang === "ar"
+  const d = index * 50
+  const directory = usePublicCollection("team", { pageSize: 50 })
+
+  /* Headings are only consulted for older page definitions that predate the
+     explicit `group` field. */
+  const legacyAssociates = /associate/i.test(block.heading ?? "")
+  const associates = block.group ? block.group === "associate" : legacyAssociates
+  const groups = associates ? ["associate"] : ["founder", "team"]
+
+  const live = directory.live
+    ? directory.items
+        .map(mapPerson)
+        .filter((p) => groups.includes(p.group))
+        .sort((a, b) => a.order - b.order)
+    : []
+
+  const people = live.length
+    ? live.map((p) => ({
+        key: p.slug,
+        name: ar ? p.nameAr : p.name,
+        role: ar ? p.roleAr : p.role,
+        focus: ar ? p.focusAr : p.focus,
+        photo: p.photo,
+        alt: p.photoAlt || (ar ? p.nameAr : p.name),
+        href: p.href,
+      }))
+    : block.people.map((p) => ({
+        key: p.name,
+        name: p.name,
+        role: p.role,
+        focus: p.focus,
+        photo: "",
+        alt: p.name,
+        href: "",
+      }))
+
+  if (!people.length) return null
+
+  return (
+    <section className={wrap}>
+      <BlockHead heading={block.heading} aside={block.aside} />
+      <ul className="mt-10 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+        {people.map((p, i) => {
+          const card = (
+            <>
+              {p.photo ? (
+                <img
+                  src={p.photo}
+                  alt={p.alt}
+                  loading="lazy"
+                  className="aspect-[4/5] w-full border-b border-line object-cover"
+                />
+              ) : (
+                <span className="grid aspect-[4/5] w-full place-items-center border-b border-line bg-ivory-2 font-display text-4xl text-gold-strong">
+                  {initials(p.name)}
+                </span>
+              )}
+              <div className="p-5">
+                <p className="font-display text-xl leading-snug font-medium transition-colors group-hover:text-gold-strong">
+                  {p.name}
+                </p>
+                <p className="eyebrow mt-1 text-gold-strong">{p.role}</p>
+                {p.focus && (
+                  <p className="mt-3 text-sm leading-relaxed text-slate">
+                    {p.focus}
+                  </p>
+                )}
+              </div>
+            </>
+          )
+
+          return (
+            <Reveal
+              as="li"
+              key={p.key}
+              delay={d + i * 50}
+              className="bg-ivory transition-colors hover:bg-ivory-2"
+            >
+              {p.href ? (
+                <a
+                  href={p.href}
+                  className="group block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                >
+                  {card}
+                </a>
+              ) : (
+                <div className="group h-full">{card}</div>
+              )}
+            </Reveal>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -343,38 +456,7 @@ export function Block({
       )
 
     case "team":
-      return (
-        <section className={wrap}>
-          <BlockHead heading={block.heading} aside={block.aside} />
-          <ul
-            className={`grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3 ${
-              block.heading ? "mt-10" : ""
-            }`}
-          >
-            {block.people.map((p, i) => (
-              <Reveal
-                as="li"
-                key={p.name}
-                delay={d + i * 50}
-                className="flex items-start gap-5 bg-ivory p-7"
-              >
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold font-display text-xl text-gold-strong">
-                  {initials(p.name)}
-                </span>
-                <div>
-                  <p className="font-display text-xl leading-snug font-medium">
-                    {p.name}
-                  </p>
-                  <p className="eyebrow mt-1 text-gold-strong">{p.role}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-slate">
-                    {p.focus}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </ul>
-        </section>
-      )
+      return <TeamBlock block={block} index={index} lang={lang} />
 
     case "calendar":
       return (

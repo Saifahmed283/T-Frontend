@@ -241,7 +241,7 @@ test.describe("Cookie consent", () => {
 
       const tagline = page
         .locator("header")
-        .getByText("LEVERAGE FOR GOOD", { exact: true })
+        .getByText("LEVERAGE FOR GOOD.", { exact: true })
       await expect(tagline).toBeVisible()
 
       const box = await wordmark.boundingBox()

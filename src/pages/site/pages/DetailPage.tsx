@@ -7,7 +7,7 @@ import { Breadcrumbs, EmptyState, LiveStatus } from "@/components/ui"
 
 import { api, type PublicContentItem } from "@/lib/api"
 
-import { collectionLabels, localized, titleOf } from "@/lib/publicContent"
+import { collectionLabels, localized, text, titleOf } from "@/lib/publicContent"
 
 import {
   columnMeta,
@@ -45,7 +45,7 @@ const CMS_SECTIONS: Record<string, {
 
   join: { column: "Join", collections: ["vacancies", "experts"] },
 
-  about: { column: "About", collections: ["partners", "initiatives"] },
+  about: { column: "About", collections: ["team", "partners", "initiatives"] },
 }
 
 const collectionLabelsAr: Record<string, string> = {
@@ -68,6 +68,14 @@ const collectionLabelsAr: Record<string, string> = {
   initiatives: "المبادرات",
 
   audiences: "الجماهير",
+
+  team: "الفريق والمؤسس",
+
+  testimonials: "شهادات العملاء",
+
+  awards: "الجوائز والاعتمادات",
+
+  clients: "العملاء",
 }
 
 const fieldLabelsAr: Record<string, string> = {
@@ -288,6 +296,62 @@ function CmsSkeleton() {
   )
 }
 
+function PersonBody({
+  item,
+  lang,
+}: {
+  item: PublicContentItem
+  lang: Lang
+}) {
+  const ar = lang === "ar"
+  const photo = text(item.data.photo) ?? ""
+  const photoAlt = text(item.data.photoAlt) ?? titleOf(item, lang)
+  const role = localized(item.data.role, lang)
+  const focus = localized(item.data.focus, lang)
+  const group = (text(item.data.group) ?? "team").toLowerCase()
+
+  const groupLabel =
+    group === "associate"
+      ? ar
+        ? "المتعاونون والخبراء"
+        : "Associates & experts"
+      : group === "founder"
+        ? ar
+          ? "المؤسس"
+          : "Founder"
+        : ar
+          ? "الفريق الأساسي"
+          : "Core team"
+
+  return (
+    <div className="grid gap-10 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
+      {photo ? (
+        <img
+          src={photo}
+          alt={photoAlt}
+          className="w-full border border-line object-cover"
+        />
+      ) : (
+        <span className="grid aspect-[4/5] w-full max-w-[320px] place-items-center border border-line bg-ivory-2 font-display text-5xl text-gold-strong">
+          {titleOf(item, lang)
+            .replace(/^(Dr\.|Prof\.)\s+/, "")
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((word) => word[0]?.toUpperCase() ?? "")
+            .join("")}
+        </span>
+      )}
+      <div>
+        <p className="eyebrow text-gold-strong">{groupLabel}</p>
+        {role && <p className="mt-3 font-display text-2xl font-medium">{role}</p>}
+        {focus && (
+          <p className="mt-6 leading-relaxed text-navy-2">{focus}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function CmsDetailPage({
   slug,
 
@@ -393,7 +457,9 @@ function CmsDetailPage({
       </header>
 
       <div className="mx-auto max-w-[1320px] px-5 py-16 md:px-10">
-        {fields.length > 0 ? (
+        {collection === "team" ? (
+          <PersonBody item={item} lang={lang} />
+        ) : fields.length > 0 ? (
           <dl className="grid gap-px bg-line sm:grid-cols-2">
             {fields.map(([key, value]) => (
               <div key={key} className="bg-ivory p-6">
@@ -413,10 +479,26 @@ function CmsDetailPage({
         )}
 
         <a
-          href={pathForSection(col.section)}
+          href={
+            collection === "team"
+              ? (text(item.data.group) ?? "team").toLowerCase() === "associate"
+                ? "/about/associates"
+                : "/about/team"
+              : pathForSection(col.section)
+          }
           className="eyebrow mt-10 inline-block border-b border-navy/30 pb-1 text-navy transition-colors hover:border-gold-strong hover:text-gold-strong"
         >
-          {ar ? "عُد إلى القسم ←" : "Back to the section →"}
+          {collection === "team"
+            ? (text(item.data.group) ?? "team").toLowerCase() === "associate"
+              ? ar
+                ? "عُد إلى المتعاونين والخبراء ←"
+                : "Back to associates & experts →"
+              : ar
+                ? "عُد إلى المؤسس والفريق ←"
+                : "Back to founder & core team →"
+            : ar
+              ? "عُد إلى القسم ←"
+              : "Back to the section →"}
         </a>
       </div>
 

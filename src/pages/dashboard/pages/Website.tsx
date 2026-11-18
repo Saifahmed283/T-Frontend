@@ -56,6 +56,13 @@ type Announcement = {
   type: "info" | "warning" | "success"
 }
 
+type WhoWeAre = {
+  philosophyUrl: string
+  partnershipsUrl: string
+  peopleUrl: string
+  clientsUrl: string
+}
+
 type SiteSettings = {
   contact: Contact
   legal: Legal
@@ -63,6 +70,7 @@ type SiteSettings = {
   seo: Seo
   hero: Hero
   announcement: Announcement
+  whoWeAre: WhoWeAre
   navigation: Array<{ label: string; url: string; order: number }>
 }
 
@@ -73,6 +81,12 @@ const defaults: SiteSettings = {
   seo: { defaultTitle: "", defaultDescription: "", defaultImage: "", twitterHandle: "" },
   hero: { headline: "", subheadline: "", ctaText: "", ctaUrl: "", backgroundImage: "" },
   announcement: { enabled: false, message: "", messageAr: "", linkText: "", linkUrl: "", type: "info" },
+  whoWeAre: {
+    philosophyUrl: "",
+    partnershipsUrl: "",
+    peopleUrl: "",
+    clientsUrl: "",
+  },
   navigation: [],
 }
 
@@ -91,7 +105,11 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
     try {
       const res = await api.siteSettings()
       const data = res.data as SiteSettings
-      setSettings({ ...defaults, ...data })
+      setSettings({
+        ...defaults,
+        ...data,
+        whoWeAre: { ...defaults.whoWeAre, ...(data.whoWeAre ?? {}) },
+      })
       setUpdatedAt(res.updatedAt)
       setDirty(false)
     } catch (ex) {
@@ -453,6 +471,47 @@ export function WebsitePage({ canEdit }: { canEdit: boolean }) {
                   onChange={(e) => updateField("hero", "backgroundImage", e.target.value)}
                   disabled={!canEdit}
                   placeholder="https://askterramorph.com/hero-bg.jpg"
+                />
+              </Field>
+            </>
+          ))}
+
+          {renderSection(t("website.section.about"), (
+            <>
+              <Field label={t("website.pillarPhilosophy")}>
+                <Input
+                  type="text"
+                  value={settings.whoWeAre.philosophyUrl}
+                  onChange={(e) => updateField("whoWeAre", "philosophyUrl", e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="/about/why-small"
+                />
+              </Field>
+              <Field label={t("website.pillarPartnerships")}>
+                <Input
+                  type="text"
+                  value={settings.whoWeAre.partnershipsUrl}
+                  onChange={(e) => updateField("whoWeAre", "partnershipsUrl", e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="/about/associates"
+                />
+              </Field>
+              <Field label={t("website.pillarPeople")}>
+                <Input
+                  type="text"
+                  value={settings.whoWeAre.peopleUrl}
+                  onChange={(e) => updateField("whoWeAre", "peopleUrl", e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="/about/team"
+                />
+              </Field>
+              <Field label={t("website.pillarClients")}>
+                <Input
+                  type="text"
+                  value={settings.whoWeAre.clientsUrl}
+                  onChange={(e) => updateField("whoWeAre", "clientsUrl", e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="/evidence/clients-references"
                 />
               </Field>
             </>

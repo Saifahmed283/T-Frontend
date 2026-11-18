@@ -12,6 +12,10 @@ export default defineConfig({
     },
   },
   server: {
+    // Bind every loopback interface, not just the one `localhost` happens to
+    // resolve to. On Windows that is often ::1 only, so 127.0.0.1:8443 would
+    // otherwise refuse the connection and the dashboard looks unreachable.
+    host: true,
     port: 8443,
     strictPort: true,
     proxy: {

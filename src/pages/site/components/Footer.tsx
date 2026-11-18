@@ -3,7 +3,7 @@ import { labelPath } from "@/content/pages"
 import { useCookieConsent } from "@/components/ui/CookieBanner"
 import { usePublicSettings } from "@/lib/publicContent"
 
-import { Logo } from "@/components/motion/fx"
+import { GoldLine, Logo } from "@/components/motion/fx"
 import { Cookie } from "lucide-react"
 
 import type { Lang } from "../types"
@@ -47,6 +47,7 @@ function Footer({ lang }: { lang: Lang }) {
               : "Reshaping the ground on which economies stand."}
           </p>
         </div>
+        <GoldLine className="mt-6 sm:mt-10" />
         <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:grid-cols-6 lg:gap-10">
           {Object.entries(footer).map(([h, ls]) => (
             <div key={h}>

@@ -688,6 +688,8 @@ export type LivePartner = {
   sectors: string
   languages: string
   capabilities: string
+  photo: string
+  photoAlt: string
   href: string
 }
 
@@ -715,6 +717,10 @@ export function mapPartner(item: PublicContentItem): LivePartner {
     languages: text(data.languages) ?? "",
 
     capabilities: text(data.capabilities) ?? "",
+
+    photo: text(data.photo) ?? "",
+
+    photoAlt: text(data.photoAlt) ?? "",
 
     href: `/about/${item.slug}`,
   }
@@ -864,6 +870,106 @@ export function mapInitiative(item: PublicContentItem): LiveInitiative {
   }
 }
 
+/* People published from the Team collection. `group` maps a record onto the
+   founder, core-team or associate section of the About pages. */
+export type LivePerson = {
+  slug: string
+  name: string
+  nameAr: string
+  role: string
+  roleAr: string
+  focus: string
+  focusAr: string
+  photo: string
+  photoAlt: string
+  group: string
+  order: number
+  href: string
+}
+
+export function mapPerson(item: PublicContentItem): LivePerson {
+  const data = item.data
+  return {
+    slug: item.slug,
+    name: titleOf(item, "en"),
+    nameAr: titleOf(item, "ar"),
+    role: localized(data.role, "en") ?? "",
+    roleAr: localized(data.role, "ar") ?? localized(data.role, "en") ?? "",
+    focus: localized(data.focus, "en") ?? "",
+    focusAr: localized(data.focus, "ar") ?? localized(data.focus, "en") ?? "",
+    photo: text(data.photo) ?? "",
+    photoAlt: text(data.photoAlt) ?? "",
+    group: (text(data.group) ?? "team").toLowerCase(),
+    order: numberOf(data.order) ?? 0,
+    href: `/about/${item.slug}`,
+  }
+}
+
+export type LiveTestimonial = {
+  slug: string
+  attribution: string
+  attributionAr: string
+  quote: string
+  quoteAr: string
+  order: number
+}
+
+export function mapTestimonial(item: PublicContentItem): LiveTestimonial {
+  const data = item.data
+  return {
+    slug: item.slug,
+    attribution: titleOf(item, "en"),
+    attributionAr: titleOf(item, "ar"),
+    quote: localized(data.quote, "en") ?? "",
+    quoteAr: localized(data.quote, "ar") ?? localized(data.quote, "en") ?? "",
+    order: numberOf(data.order) ?? 0,
+  }
+}
+
+export type LiveAward = {
+  slug: string
+  title: string
+  description: string
+  descriptionAr: string
+  year: string
+  order: number
+}
+
+export function mapAward(item: PublicContentItem): LiveAward {
+  const data = item.data
+  return {
+    slug: item.slug,
+    title: titleOf(item, "en"),
+    description: localized(data.description, "en") ?? "",
+    descriptionAr:
+      localized(data.description, "ar") ?? localized(data.description, "en") ?? "",
+    year: text(data.year) ?? "",
+    order: numberOf(data.order) ?? 0,
+  }
+}
+
+export type LiveClient = {
+  slug: string
+  name: string
+  nameAr: string
+  description: string
+  descriptionAr: string
+  order: number
+}
+
+export function mapClient(item: PublicContentItem): LiveClient {
+  const data = item.data
+  return {
+    slug: item.slug,
+    name: titleOf(item, "en"),
+    nameAr: titleOf(item, "ar"),
+    description: localized(data.description, "en") ?? "",
+    descriptionAr:
+      localized(data.description, "ar") ?? localized(data.description, "en") ?? "",
+    order: numberOf(data.order) ?? 0,
+  }
+}
+
 export const collectionLabels = {
   cases: "case studies",
   publications: "publications",
@@ -874,4 +980,8 @@ export const collectionLabels = {
   vacancies: "vacancies",
   initiatives: "initiatives",
   audiences: "audiences",
+  team: "team members",
+  testimonials: "testimonials",
+  awards: "awards",
+  clients: "clients",
 } as const

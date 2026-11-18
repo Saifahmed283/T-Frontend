@@ -19,6 +19,7 @@ import {
   type ContentStatus,
 } from "@/lib/api"
 import { useRealtimeEvent } from "@/lib/realtime"
+import { AssetPicker } from "./components/AssetPicker"
 import { useToastActions } from "./ui"
 import { useDashboardLang } from "./i18n"
 import { fieldHint, fieldLabel, statusLabel } from "./shared"
@@ -518,7 +519,15 @@ export function ContentEditor({
                 return (
                   <section key={f.key}>
                     <Heading level={3}>{fieldLabel(f, lang)}</Heading>
-                    <p>{value}</p>
+                    {f.type === "image" ? (
+                      <img
+                        src={value}
+                        alt={String(data.photoAlt ?? "")}
+                        style={{ maxWidth: "100%", maxHeight: 240 }}
+                      />
+                    ) : (
+                      <p>{value}</p>
+                    )}
                   </section>
                 )
               })}
@@ -586,7 +595,24 @@ export function ContentEditor({
                   hint={fieldHint(f, lang)}
                   required={f.required}
                 >
-                  {f.type === "textarea" ? (
+                  {f.type === "image" ? (
+                    <AssetPicker
+                      value={value}
+                      onChange={(url) => setField(f.key, url)}
+                    />
+                  ) : f.options ? (
+                    <Select
+                      value={value}
+                      onChange={(e) => setField(f.key, e.target.value)}
+                    >
+                      <option value="">—</option>
+                      {f.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : f.type === "textarea" ? (
                     <Textarea
                       rows={3}
                       value={value}

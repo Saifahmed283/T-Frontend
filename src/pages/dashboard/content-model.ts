@@ -1,7 +1,7 @@
-// The ten publishable collections of the content workspace. This file must
+// The publishable collections of the content workspace. This file must
 // stay in step with the backend's src/modules/content/content.registry.ts —
 // the server validates writes against that registry and strips unknown fields.
-export type FieldType = "text" | "textarea" | "url" | "date" | "number"
+export type FieldType = "text" | "textarea" | "url" | "date" | "number" | "image"
 
 export type FieldDefinition = {
   key: string
@@ -10,6 +10,7 @@ export type FieldDefinition = {
   required?: boolean
   localized?: boolean
   hint?: string
+  options?: string[]
 }
 
 export type Collection = {
@@ -162,6 +163,13 @@ export const collections: Collection[] = [
       { key: "sectors", label: "Sectors" },
       { key: "languages", label: "Languages" },
       text("capabilities", "Capability statement"),
+      {
+        key: "photo",
+        label: "Photo",
+        type: "image",
+        hint: "Choose an image from the media library.",
+      },
+      { key: "photoAlt", label: "Photo alt text" },
     ],
   },
   {
@@ -213,12 +221,87 @@ export const collections: Collection[] = [
       { key: "booking", label: "Booking link", type: "url" },
     ],
   },
+  {
+    id: "team",
+    name: "Team & founders",
+    singular: "Person",
+    description: "Named founder, core team and associates shown on the About pages",
+    group: "About",
+    fields: [
+      { ...title, label: "Name" },
+      { key: "role", label: "Role", localized: true, required: true },
+      text("focus", "Focus", true),
+      {
+        key: "photo",
+        label: "Photo",
+        type: "image",
+        hint: "Choose an image from the media library.",
+      },
+      { key: "photoAlt", label: "Photo alt text" },
+      {
+        key: "group",
+        label: "Group",
+        required: true,
+        options: ["founder", "team", "associate"],
+        hint: "Founder and team appear on /about/team; associates appear on /about/associates.",
+      },
+      { key: "order", label: "Order", type: "number" },
+    ],
+  },
+  {
+    id: "testimonials",
+    name: "Testimonials",
+    singular: "Testimonial",
+    description: "Client feedback shown on the About section of the homepage",
+    group: "About",
+    fields: [
+      { ...title, label: "Attribution", localized: true, required: true },
+      { ...text("quote", "Quote", true), required: true },
+      { key: "order", label: "Order", type: "number" },
+    ],
+  },
+  {
+    id: "awards",
+    name: "Awards & certifications",
+    singular: "Award",
+    description: "Recognition shown on the About section of the homepage",
+    group: "About",
+    fields: [
+      title,
+      {
+        key: "description",
+        label: "Description",
+        type: "textarea",
+        localized: true,
+      },
+      { key: "year", label: "Year" },
+      { key: "order", label: "Order", type: "number" },
+    ],
+  },
+  {
+    id: "clients",
+    name: "Clients",
+    singular: "Client",
+    description: "Client types and references shown on the About pages",
+    group: "About",
+    fields: [
+      { ...title, label: "Client" },
+      {
+        key: "description",
+        label: "Description",
+        type: "textarea",
+        localized: true,
+      },
+      { key: "order", label: "Order", type: "number" },
+    ],
+  },
 ]
 
 export const collectionGroups = [
   "Evidence",
   "Knowledge",
   "Network",
+  "About",
   "Website",
 ] as const
 

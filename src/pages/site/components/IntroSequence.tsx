@@ -258,7 +258,7 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
         <div className="tm-intro__tagline">
           <span className="tm-intro__rule" />
           <span className="tm-intro__tagline-text">
-            {ar ? "رافعة للخير" : "LEVERAGE FOR GOOD"}
+            {ar ? "رافعة للخير" : "LEVERAGE FOR GOOD."}
           </span>
           <span className="tm-intro__rule" />
         </div>

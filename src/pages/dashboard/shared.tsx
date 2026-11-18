@@ -1,7 +1,9 @@
 import type { ReactNode } from "react"
 import {
+  Award,
   BookOpen,
   BriefcaseBusiness,
+  Building,
   Clock3,
   Database,
   FileCheck2,
@@ -12,6 +14,7 @@ import {
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
+  MessageSquareQuote,
   Network,
   Settings2,
   ShieldCheck,
@@ -85,6 +88,10 @@ export const collectionIcons: Record<string, LucideIcon> = {
   vacancies: BriefcaseBusiness,
   initiatives: Sparkles,
   audiences: Users,
+  team: Users,
+  testimonials: MessageSquareQuote,
+  awards: Award,
+  clients: Building,
 }
 
 /* The API stores a record's `kind` in the singular (CASE, PUBLICATION, …).
@@ -100,6 +107,10 @@ export const collectionIdByKind: Record<string, string> = {
   VACANCY: "vacancies",
   INITIATIVE: "initiatives",
   AUDIENCE: "audiences",
+  TEAM: "team",
+  TESTIMONIAL: "testimonials",
+  AWARD: "awards",
+  CLIENT: "clients",
 }
 
 /* Which languages a record actually carries, read from its localized fields.
@@ -220,6 +231,13 @@ const FIELD_LABEL_AR: Record<string, string> = {
   "Call to action": "دعوة للإجراء",
   Order: "الترتيب",
   "Contact person": "شخص التواصل",
+  Role: "الدور",
+  Focus: "مجال التركيز",
+  Photo: "الصورة",
+  "Photo alt text": "النص البديل للصورة",
+  Group: "المجموعة",
+  Attribution: "الجهة المنسوبة إليها",
+  Quote: "الاقتباس",
 }
 
 const FIELD_HINT_AR: Record<string, string> = {
@@ -230,6 +248,8 @@ const FIELD_HINT_AR: Record<string, string> = {
   "Separate tags with commas.": "افصل الوسوم بفواصل.",
   "e.g. Three days, in person": "مثال: ثلاثة أيام، حضورياً",
   "e.g. EGP 18,000 per seat": "مثال: ١٨٬٠٠٠ جنيه لكل مقعد",
+  "Choose an image from the media library.": "اختر صورة من مكتبة الوسائط.",
+  "founder, team or associate": "founder أو team أو associate",
 }
 
 export function fieldLabel(field: FieldDefinition, lang: DashboardLang) {

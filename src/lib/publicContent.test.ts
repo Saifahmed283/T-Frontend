@@ -5,6 +5,7 @@ import type { PublicContentItem, PublicContentList } from "./api"
 import {
   clearPublicContentCache,
   localized,
+  mapPerson,
   usePublicCollection,
   usePublicItem,
 } from "./publicContent"
@@ -150,5 +151,67 @@ describe("localized", () => {
     expect(localized("Plain", "en")).toBe("Plain")
 
     expect(localized(undefined, "en")).toBeUndefined()
+  })
+})
+
+describe("mapPerson", () => {
+  it("maps a dashboard team record with its photo and group", () => {
+    const person = mapPerson({
+      ...item,
+
+      kind: "team",
+
+      slug: "laila-hafez",
+
+      title: "Laila Hafez",
+
+      data: {
+        title: { en: "Laila Hafez", ar: "ليلى حافظ" },
+
+        role: { en: "Director", ar: "مديرة" },
+
+        focus: { en: "Governance", ar: "الحوكمة" },
+
+        photo: "https://cdn.example.com/laila.jpg",
+
+        photoAlt: "Laila Hafez portrait",
+
+        group: "associate",
+
+        order: 3,
+      },
+    })
+
+    expect(person).toMatchObject({
+      slug: "laila-hafez",
+
+      name: "Laila Hafez",
+
+      nameAr: "ليلى حافظ",
+
+      role: "Director",
+
+      roleAr: "مديرة",
+
+      focus: "Governance",
+
+      focusAr: "الحوكمة",
+
+      photo: "https://cdn.example.com/laila.jpg",
+
+      photoAlt: "Laila Hafez portrait",
+
+      group: "associate",
+
+      order: 3,
+
+      href: "/about/laila-hafez",
+    })
+  })
+
+  it("defaults a person without a group to the core team", () => {
+    const person = mapPerson({ ...item, kind: "team", data: { title: "A" } })
+
+    expect(person.group).toBe("team")
   })
 })
