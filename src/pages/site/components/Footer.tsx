@@ -3,7 +3,7 @@ import { labelPath } from "@/content/pages"
 import { useCookieConsent } from "@/components/ui/CookieBanner"
 import { usePublicSettings } from "@/lib/publicContent"
 
-import { GoldLine, Logo } from "@/components/motion/fx"
+import { Logo } from "@/components/motion/fx"
 import { Cookie } from "lucide-react"
 
 import type { Lang } from "../types"
@@ -33,7 +33,6 @@ function Footer({ lang }: { lang: Lang }) {
   const { openPreferences } = useCookieConsent()
   const { settings, live } = usePublicSettings()
 
-  const contact = live && settings ? settings.contact as Record<string, unknown> : {}
   const legal = live && settings ? settings.legal as Record<string, unknown> : {}
   const social = live && settings ? settings.social as Record<string, unknown> : {}
 
@@ -48,7 +47,6 @@ function Footer({ lang }: { lang: Lang }) {
               : "Reshaping the ground on which economies stand."}
           </p>
         </div>
-        <GoldLine className="mt-6 sm:mt-10" />
         <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:grid-cols-6 lg:gap-10">
           {Object.entries(footer).map(([h, ls]) => (
             <div key={h}>
@@ -67,25 +65,6 @@ function Footer({ lang }: { lang: Lang }) {
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Legal identity row */}
-        <div className="mt-10 grid gap-4 border-t border-line pt-6 text-xs text-slate sm:mt-12 sm:gap-6 sm:pt-8 md:mt-16 md:grid-cols-2">
-          {[
-            {
-              label: ar ? "الكيان القانوني" : "Legal identity",
-              value: setting(legal, "companyName") || "TerraMorph Advisory LLC",
-            },
-            {
-              label: ar ? "العنوان المسجل" : "Registered address",
-              value: setting(contact, "address") || (ar ? "القاهرة الجديدة، مصر" : "New Cairo, Egypt"),
-            },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <p className="eyebrow text-navy">{label}</p>
-              <p className="mt-1.5 sm:mt-2">{value}</p>
             </div>
           ))}
         </div>
