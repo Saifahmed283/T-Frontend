@@ -1,3 +1,5 @@
+import { useLang } from "@/pages/site/langStore"
+
 export function Breadcrumbs({
   items,
 }: {
@@ -6,8 +8,9 @@ export function Breadcrumbs({
     href?: string
   }[]
 }) {
+  const { lang } = useLang()
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={lang === "ar" ? "مسار التنقل" : "Breadcrumb"}>
       <ol className="flex flex-wrap items-center gap-2 text-xs text-slate">
         {items.map((it, i) => {
           const last = i === items.length - 1

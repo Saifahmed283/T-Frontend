@@ -193,7 +193,7 @@ export default function LegalPage() {
 
   useEffect(() => {
     if (!slug || !pageConfig) {
-      setError("Legal page not found");
+      setError(resolvedLang === "ar" ? "الصفحة القانونية غير موجودة" : "Legal page not found");
       setLoading(false);
       return;
     }
@@ -204,7 +204,7 @@ export default function LegalPage() {
         setLoading(false);
       })
       .catch(() => {
-        setError("Failed to load legal content");
+        setError(resolvedLang === "ar" ? "تعذّر تحميل المحتوى القانوني" : "Failed to load legal content");
         setLoading(false);
       });
   }, [slug, resolvedLang, pageConfig]);
@@ -236,7 +236,7 @@ export default function LegalPage() {
           <div className="text-center py-12" role="alert">
             <p className="text-navy-2">{error}</p>
             <Button variant="ghost" className="mt-4" onClick={() => window.history.back()}>
-              <ChevronLeft size={16} className="mr-1" /> Back
+              <ChevronLeft size={16} className="ms-1 rtl:rotate-180" /> {resolvedLang === "ar" ? "رجوع" : "Back"}
             </Button>
           </div>
         ) : content ? (

@@ -1,11 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import Site, { type Lang } from "./Site"
 import { ensureArabicFonts } from "@/lib/fonts"
-import { loadPagesAr } from "@/content/pages.i18n"
-import { loadHubsAr } from "@/content/hubs.i18n"
+import { restoreLang, useLang } from "./langStore"
+import { LiveHeadMeta } from "./LiveHeadMeta"
 import { CookieConsentProvider } from "@/components/ui/CookieBanner"
 import type { SectionId } from "@/lib/routes"
 import type { ReactNode } from "react"
+
+export { useLang } from "./langStore"
 
 type Props = {
   section?: SectionId
@@ -15,48 +17,48 @@ type Props = {
   lang?: Lang
 }
 
-/* Holds the client-side language toggle. Arabic stays on the same URL — the
-   page is prerendered in English and the toggle flips lang/dir on the client.
-
-   The Arabic copy lives in its own lazily-fetched chunks (see pages.i18n /
-   hubs.i18n), so the toggle awaits them before flipping: switching is a single
-   repaint into fully-translated content rather than an English flash. */
-
-export const LangContext = createContext<{
-  lang: Lang
-  setLang: (l: Lang) => void
-} | null>(null)
-
-export function useLang() {
-  const ctx = useContext(LangContext)
-  if (!ctx) return { lang: "en" as Lang, setLang: () => {} }
-  return ctx
-}
+/* The language is owned by a module-level store (see langStore.ts) so that
+   pages calling useLang() before SitePage renders — the legal pages, the data
+   request form, the cookie banner — all see the same live value. Arabic is
+   kept on the same URL; the store loads its copy chunks before flipping so the
+   switch is one repaint into fully translated content. */
 
 export default function SitePage(props: Props) {
-  const [lang, setLangState] = useState<Lang>(props.lang ?? "en")
+  const { lang, setLang } = useLang()
+  const activeLang = props.lang ?? lang
+  const [restored, setRestored] = useState(false)
+
+  // Restore the visitor's saved choice after hydration. The server always
+  // renders English so SSR markup and the first client paint stay identical.
+  // Wait for the stored language (and its copy chunks) before letting the
+  // lang/dir effect run — otherwise the SSR "en" snapshot momentarily
+  // overwrites the RTL that the pre-hydration script already applied.
   useEffect(() => {
-    const el = document.documentElement
-    el.lang = lang
-    el.dir = lang === "ar" ? "rtl" : "ltr"
-    if (lang === "ar") ensureArabicFonts()
-  }, [lang])
-  const setLang = useCallback((next: Lang) => {
-    if (next !== "ar") {
-      setLangState(next)
-      return
+    let cancelled = false
+    void restoreLang().then(() => {
+      if (!cancelled) setRestored(true)
+    })
+    return () => {
+      cancelled = true
     }
-    void Promise.all([loadPagesAr(), loadHubsAr()]).then(() =>
-      setLangState("ar"),
-    )
   }, [])
+
+  useEffect(() => {
+    if (!restored) return
+    const el = document.documentElement
+    el.lang = activeLang
+    el.dir = activeLang === "ar" ? "rtl" : "ltr"
+    if (activeLang === "ar") ensureArabicFonts()
+  }, [activeLang, restored])
+
   return (
-    <LangContext.Provider value={{ lang, setLang }}>
+    <>
+      <LiveHeadMeta />
       <CookieConsentProvider>
-        <Site lang={lang} setLang={setLang} {...props}>
+        <Site {...props} lang={activeLang} setLang={setLang}>
           {props.children}
         </Site>
       </CookieConsentProvider>
-    </LangContext.Provider>
+    </>
   )
 }

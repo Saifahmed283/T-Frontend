@@ -376,7 +376,7 @@ function DataRequestForm() {
 
 export default function DataRequestPage() {
   return (
-    <SitePage lang="en">
+    <SitePage>
       <DataRequestForm />
     </SitePage>
   )

@@ -1181,13 +1181,13 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const filteredCommands = commands.filter((c) => c.cmd.startsWith(input.toLocaleLowerCase()));
 
   return (
-    <div dir={dir} style={{ fontFamily: "Jost, system-ui, -apple-system, sans-serif" }}>
+    <div dir={dir} style={{ fontFamily: ar ? "var(--font-arabic)" : "var(--font-sans)" }}>
       <style>{`
-        .widget-launcher { position: fixed; bottom: 24px; right: 24px; z-index: 1100; }
-        .launcher-pill { display:flex; align-items:center; gap:6px; padding:10px 16px 10px 14px; background:transparent; border:none; border-radius:32px; color:#C9A227; cursor:pointer; box-shadow:none; transition:transform .4s cubic-bezier(.34,1.56,.64,1),color .3s ease; }
+        .widget-launcher { position: fixed; bottom: 24px; inset-inline-end: 24px; z-index: 1100; }
+        .launcher-pill { display:flex; align-items:center; gap:6px; padding-block:10px; padding-inline-start:14px; padding-inline-end:16px; background:transparent; border:none; border-radius:32px; color:#C9A227; cursor:pointer; box-shadow:none; transition:transform .4s cubic-bezier(.34,1.56,.64,1),color .3s ease; }
         .launcher-pill:hover { transform:translateY(-2px); color:#E4C57E; }
-        .launcher-pill.expanded { background:transparent; border:none; padding-right:20px; color:#C9A227; }
-        .launcher-pill.is-close { background:transparent; border:none; color:#C9A227; padding:10px 20px 10px 12px; box-shadow:0 12px 38px rgba(15,28,46,0.45),0 4px 14px rgba(15,28,46,0.25); }
+        .launcher-pill.expanded { background:transparent; border:none; padding-inline-end:20px; color:#C9A227; }
+        .launcher-pill.is-close { background:transparent; border:none; color:#C9A227; padding-block:10px; padding-inline-start:12px; padding-inline-end:20px; box-shadow:0 12px 38px rgba(15,28,46,0.45),0 4px 14px rgba(15,28,46,0.25); }
         .launcher-pill.is-close:hover { box-shadow:0 16px 46px rgba(201,162,39,.55),0 0 0 5px rgba(201,162,39,.22); transform:translateY(-3px) rotate(-1.5deg); }
         .launcher-close-icon { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:#C9A227; color:#0F1C2E; flex-shrink:0; box-shadow:0 4px 12px rgba(201,162,39,.35); }
         .launcher-pill.is-close .launcher-title { font-weight:700; }
@@ -1196,22 +1196,23 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .launcher-pill.expanded .launcher-text { max-width:180px; opacity:1; }
         .launcher-title { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:15px; }
         .launcher-subtitle { font-size:11px; opacity:.7; }
-        .launcher-arrow { flex-shrink:0; margin-left:4px; transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+        .launcher-arrow { flex-shrink:0; margin-inline-start:4px; transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
         .launcher-pill.expanded .launcher-arrow { transform:rotate(-90deg); }
-        .launcher-bubbles { position:absolute; bottom:72px; right:8px; display:flex; flex-direction:column; gap:6px; pointer-events:none; z-index:1101; }
+        .launcher-bubbles { position:absolute; bottom:72px; inset-inline-end:8px; display:flex; flex-direction:column; gap:6px; pointer-events:none; z-index:1101; }
         .launcher-bubble { padding:8px 14px; background:#FFF; border:1px solid #D8D4C4; border-radius:16px; font-size:12px; color:#1A1A1A; box-shadow:0 8px 24px rgba(15,28,46,0.15); white-space:nowrap; }
         @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
         .launcher-pill.idle-float { animation: float 3s ease-in-out infinite; }
         .launcher-pill.hiding { animation: hideRight .5s cubic-bezier(.4,0,1,1) forwards; }
         @keyframes hideRight { 0%{transform:translateX(0);opacity:1} 100%{transform:translateX(calc(100% + 40px));opacity:0} }
+        @keyframes hideLeft { 0%{transform:translateX(0);opacity:1} 100%{transform:translateX(calc(-100% - 40px));opacity:0} }
 
-        .widget-panel { position:fixed; bottom:96px; right:20px; width:400px; max-width:calc(100vw - 40px); height:65vh; max-height:calc(100vh - 120px); background:linear-gradient(160deg,#FBF9F0,#FFFFFF); border:1px solid #D8D4C4; border-radius:28px; box-shadow:0 40px 120px rgba(15,28,46,.45),0 0 0 1px rgba(201,162,39,.08); display:flex; flex-direction:column; overflow:hidden; backdrop-filter:blur(20px); z-index:1100; transform-origin:100% 100%; }
-        @media (max-width:767px){ .widget-panel{ bottom:74px; right:12px; left:12px; width:auto; max-width:calc(100vw - 24px); height:calc(100dvh - 92px); max-height:calc(100dvh - 92px); border-radius:18px; } .widget-launcher{ bottom:8px; right:14px; } }
+        .widget-panel { position:fixed; bottom:96px; inset-inline-end:20px; width:400px; max-width:calc(100vw - 40px); height:65vh; max-height:calc(100vh - 120px); background:linear-gradient(160deg,#FBF9F0,#FFFFFF); border:1px solid #D8D4C4; border-radius:28px; box-shadow:0 40px 120px rgba(15,28,46,.45),0 0 0 1px rgba(201,162,39,.08); display:flex; flex-direction:column; overflow:hidden; backdrop-filter:blur(20px); z-index:1100; transform-origin:100% 100%; }
+        @media (max-width:767px){ .widget-panel{ bottom:74px; inset-inline-start:12px; inset-inline-end:12px; width:auto; max-width:calc(100vw - 24px); height:calc(100dvh - 92px); max-height:calc(100dvh - 92px); border-radius:18px; } .widget-launcher{ bottom:8px; inset-inline-end:14px; } }
         .widget-header { position:relative; background:linear-gradient(135deg,#0F1C2E,#16263F); color:#FBF9F0; padding:14px 18px; display:flex; align-items:center; gap:12px; border-bottom:none; flex-shrink:0; overflow:hidden; }
         .widget-title { display:flex; flex-direction:column; line-height:1.1; position:relative; z-index:1; }
         .widget-title strong { font-family:'Cormorant Garamond', Georgia, serif; font-weight:600; font-size:18px; }
         .widget-title small { font-size:10.5px; opacity:.75; margin-top:2px; }
-        .widget-tools { display:flex; gap:6px; margin-left:auto; flex-shrink:0; position:relative; z-index:1; }
+        .widget-tools { display:flex; gap:6px; margin-inline-start:auto; flex-shrink:0; position:relative; z-index:1; }
         .widget-tool { background:#FFF; border:1px solid #D8D4C4; border-radius:10px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#0F1C2E; transition:all .2s; }
         .widget-tool:hover:not(:disabled){ background:#F3F0E6; border-color:#C9A227; color:#C9A227; }
         .widget-tool.active{ background:rgba(201,162,39,.2); border-color:#C9A227; color:#E4C57E; }
@@ -1268,7 +1269,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .widget-welcome h2 em { font-style:italic; color:#16263F; }
         .welcome-lead { font-size:14.5px; color:#6B7280; margin:0; }
         .widget-prompts { display:flex; flex-direction:column; gap:8px; width:100%; margin-top:4px; }
-        .widget-prompts > span { font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#6B7280; text-align:left; }
+        .widget-prompts > span { font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#6B7280; text-align:start; }
         .prompts-wrap { position:relative; }
         .prompts-scroll { display:flex; gap:10px; overflow-x:auto; padding:6px 2px 10px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
         .prompts-scroll::-webkit-scrollbar { display:none; }
@@ -1276,7 +1277,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .prompts-fade.start { inset-inline-start:0; background:linear-gradient(to right,#F3F0E6 10%, rgba(243,240,230,0)); }
         .prompts-fade.end { inset-inline-end:0; background:linear-gradient(to left,#F3F0E6 10%, rgba(243,240,230,0)); }
         .prompts-fade.hidden { opacity:0; }
-        .prompt-btn { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px 14px; border-radius:14px; border:1px solid #D8D4C4; background:#FFF; color:#1A1A1A; font-size:13px; cursor:pointer; text-align:left; min-width:160px; max-width:180px; flex-shrink:0; scroll-snap-align:start; }
+        .prompt-btn { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px 14px; border-radius:14px; border:1px solid #D8D4C4; background:#FFF; color:#1A1A1A; font-size:13px; cursor:pointer; text-align:start; min-width:160px; max-width:180px; flex-shrink:0; scroll-snap-align:start; }
         .prompt-btn:hover:not(:disabled){ border-color:#C9A227; transform:translateY(-2px); box-shadow:0 8px 20px rgba(201,162,39,.15); }
         .prompt-icon { display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:#F3F0E6; color:#C9A227; }
         .prompt-btn small { font-size:10.5px; color:#6B7280; line-height:1.3; }
@@ -1362,7 +1363,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .msg-h:first-child { margin-top:0; }
         .msg-h1 { font-size:20px; } .msg-h2 { font-size:17px; } .msg-h3 { font-size:15.5px; }
         .widget-message.user .msg-h { color:#FBF9F0; }
-        .msg-quote { margin:.35em 0; padding:.15em 0 .15em 11px; border-left:2px solid #C9A227; color:#4B5563; font-style:italic; }
+        .msg-quote { margin:.35em 0; padding-block:.15em; padding-inline-start:11px; border-inline-start:2px solid #C9A227; color:#4B5563; font-style:italic; }
         .msg-quote p { margin:0 0 .3em; } .msg-quote p:last-child { margin-bottom:0; }
         .msg-hr { border:none; border-top:1px solid #D8D4C4; margin:.55em 0; }
         .msg-code { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12.5px; background:#F3F0E6; border:1px solid #E1DDCE; border-radius:5px; padding:1px 5px; }
@@ -1373,7 +1374,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .widget-message.user .msg-mark { background:linear-gradient(180deg, transparent 52%, rgba(228,197,126,.5) 52%); }
         .msg-link { color:#C9A227; text-decoration:underline; font-weight:600; word-break:break-word; }
         .widget-message.user .msg-link { color:#E4C57E; }
-        .widget-message.user .msg-quote { border-left-color:#E4C57E; color:rgba(251,249,240,.8); }
+        .widget-message.user .msg-quote { border-inline-start-color:#E4C57E; color:rgba(251,249,240,.8); }
         .widget-message.user .msg-hr { border-top-color:rgba(228,197,126,.35); }
         .widget-message.user .msg-code { background:rgba(255,255,255,.12); border-color:rgba(228,197,126,.3); color:#FBF9F0; }
         .widget-message.user .msg-pre { background:#0B1523; border:1px solid rgba(228,197,126,.25); }
@@ -1385,7 +1386,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .msg-signature-dot { width:4px; height:4px; border-radius:50%; background:#C9A227; }
         .msg-signature-brand { font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:#8a6a12; }
         .msg-signature small { font-size:9px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:#9CA3AF; }
-        .widget-thinking { display:inline-flex; align-items:center; gap:4px; margin-left:6px; vertical-align:middle; }
+        .widget-thinking { display:inline-flex; align-items:center; gap:4px; margin-inline-start:6px; vertical-align:middle; }
         .widget-thinking .dots { display:inline-flex; gap:4px; align-items:center; }
         .widget-thinking .dots i { width:6px; height:6px; border-radius:50%; background:#C9A227; animation:pulseDot 1.2s infinite ease-in-out; display:inline-block; }
         .widget-thinking .dots i:nth-child(2){animation-delay:.15s} .widget-thinking .dots i:nth-child(3){animation-delay:.3s}
@@ -1415,7 +1416,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .widget-composer { border-top:1px solid #D8D4C4; padding:10px 12px 12px; background:linear-gradient(135deg,#FBF9F0,#FFFFFF); flex-shrink:0; position:relative; box-shadow:0 -4px 20px rgba(15,28,46,.04); }
         .widget-composer.is-hidden { display:none; }
         .command-menu { position:absolute; left:12px; right:12px; bottom:100%; margin-bottom:8px; background:#FFF; border:1px solid #D8D4C4; border-radius:14px; box-shadow:0 16px 40px rgba(15,28,46,.18); padding:6px; display:flex; flex-direction:column; gap:2px; z-index:2; }
-        .command-item { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 10px; border-radius:10px; border:none; background:transparent; cursor:pointer; text-align:left; }
+        .command-item { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 10px; border-radius:10px; border:none; background:transparent; cursor:pointer; text-align:start; }
         .command-item:hover { background:#F7F4EA; }
         .command-item code { font-size:12px; color:#8a6a12; font-weight:700; }
         .command-item span { font-size:12px; color:#4B5563; }
@@ -1451,11 +1452,19 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
         .send-btn:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; background:#9CA3AF; }
         .send-btn.stop { background:#B42318; color:#FFF; box-shadow:0 6px 16px rgba(180,35,24,.4); }
         .sr-live { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+        /* RTL mirrors: the widget sets dir on its root, so logical properties
+           above cover most of it. These handle the transform/border shapes that
+           have no logical equivalent. */
+        [dir='rtl'] .widget-panel { transform-origin:0 100%; }
+        [dir='rtl'] .launcher-pill.hiding { animation-name:hideLeft; }
+        [dir='rtl'] .widget-message-content::before { left:auto; right:-8px; border-right:none; border-left:8px solid #E1DDCE; }
+        [dir='rtl'] .widget-message.user .widget-message-content::before { right:auto; left:-8px; border-left:none; border-right:8px solid #16263F; }
       `}</style>
 
       <AnimatePresence>
         {launcherVisible && (
-          <motion.div ref={launcherWrapperRef} key="launcher" initial={{ opacity: 0, x: 100 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 100 }} transition={{ type: "spring", stiffness: 300, damping: 25 }} className={`widget-launcher${open ? " is-open" : ""}`}>
+          <motion.div ref={launcherWrapperRef} key="launcher" initial={{ opacity: 0, x: ar ? -100 : 100 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: ar ? -100 : 100 }} transition={{ type: "spring", stiffness: 300, damping: 25 }} className={`widget-launcher${open ? " is-open" : ""}`}>
             {!open && (
               <div className="launcher-bubbles" aria-hidden="true">
                 {showBubbles && (
@@ -1506,7 +1515,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
                 <span className="launcher-subtitle">{open ? t("Talk soon", "إلى لقاء قريب") : t("Your intake companion", "رفيقك في الاستقبال")}</span>
               </div>
               {!open && (
-                <motion.div className="launcher-arrow" animate={{ rotate: launcherExpanded ? -90 : 0 }}><ArrowUpRight size={18} /></motion.div>
+                <motion.div className="launcher-arrow" animate={{ rotate: launcherExpanded ? -90 : 0, scaleX: ar ? -1 : 1 }}><ArrowUpRight size={18} /></motion.div>
               )}
             </motion.button>
           </motion.div>
@@ -1514,7 +1523,7 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
       </AnimatePresence>
 
       {!launcherVisible && !open && (
-        <div ref={launcherRef} onMouseEnter={() => { setLauncherVisible(true); setLauncherHiding(false); }} aria-hidden="true" style={{ position: "fixed", bottom: 8, right: 16, width: 96, height: 96, borderRadius: 24, opacity: 0, zIndex: 1099 }} />
+        <div ref={launcherRef} onMouseEnter={() => { setLauncherVisible(true); setLauncherHiding(false); }} aria-hidden="true" style={{ position: "fixed", bottom: 8, insetInlineEnd: 16, width: 96, height: 96, borderRadius: 24, opacity: 0, zIndex: 1099 }} />
       )}
 
       <AnimatePresence>

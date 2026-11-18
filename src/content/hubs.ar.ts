@@ -255,12 +255,12 @@ export const HUBS_AR: Record<string, Hub> = {
     },
     stats: [
       {
-        value: "EGP 1.2bn",
+        value: "1.2 مليار جنيه",
         label: "رأس مال مُحرَّك",
         note: "إلى ثلاث مناطق صناعية",
       },
       { value: "0.7", label: "الرافعة لكل جنيه أتعاب", note: "وسيط المحفظة" },
-      { value: "2 days", label: "زمن الرد", note: "مع تاريخ قابل للحجز" },
+      { value: "يومان", label: "زمن الرد", note: "مع تاريخ قابل للحجز" },
       { value: "11", label: "ارتباطات أعمال", note: "شركات ومستثمرون" },
     ],
     offersHeading: "ما يمكنكم شراؤه منا.",
@@ -291,7 +291,7 @@ export const HUBS_AR: Record<string, Hub> = {
     proofAside: "كل نتيجة تسمّي العميل والسنة والرقم.",
     proof: [
       {
-        title: "الخريطة الاستثمارية للمحافظة حرّكت EGP 1.2bn",
+        title: "الخريطة الاستثمارية للمحافظة حرّكت 1.2 مليار جنيه",
         meta: "محافظة أسيوط · 2025",
         href: "/evidence/case-studies",
       },
@@ -379,9 +379,9 @@ export const HUBS_AR: Record<string, Hub> = {
         label: "حقائب أدوات مجانية",
         note: "حقيبة التشخيص + قالب التفويض",
       },
-      { value: "In-house", label: "القدرة بالتصميم", note: "لا التبعية" },
+      { value: "داخلياً", label: "القدرة بالتصميم", note: "لا التبعية" },
       {
-        value: "Scaled",
+        value: "قابل للتوسّع",
         label: "نموذج الارتباط",
         note: "بحجم يناسب ميزانية صغيرة",
       },

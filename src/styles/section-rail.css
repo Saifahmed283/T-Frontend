@@ -176,3 +176,53 @@
     transform: scaleX(1);
   }
 }
+
+/* RTL: mirror the rail to the opposite edge. The chatbot stays on the right,
+   so moving the rail left also keeps the two clear of each other. */
+[dir="rtl"] .tm-section-rail {
+  right: auto;
+  left: 8px;
+  transform: translateX(-8px);
+}
+
+[dir="rtl"] .tm-section-rail[data-visible="true"] {
+  transform: none;
+}
+
+[dir="rtl"] .tm-section-rail__line {
+  right: auto;
+  left: 13px;
+}
+
+[dir="rtl"] .tm-section-rail__stop {
+  justify-content: flex-start;
+}
+
+[dir="rtl"] .tm-section-rail__tick {
+  margin-right: 0;
+  margin-left: 9px;
+}
+
+[dir="rtl"] .tm-section-rail__label {
+  right: auto;
+  left: 34px;
+  transform: translate(-6px, -50%);
+}
+
+[dir="rtl"] .tm-section-rail__stop.is-dwelling .tm-section-rail__label,
+[dir="rtl"] .tm-section-rail__stop:hover .tm-section-rail__label,
+[dir="rtl"] .tm-section-rail__stop:focus-visible .tm-section-rail__label {
+  transform: translate(0, -50%);
+}
+
+[dir="rtl"] .tm-section-rail__progress {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+
+/* Arabic hints are not uppercase and should not carry Latin letter spacing. */
+[dir="rtl"] .tm-section-rail__label small {
+  letter-spacing: 0;
+  text-transform: none;
+}

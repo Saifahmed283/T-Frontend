@@ -244,7 +244,7 @@ export function Join({ lang }: { lang: Lang }) {
 
             meta: p.sectors || p.description,
 
-            metaAr: p.sectors || p.descriptionAr,
+            metaAr: p.descriptionAr || p.sectors,
 
             cta: partnerCta.en,
 

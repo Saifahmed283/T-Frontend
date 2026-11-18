@@ -108,7 +108,8 @@ export function RequestDialog({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`animate-fade-in mx-5 w-[min(520px,92vw)] border border-line bg-ivory shadow-2xl dir-${ar ? "rtl" : "ltr"}`}
+        dir={ar ? "rtl" : "ltr"}
+        className="animate-fade-in mx-5 w-[min(520px,92vw)] border border-line bg-ivory shadow-2xl"
       >
         {done ? (
           <div className="p-10 text-center">
@@ -279,7 +280,7 @@ export function RequestDialog({
                     ? "جارٍ الإرسال…"
                     : "Sending…"
                   : (request?.submitLabel ?? (ar ? "طلب" : "Request"))}{" "}
-                →
+                {ar ? "←" : "→"}
               </button>
             </form>
           </>

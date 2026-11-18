@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="" />
+    <script>
+      /* Set the saved language's direction before first paint so Arabic
+         visitors never see a left-to-right flash. The app applies the same
+         value after hydration; server markup stays English for stable SSR. */
+      (function () {
+        var lang = 'en';
+        try { lang = localStorage.getItem('tm_lang') || ''; } catch (e) {}
+        if (lang !== 'ar') {
+          var m = document.cookie.match(/(?:^|;\s*)tm_lang=(ar|en)(?:;|$)/);
+          lang = m ? m[1] : 'en';
+        }
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      })();
+    </script>
   </head>
   <body></body>
 </html>

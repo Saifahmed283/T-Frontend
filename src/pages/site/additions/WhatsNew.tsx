@@ -476,7 +476,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
               <p className="eyebrow text-gold-strong">
                 {ar ? n.tagAr : n.tag} · {ar ? n.dateAr : n.date}
                 {n.aiGenerated && (
-                  <span className="ml-2 text-xs border border-line px-2 py-0.5 rounded text-navy-2 bg-ivory/30">
+                  <span className="ms-2 text-xs border border-line px-2 py-0.5 rounded text-navy-2 bg-ivory/30">
                     {ar ? "مساعدة بالذكاء الاصطناعي" : "AI-assisted"}
                   </span>
                 )}

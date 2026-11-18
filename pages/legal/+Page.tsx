@@ -58,7 +58,7 @@ export default function LegalIndexPage() {
     <SitePage lang={lang}>
       <div className="mx-auto max-w-[900px] px-4 py-12 sm:px-6 sm:py-16 md:px-10 md:py-20">
         {/* Hero */}
-        <header className="mb-12 sm:mb-20 text-center sm:text-left">
+        <header className="mb-12 sm:mb-20 text-center sm:text-start">
           <div className="flex items-center justify-between sm:justify-start gap-3 mb-6">
             <Badge tone="gold" className="text-xs font-medium">
               {ar ? "الامتثال القانوني" : "Legal & Compliance"}
@@ -218,13 +218,13 @@ export default function LegalIndexPage() {
               <span className="flex-shrink-0 text-gold-strong" aria-hidden="true">
                 📮
               </span>
-              <span>TerraMorph Advisory LLC, New Cairo, Egypt</span>
+              <span>{ar ? "شركة تيرامورف للاستشارات ذ.م.م، القاهرة الجديدة، مصر" : "TerraMorph Advisory LLC, New Cairo, Egypt"}</span>
             </p>
             <p className="flex items-start gap-3">
               <span className="flex-shrink-0 text-gold-strong" aria-hidden="true">
                 🏢
               </span>
-              <span>CR No. 184 562 · Cairo · TIN 742-118-903</span>
+              <span>{ar ? "س.ت 184 562 · القاهرة · الرقم الضريبي 742-118-903" : "CR No. 184 562 · Cairo · TIN 742-118-903"}</span>
             </p>
           </address>
         </section>

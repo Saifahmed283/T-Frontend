@@ -72,16 +72,20 @@ function Footer({ lang }: { lang: Lang }) {
         </div>
 
         {/* Legal identity row */}
-        <div className="mt-10 grid gap-4 border-t border-line pt-6 text-xs text-slate sm:mt-12 sm:gap-6 sm:pt-8 md:mt-16 md:grid-cols-4">
+        <div className="mt-10 grid gap-4 border-t border-line pt-6 text-xs text-slate sm:mt-12 sm:gap-6 sm:pt-8 md:mt-16 md:grid-cols-2">
           {[
-            ["Legal identity", setting(legal, "companyName") || "TerraMorph Advisory LLC"],
-            ["Commercial reg.", setting(legal, "registrationNumber") || "CR No. 184 562 · Cairo"],
-            ["Tax ID", setting(legal, "vatNumber") || "TIN 742-118-903"],
-            ["Registered address", setting(contact, "address") || "New Cairo, Egypt"],
-          ].map(([l, v]) => (
-            <div key={l}>
-              <p className="eyebrow text-navy">{l}</p>
-              <p className="mt-1.5 sm:mt-2">{v}</p>
+            {
+              label: ar ? "الكيان القانوني" : "Legal identity",
+              value: setting(legal, "companyName") || "TerraMorph Advisory LLC",
+            },
+            {
+              label: ar ? "العنوان المسجل" : "Registered address",
+              value: setting(contact, "address") || (ar ? "القاهرة الجديدة، مصر" : "New Cairo, Egypt"),
+            },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <p className="eyebrow text-navy">{label}</p>
+              <p className="mt-1.5 sm:mt-2">{value}</p>
             </div>
           ))}
         </div>

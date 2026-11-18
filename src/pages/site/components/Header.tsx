@@ -153,7 +153,7 @@ function LangSwitch({
   return (
     <div
       role="group"
-      aria-label="Language"
+      aria-label={lang === "ar" ? "اللغة" : "Language"}
       className={`relative grid shrink-0 grid-cols-2 rounded-full border p-0.5 text-label ${
         dark ? "border-ivory/20" : "border-navy/20"
       }`}
@@ -346,7 +346,7 @@ function Header({
           </a>
           <nav
             className="mx-auto hidden items-center xl:flex"
-            aria-label="Primary"
+            aria-label={lang === "ar" ? "التنقل الرئيسي" : "Primary"}
           >
             {nav.map((n) => {
               const on = active === n.id

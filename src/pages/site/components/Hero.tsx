@@ -59,7 +59,9 @@ function Hero({ lang }: { lang: Lang }) {
 
       cancelAnimationFrame(raf)
     }
-  }, [])
+    // `ar` decides the parallax direction; without it the next scroll after a
+    // language switch overwrites the RTL transform with the stale LTR value.
+  }, [ar])
 
   /* The light follows a real pointer only, and at most once per frame. Touch
      drags fire pointermove as well, so without this guard every mobile scroll
@@ -272,9 +274,9 @@ function Hero({ lang }: { lang: Lang }) {
                 {ar ? "اطّلع على الأدلة" : "See the evidence"}
                 <span
                   aria-hidden
-                  className="transition-transform duration-500 group-hover:translate-x-1"
+                  className="transition-transform duration-500 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
                 >
-                  →
+                  {ar ? "←" : "→"}
                 </span>
               </a>
             </div>

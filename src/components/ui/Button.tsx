@@ -2,6 +2,8 @@ import { type ButtonHTMLAttributes, type ReactNode } from "react";
 
 export function Button({
   variant = "secondary",
+  size = "md",
+  asChild = false,
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -9,7 +11,7 @@ export function Button({
   size?: "sm" | "md" | "lg";
   asChild?: boolean;
 }) {
-  const Child = props.asChild ? "span" : "button";
+  const Child = asChild ? "span" : "button";
   const base = "inline-flex items-center justify-center font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 rounded-lg";
   const variants = {
     primary: "bg-navy text-ivory hover:bg-navy-2",
@@ -25,7 +27,7 @@ export function Button({
 
   return (
     <Child
-      className={`${base} ${variants[variant]} ${sizes[props.size ?? "md"]} ${className}`}
+      className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
       {...(Child === "button" ? { type: "button" } : {})}
       {...props}
     />

@@ -190,7 +190,7 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
                       aria-hidden
                       className="text-gold-strong opacity-0 transition-all duration-300 group-hover/p:translate-x-1 group-hover/p:opacity-100 rtl:group-hover/p:-translate-x-1"
                     >
-                      →
+                      {ar ? "←" : "→"}
                     </span>
                   </h3>
                   <p className="mt-2 text-sm text-slate">{ar ? bAr : b}</p>

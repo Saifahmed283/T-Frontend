@@ -36,7 +36,7 @@ function UnsubscribeContent() {
 
   const listValid = list === "all" || ALL_LISTS.includes(list)
   const linkValid =
-    validateEmail(email, "en") === null && listValid && token.trim().length > 0
+    validateEmail(email, lang) === null && listValid && token.trim().length > 0
 
   const [status, setStatus] = useState<Status>(
     linkValid ? "loading" : "invalid",
@@ -258,7 +258,7 @@ function UnsubscribeContent() {
 
 export default function UnsubscribePage() {
   return (
-    <SitePage lang="en">
+    <SitePage>
       <UnsubscribeContent />
     </SitePage>
   )

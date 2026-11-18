@@ -206,15 +206,22 @@ export function Conversation({ lang }: { lang: Lang }) {
 
   const listsShown = ar ? listsAr : lists
 
-  const [role, setRole] = useState(rolesShown[0])
+  // Store choices as indices, not translated strings: switching language then
+  // re-derives the visible text from the current list without leaving English
+  // values inside Arabic sentences (or vice versa).
+  const [roleIdx, setRoleIdx] = useState(0)
 
-  const [intent, setIntent] = useState(intentsShown[0])
+  const [intentIdx, setIntentIdx] = useState(0)
 
-  const [fw, setFw] = useState(forwardShown[0])
+  const [fwIdx, setFwIdx] = useState(0)
 
   // Mailing lists are opt-in marketing consent — default to none selected.
+  const [selIdx, setSelIdx] = useState<number[]>([])
 
-  const [sel, setSel] = useState<string[]>([])
+  const role = rolesShown[roleIdx] ?? rolesShown[0]!
+  const intent = intentsShown[intentIdx] ?? intentsShown[0]!
+  const fw = forwardShown[fwIdx] ?? forwardShown[0]!
+  const sel = selIdx.map((i) => listsShown[i]).filter((x): x is string => Boolean(x))
 
   const [sent, setSent] = useState(false)
 
@@ -256,11 +263,11 @@ export function Conversation({ lang }: { lang: Lang }) {
     },
   })
 
-  const pickRole = (r: string) => {
-    setRole(r)
+  const idxOf = (options: string[], value: string) => Math.max(0, options.indexOf(value))
 
-    // Marketing consent is explicit opt-in only — never pre-select a list.
-  }
+  // Marketing consent is explicit opt-in only — never pre-select a list.
+  const toggleList = (i: number) =>
+    setSelIdx((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]))
 
   return (
     <section
@@ -303,28 +310,28 @@ export function Conversation({ lang }: { lang: Lang }) {
               {ar ? (
                 <p className="mt-6 font-display text-h2 font-medium sm:mt-8">
                   مرحبًا! أنا{" "}
-                  <Pick value={role} options={rolesShown} onChange={pickRole} />
+                  <Pick value={role} options={rolesShown} onChange={(v) => setRoleIdx(idxOf(rolesShown, v))} />
                   ، وأود أن{" "}
                   <Pick
                     value={intent}
                     options={intentsShown}
-                    onChange={setIntent}
+                    onChange={(v) => setIntentIdx(idxOf(intentsShown, v))}
                   />
                   . أتطلّع إلى{" "}
-                  <Pick value={fw} options={forwardShown} onChange={setFw} />.
+                  <Pick value={fw} options={forwardShown} onChange={(v) => setFwIdx(idxOf(forwardShown, v))} />.
                 </p>
               ) : (
                 <p className="mt-6 font-display text-h2 font-medium sm:mt-8">
                   Hello! I am a{" "}
-                  <Pick value={role} options={rolesShown} onChange={pickRole} />
+                  <Pick value={role} options={rolesShown} onChange={(v) => setRoleIdx(idxOf(rolesShown, v))} />
                   , and I would like to{" "}
                   <Pick
                     value={intent}
                     options={intentsShown}
-                    onChange={setIntent}
+                    onChange={(v) => setIntentIdx(idxOf(intentsShown, v))}
                   />
                   . I'm looking forward to{" "}
-                  <Pick value={fw} options={forwardShown} onChange={setFw} />.
+                  <Pick value={fw} options={forwardShown} onChange={(v) => setFwIdx(idxOf(forwardShown, v))} />.
                 </p>
               )}
               <div className="mt-6 sm:mt-10">
@@ -334,17 +341,15 @@ export function Conversation({ lang }: { lang: Lang }) {
                     : "Also write to me on — pick only what you'd read"}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
-                  {listsShown.map((l) => {
-                    const on = sel.includes(l)
+                  {listsShown.map((l, li) => {
+                    const on = selIdx.includes(li)
 
                     return (
                       <button
                         type="button"
                         key={l}
                         aria-pressed={on}
-                        onClick={() =>
-                          setSel(on ? sel.filter((x) => x !== l) : [...sel, l])
-                        }
+                        onClick={() => toggleList(li)}
                         className={`border px-3 py-1.5 text-xs transition min-h-[40px] sm:px-4 sm:py-2 sm:text-sm ${
                           on
                             ? "border-gold-light bg-gold-light text-navy"

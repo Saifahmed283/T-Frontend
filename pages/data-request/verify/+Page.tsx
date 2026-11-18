@@ -44,7 +44,7 @@ export default function DataRequestVerifyPage() {
   const errorBody = ar ? "رابط التحقق غير صالح أو منتهي الصلاحية." : "The verification link is invalid or has expired."
 
   return (
-    <SitePage lang="en">
+    <SitePage>
       <div className="mx-auto max-w-[600px] px-4 py-12 sm:px-6 sm:py-16 md:px-10 md:py-20">
         <header className="mb-10 text-center">
           <h1 className="text-h1 sm:text-h2 mb-3">{title}</h1>

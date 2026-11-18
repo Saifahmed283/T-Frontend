@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+import { cases as staticCases } from "../content/data"
+
 import { api, type PublicContentItem } from "./api"
 
 /*
@@ -318,6 +320,34 @@ export function titleOf(item: PublicContentItem, lang: Lang): string {
   return localized(item.data.title, lang) ?? item.title
 }
 
+/* CMS entries sometimes carry an English value in an `*Ar` field (or no `*Ar`
+   field at all). The Arabic UI must never display raw English as a fallback, so
+   reuse the translations already maintained in the static content and fall back
+   to a neutral Arabic label for genuinely new values. */
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/
+
+const fromStatic = (key: "client" | "sector" | "tag") =>
+  Object.fromEntries(
+    staticCases
+      .filter((entry) => entry[key] && entry[`${key}Ar` as const])
+      .map((entry) => [entry[key].trim().toLowerCase(), entry[`${key}Ar` as const]]),
+  )
+
+const CLIENT_AR: Record<string, string> = fromStatic("client")
+const SECTOR_AR: Record<string, string> = fromStatic("sector")
+const TAG_AR: Record<string, string> = fromStatic("tag")
+
+function arabicField(
+  value: unknown,
+  dictionary: Record<string, string>,
+  fallback: string,
+): string {
+  const raw = text(value)
+  if (!raw) return fallback
+  if (ARABIC_SCRIPT.test(raw)) return raw
+  return dictionary[raw.trim().toLowerCase()] ?? fallback
+}
+
 // --- Adapters to the shapes the existing sections render -------------------
 
 export type LiveCase = {
@@ -342,7 +372,11 @@ export function mapCase(item: PublicContentItem): LiveCase {
 
     sector: text(data.sector) ?? "",
 
-    sectorAr: text(data.sectorAr) ?? text(data.sector) ?? "",
+    sectorAr: arabicField(
+      data.sectorAr ?? data.sector,
+      SECTOR_AR,
+      "قطاع غير محدد",
+    ),
 
     year: String(
       numberOf(data.year) ?? new Date(item.publishedAt ?? 0).getFullYear(),
@@ -354,11 +388,15 @@ export function mapCase(item: PublicContentItem): LiveCase {
 
     client: text(data.client) ?? "",
 
-    clientAr: text(data.clientAr) ?? text(data.client) ?? "",
+    clientAr: arabicField(
+      data.clientAr ?? data.client,
+      CLIENT_AR,
+      "شريك غير محدد",
+    ),
 
     tag: text(data.tag) ?? "",
 
-    tagAr: text(data.tagAr) ?? text(data.tag) ?? "",
+    tagAr: arabicField(data.tagAr ?? data.tag, TAG_AR, "غير مصنف"),
 
     href: `/evidence/${item.slug}`,
   }
@@ -396,7 +434,11 @@ export function mapLedgerRow(item: PublicContentItem): LiveLedgerRow {
 
     sector: text(data.sector) ?? "",
 
-    sectorAr: text(data.sectorAr) ?? text(data.sector) ?? "",
+    sectorAr: arabicField(
+      data.sectorAr ?? data.sector,
+      SECTOR_AR,
+      "قطاع غير محدد",
+    ),
 
     title: titleOf(item, "en"),
 
@@ -404,11 +446,15 @@ export function mapLedgerRow(item: PublicContentItem): LiveLedgerRow {
 
     client: text(data.client) ?? "",
 
-    clientAr: text(data.clientAr) ?? text(data.client) ?? "",
+    clientAr: arabicField(
+      data.clientAr ?? data.client,
+      CLIENT_AR,
+      "شريك غير محدد",
+    ),
 
     geo: text(data.geography) ?? "",
 
-    geoAr: text(data.geographyAr) ?? text(data.geography) ?? "",
+    geoAr: arabicField(data.geographyAr ?? data.geography, {}, "موقع غير محدد"),
 
     size: text(data.size) ?? text(data.valueBand) ?? "",
 
@@ -615,12 +661,14 @@ export function mapInstrument(item: PublicContentItem): LivePublication {
     titleAr: titleOf(item, "ar"),
 
     meta:
-      text(data.license) ??
+      localized(data.license, "en") ??
       (text(data.stage) ? `${text(data.stage)} · Toolkit` : "Open licence"),
 
     metaAr:
-      text(data.license) ??
-      (text(data.stage) ? `${text(data.stage)} · حزمة أدوات` : "رخصة مفتوحة"),
+      localized(data.license, "ar") ??
+      (localized(data.stage, "ar")
+        ? `${localized(data.stage, "ar")} · حزمة أدوات`
+        : "رخصة مفتوحة"),
 
     free: true,
 
@@ -698,6 +746,34 @@ export function mapVacancy(item: PublicContentItem): LiveVacancy {
 
   const meta = [location, contractType].filter(Boolean).join(" · ")
 
+  // CMS text fields may be localized objects; prefer the Arabic value where
+  // one exists and translate the common English tokens so Arabic rows don't
+  // fall back to English metadata.
+  const LOCATION_AR: Record<string, string> = {
+    cairo: "القاهرة",
+    "new cairo": "القاهرة الجديدة",
+    egypt: "مصر",
+    remote: "عن بُعد",
+  }
+  const CONTRACT_AR: Record<string, string> = {
+    "full-time": "دوام كامل",
+    "part-time": "دوام جزئي",
+    contract: "عقد",
+    freelance: "عمل حر",
+    remote: "عن بُعد",
+  }
+  const translate = (value: string, map: Record<string, string>) =>
+    map[value.trim().toLowerCase()] ?? value
+
+  const locationArRaw = localized(data.location, "ar") ?? location
+  const contractTypeArRaw = localized(data.contractType, "ar") ?? contractType
+  const metaAr = [
+    translate(locationArRaw, LOCATION_AR),
+    translate(contractTypeArRaw, CONTRACT_AR),
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
   return {
     slug: item.slug,
 
@@ -722,7 +798,7 @@ export function mapVacancy(item: PublicContentItem): LiveVacancy {
 
     meta,
 
-    metaAr: meta,
+    metaAr,
 
     href: `/join/${item.slug}`,
   }
@@ -780,9 +856,9 @@ export function mapInitiative(item: PublicContentItem): LiveInitiative {
 
     statusAr: INITIATIVE_STATUS_AR[status.toLowerCase()] ?? status,
 
-    meta: text(data.meta) ?? "",
+    meta: localized(data.meta, "en") ?? "",
 
-    metaAr: text(data.meta) ?? "",
+    metaAr: localized(data.meta, "ar") ?? localized(data.meta, "en") ?? "",
 
     href: `/about/${item.slug}`,
   }

@@ -311,7 +311,7 @@ function CookieBannerUI({
   return (
     <div
       data-testid="cookie-banner"
-      className="animate-slide-up fixed inset-x-0 bottom-0 z-50 md:bottom-4 md:left-auto md:right-4 md:w-[420px]"
+      className="animate-slide-up fixed inset-x-0 bottom-0 z-50 md:bottom-4 md:start-auto md:end-4 md:w-[420px]"
       role="dialog"
       aria-label={ar ? "الموافقة على ملفات تعريف الارتباط" : "Cookie consent"}
       aria-labelledby="cookie-banner-title"
@@ -517,7 +517,7 @@ function CookiePreferencesModal({ open, onClose }: { open: boolean; onClose: () 
                           onChange={() => toggleCategory(cat.key)}
                           className="peer sr-only"
                         />
-                        <div className="pointer-events-none peer relative h-6 w-10 rounded-full bg-slate-strong after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-gold peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus-visible:ring-2 peer-focus-visible:ring-gold peer-focus-visible:ring-offset-2" />
+                        <div className="pointer-events-none peer relative h-6 w-10 rounded-full bg-slate-strong after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-gold peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white peer-focus-visible:ring-2 peer-focus-visible:ring-gold peer-focus-visible:ring-offset-2" />
                       </label>
                     )}
                   </div>
