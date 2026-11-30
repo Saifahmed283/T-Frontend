@@ -20,7 +20,11 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "check": "tsc --noEmit && vitest run",
-    "check:full": "tsc --noEmit && vitest run && node scripts/a11y.mjs"
+    "check:full": "tsc --noEmit && vitest run && node scripts/a11y.mjs",
+    "gate": "node scripts/e2e-regression.mjs",
+    "gate:full": "node scripts/e2e-regression.mjs --full",
+    "gate:acceptance": "node scripts/e2e-regression.mjs --acceptance",
+    "gate:evidence": "node scripts/e2e-regression.mjs --acceptance --evidence-only"
   },
   "dependencies": {
     "docx": "^9.15.4",

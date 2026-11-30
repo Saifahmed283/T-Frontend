@@ -622,6 +622,7 @@ export function Join({ lang }: { lang: Lang }) {
                         <input
                           {...form.input("name")}
                           autoComplete="name"
+                          aria-label={ar ? "الاسم الكامل" : "Full name"}
                           placeholder={ar ? "الاسم الكامل" : "Full name"}
                           className={`w-full border-b bg-transparent py-3 placeholder:text-ivory/30 focus:border-gold-light focus:outline-none ${
                             form.error("name")
@@ -643,6 +644,7 @@ export function Join({ lang }: { lang: Lang }) {
                           type="email"
                           autoComplete="email"
                           inputMode="email"
+                          aria-label={ar ? "البريد الإلكتروني" : "Email address"}
                           placeholder="you@example.com"
                           className={`w-full border-b bg-transparent py-3 placeholder:text-ivory/30 focus:border-gold-light focus:outline-none ${
                             form.error("email")
@@ -662,6 +664,7 @@ export function Join({ lang }: { lang: Lang }) {
                         <input
                           {...form.input("location")}
                           autoComplete="address-level2"
+                          aria-label={ar ? "الدولة والمدينة" : "Country and city"}
                           placeholder={
                             ar ? "الدولة · المدينة" : "Country · city"
                           }
@@ -672,6 +675,7 @@ export function Join({ lang }: { lang: Lang }) {
                           type="url"
                           inputMode="url"
                           autoComplete="url"
+                          aria-label={ar ? "رابط LinkedIn" : "LinkedIn URL"}
                           placeholder={ar ? "رابط LinkedIn" : "LinkedIn URL"}
                           className={`w-full border-b bg-transparent py-3 placeholder:text-ivory/30 focus:border-gold-light focus:outline-none ${
                             form.error("linkedin")
@@ -702,7 +706,7 @@ export function Join({ lang }: { lang: Lang }) {
                             <span className="block text-sm text-ivory/80">
                               {ar ? "أوافق على " : "I accept the "}
                               <a
-                                href="/legal/privacy-policy"
+                                href="/legal/privacy-policy/"
                                 className="underline decoration-gold-light underline-offset-2 hover:text-ivory"
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -711,7 +715,7 @@ export function Join({ lang }: { lang: Lang }) {
                               </a>{" "}
                               {ar ? " و " : " and "}
                               <a
-                                href="/legal/terms-of-service"
+                                href="/legal/terms-of-service/"
                                 className="underline decoration-gold-light underline-offset-2 hover:text-ivory"
                                 target="_blank"
                                 rel="noopener noreferrer"

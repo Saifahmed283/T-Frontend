@@ -43,6 +43,36 @@ async function openSite(page: Page) {
 }
 
 test.describe("Cookie consent", () => {
+  test("Consent Mode defaults deny tracking before GTM loads", async ({ page }) => {
+    await skipIntro(page)
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+
+    const html = await page.content()
+    const consentIndex = html.indexOf("'consent', 'default'")
+    const gtmIndex = html.indexOf("googletagmanager.com/gtm.js")
+
+    expect(consentIndex).toBeGreaterThan(-1)
+    expect(gtmIndex).toBeGreaterThan(consentIndex)
+    expect(html).toMatch(/analytics_storage:\s*['"]denied['"]/)
+    expect(html).toMatch(/ad_user_data:\s*['"]denied['"]/)
+    expect(html).toMatch(/ad_personalization:\s*['"]denied['"]/)
+    expect(html).toContain("GTM-WPPBWZ2K")
+    expect(html).toContain("GTM-PFCD4L4H")
+  })
+
+  test("Morphe chat loads only after consent is dismissed", async ({ page }) => {
+    await skipIntro(page)
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+    await expect(banner(page)).toBeVisible({ timeout: 15_000 })
+
+    const launcher = page.getByRole("button", { name: "Open Morphe chat" })
+    await expect(launcher).toHaveCount(0)
+
+    await banner(page).getByRole("button", { name: "Accept all" }).click()
+    await expect(banner(page)).toHaveCount(0)
+    await expect(launcher).toBeVisible({ timeout: 15_000 })
+  })
+
   test("Accept all persists across reload and navigation", async ({ page }) => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Accept all" }).click()

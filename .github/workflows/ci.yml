@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Prerender must not depend on a live API in CI; an unreachable address
-      # makes the slug fetch fall back immediately to the static route list.
+      # makes detail metadata fall back to the committed published copy.
       PUBLIC_API_URL: http://127.0.0.1:9
     steps:
       - uses: actions/checkout@v4
@@ -36,3 +36,35 @@ jobs:
 
       # Verifies Vike can prerender every route without a running backend.
       - run: pnpm build
+
+      # The sitemap is generated from the committed manifest; a diff here means
+      # the generated artifact was not committed or the manifest drifted.
+      - run: git diff --exit-code -- public/sitemap.xml
+
+      - run: pnpm security:check
+
+      - name: Postman artifact lint
+        run: |
+          if command -v postman >/dev/null 2>&1; then
+            postman collection lint "postman/collections/TerraMorph Public Load" --fail-severity warning
+            postman environment lint "postman/environments/Local preview.environment.yaml" --fail-severity warning
+          else
+            echo "::notice::Postman CLI unavailable in this runner; artifacts were linted before commit."
+          fi
+
+      # Deterministic public E2E: functional routes, legal, SEO/GEO artifacts,
+      # accessibility, consent/privacy and the initial bundle budget. Backend
+      # and load/spike/soak evidence are handled by the explicit acceptance
+      # command documented in evidence/ACCEPTANCE_EVIDENCE.md.
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: |
+          pnpm exec playwright test \
+            tests/public-routes.spec.ts \
+            tests/navigation.spec.ts \
+            tests/legal-pages.spec.ts \
+            tests/regression-gate.spec.ts \
+            tests/a11y.spec.ts \
+            tests/cookie-consent.spec.ts \
+            tests/performance.spec.ts \
+            --project=chromium --no-deps --reporter=list

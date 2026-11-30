@@ -1,0 +1,8 @@
+$kind: http-request
+name: Contact
+method: GET
+url: '{{base_url}}/contact/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 8000

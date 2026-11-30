@@ -173,10 +173,7 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
   }, [quotes.length])
 
   return (
-    <section
-      id="about"
-      className="mx-auto max-w-[1320px] scroll-mt-40 px-5 py-24 md:px-10"
-    >
+    <section className="mx-auto max-w-[1320px] px-5 py-24 md:px-10">
       <div className="grid gap-14 lg:grid-split-narrow">
         <Reveal>
           <Emblem className="h-20 w-20" />

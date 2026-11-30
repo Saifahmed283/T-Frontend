@@ -830,7 +830,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
                       <span className="block font-medium text-sm text-navy">
                         {ar ? "أوافق على " : "I accept the "}
                         <a
-                          href="/legal/privacy-policy"
+                          href="/legal/privacy-policy/"
                           className="underline decoration-gold underline-offset-2 hover:text-navy"
                           target="_blank"
                           rel="noopener noreferrer"
@@ -839,7 +839,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
                         </a>{" "}
                         {ar ? " و " : " and "}
                         <a
-                          href="/legal/terms-of-service"
+                          href="/legal/terms-of-service/"
                           className="underline decoration-gold underline-offset-2 hover:text-navy"
                           target="_blank"
                           rel="noopener noreferrer"

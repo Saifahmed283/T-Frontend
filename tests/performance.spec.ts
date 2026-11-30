@@ -1,4 +1,45 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { test, expect } from '@playwright/test'
+
+test.describe('Initial bundle budget', () => {
+  test('homepage does not ship the Morphe chat bundle', () => {
+    const htmlPath = path.join(process.cwd(), 'dist/client/index.html')
+    expect(fs.existsSync(htmlPath)).toBe(true)
+
+    const html = fs.readFileSync(htmlPath, 'utf8')
+    const assets = [
+      ...html.matchAll(/(?:href|src)="(\/assets\/[^"]+\.js)"/g),
+    ].map((match) => match[1])
+
+    expect(assets.length).toBeGreaterThan(0)
+
+    const bytes = assets.reduce((total, asset) => {
+      const file = path.join(process.cwd(), 'dist/client', asset.slice(1))
+      expect(fs.existsSync(file)).toBe(true)
+      return total + fs.statSync(file).size
+    }, 0)
+
+    // Regression guard only — not a Core Web Vitals measurement.
+    expect(bytes).toBeLessThan(800_000)
+
+    const initialSources = assets
+      .map((asset) =>
+        fs.readFileSync(path.join(process.cwd(), 'dist/client', asset.slice(1)), 'utf8'),
+      )
+      .join('\n')
+
+    for (const marker of [
+      'MorpheWidget',
+      'intake brief',
+      'command palette',
+      'AudioLines',
+    ]) {
+      expect(initialSources).not.toContain(marker)
+    }
+  })
+})
 
 test.describe('Performance (slow network + CPU)', () => {
   test('homepage loads with skeleton on slow 4G', async ({ page }) => {

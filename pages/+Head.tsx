@@ -1,10 +1,15 @@
 import { usePageContext } from "vike-react/usePageContext"
 import { useData } from "vike-react/useData"
-import { SECTION_TITLES, type DetailMeta } from "@/content/publicRoutes"
+import {
+  canonicalPath,
+  PUBLIC_ORIGIN,
+  SECTION_TITLES,
+  type DetailMeta,
+} from "@/content/publicRoutes"
 import { useLang } from "@/pages/site/langStore"
 import { BRAND, resolve, stripBrand } from "@/lib/headMeta"
 
-const ORIGIN = "https://askterramorph.com"
+const ORIGIN = PUBLIC_ORIGIN
 const ORG_ID = `${ORIGIN}/#organization`
 const SITE_ID = `${ORIGIN}/#website`
 const LOCAL_ID = `${ORIGIN}/#local-business`
@@ -68,7 +73,8 @@ function localBusinessJsonLd() {
     parentOrganization: { "@id": ORG_ID },
     address: {
       "@type": "PostalAddress",
-      addressLocality: "New Cairo",
+      streetAddress: "5 Baghdad St.",
+      addressLocality: "Heliopolis",
       addressRegion: "Cairo",
       addressCountry: "EG",
     },
@@ -89,6 +95,7 @@ function localBusinessJsonLd() {
 }
 
 function breadcrumbJsonLd(
+  canonical: string,
   trail: {
     name: string
     path: string
@@ -97,15 +104,56 @@ function breadcrumbJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    "@id": `${canonical}#breadcrumb`,
     itemListElement: [
       { "@type": "ListItem", position: 1, name: BRAND, item: `${ORIGIN}/` },
       ...trail.map((crumb, i) => ({
         "@type": "ListItem",
         position: i + 2,
         name: crumb.name,
-        item: `${ORIGIN}${crumb.path}`,
+        item: `${ORIGIN}${canonicalPath(crumb.path)}`,
       })),
     ],
+  }
+}
+
+function pageJsonLd({
+  canonical,
+  title,
+  description,
+  lang,
+  hasBreadcrumb,
+  isDetail,
+}: {
+  canonical: string
+  title: string
+  description: string
+  lang: "en" | "ar"
+  hasBreadcrumb: boolean
+  isDetail: boolean
+}) {
+  const isLegalDocument =
+    canonical.startsWith(`${ORIGIN}/legal/`) && canonical !== `${ORIGIN}/legal/`
+
+  const type =
+    canonical === `${ORIGIN}/contact/`
+      ? "ContactPage"
+      : canonical === `${ORIGIN}/about/`
+        ? "AboutPage"
+        : hasBreadcrumb && !isDetail && !isLegalDocument
+          ? "CollectionPage"
+          : "WebPage"
+
+  return {
+    "@context": "https://schema.org",
+    "@type": type,
+    "@id": `${canonical}#webpage`,
+    url: canonical,
+    name: title,
+    description,
+    inLanguage: lang,
+    isPartOf: { "@id": SITE_ID },
+    breadcrumb: hasBreadcrumb ? { "@id": `${canonical}#breadcrumb` } : undefined,
   }
 }
 
@@ -133,11 +181,11 @@ export default function Head() {
         name: stripBrand(SECTION_TITLES[detail.sectionPath] ?? detail.section),
         path: detail.sectionPath,
       },
-      { name: detail.title, path: detail.path },
+      { name: detail.title, path: canonicalPath(detail.path) },
     ]
     noindex = false
   }
-  const canonical = `${ORIGIN}${urlPathname === "/" ? "/" : urlPathname}`
+  const canonical = `${ORIGIN}${canonicalPath(urlPathname)}`
 
   const jsonLd: Record<string, unknown>[] = []
   if (is404 || noindex) {
@@ -146,7 +194,17 @@ export default function Head() {
     jsonLd.push(organizationJsonLd())
     if (urlPathname === "/") jsonLd.push(websiteJsonLd())
     if (localBusiness) jsonLd.push(localBusinessJsonLd())
-    if (trail) jsonLd.push(breadcrumbJsonLd(trail))
+    if (trail) jsonLd.push(breadcrumbJsonLd(canonical, trail))
+    jsonLd.push(
+      pageJsonLd({
+        canonical,
+        title,
+        description,
+        lang,
+        hasBreadcrumb: Boolean(trail),
+        isDetail: Boolean(cmsDetail),
+      }),
+    )
   }
 
   return (

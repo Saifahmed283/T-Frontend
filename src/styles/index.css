@@ -98,7 +98,8 @@
   }
   ::selection { background: var(--color-gold-light); color: var(--color-navy); }
   h1, h2, h3 { @apply font-display; }
-  :focus { outline: none; }
+  /* Never remove the UA focus ring. :focus-visible upgrades keyboard focus to
+     the branded outline while pointer focus keeps a visible default ring. */
   :focus-visible { outline: 2px solid var(--color-gold-strong); outline-offset: 2px; }
   .tabular-nums { font-variant-numeric: tabular-nums; }
 }

@@ -1,0 +1,8 @@
+$kind: http-request
+name: Robots
+method: GET
+url: '{{base_url}}/robots.txt?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 11000

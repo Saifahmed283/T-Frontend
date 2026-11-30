@@ -242,7 +242,6 @@ export function Evidence({ lang }: { lang: Lang }) {
     <section className="mx-auto max-w-[1320px] px-5 py-24 md:px-10">
       <LiveStatus message={ledgerMessage} />
       <Head
-        id="evidence"
         n="02"
         eyebrow={ar ? "الأدلة" : "Evidence"}
         title={

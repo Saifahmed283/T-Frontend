@@ -1,0 +1,8 @@
+$kind: http-request
+name: Learning
+method: GET
+url: '{{base_url}}/learning/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 6000

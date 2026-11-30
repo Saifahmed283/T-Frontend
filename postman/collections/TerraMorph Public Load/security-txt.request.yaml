@@ -1,0 +1,8 @@
+$kind: http-request
+name: Security txt
+method: GET
+url: '{{base_url}}/.well-known/security.txt?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 13000

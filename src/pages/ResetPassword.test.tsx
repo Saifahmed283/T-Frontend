@@ -25,8 +25,8 @@ const setSearch = (search: string) => {
   window.history.pushState({}, "", `${search || "/"}`)
 }
 
-const input = (id: string) =>
-  document.getElementById(id) as HTMLInputElement | null
+const input = (name: string) =>
+  document.querySelector(`input[name="${name}"]`) as HTMLInputElement | null
 
 beforeEach(() => {
   mocks.resetPassword.mockReset()

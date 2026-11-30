@@ -1,0 +1,21 @@
+$kind: collection
+name: TerraMorph Public Load
+description: >-
+  Read-only workload for the public prerendered site. Target staging/preview
+  first. Never point this collection at production without a separately
+  approved low-volume smoke.
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8443'
+    description: 'Target origin. Override with an environment (no trailing slash).'
+scripts:
+  - type: http:beforeRequest
+    language: text/javascript
+    code: |-
+      pm.variables.set('cacheBust', String(Date.now()));
+  - type: http:afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('public route returns 200', () => {
+        pm.expect(pm.response.code).to.eql(200);
+      });

@@ -1,0 +1,8 @@
+$kind: http-request
+name: Join
+method: GET
+url: '{{base_url}}/join/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 9000

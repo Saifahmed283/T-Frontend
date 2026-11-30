@@ -391,26 +391,22 @@ Verified certificate copies released to procurement teams within one working day
     triggers: ["contact", "reach", "email", "phone", "team", "where", "office", "cairo", "assiut", "alexandria"],
     en: `Contact TerraMorph
 
-New Cairo head office (Sun–Thu, 09:00–17:00 EET)
+5 Baghdad St., Heliopolis, Cairo, Egypt (Sun–Thu, 09:00–17:00 EET)
 Field presences: Assiut (Upper Egypt) · Alexandria (Delta)
 
 Email:
-• info@askterramorph.com — general info, news & events
-
-Owner: mbaraka@askterramorph.com
+• hello@askterramorph.com — new engagements and general enquiries
 
 Phone: +20 115 000 0984
 
 Replies within one working day from a named person.`,
     ar: `تواصل مع شركة تيرامورف
 
-المكتب الرئيسي في القاهرة الجديدة (الأحد–الخميس، 09:00–17:00 بتوقيت القاهرة)
+5 شارع بغداد، هليوبوليس، القاهرة، مصر (الأحد–الخميس، 09:00–17:00 بتوقيت القاهرة)
 تواجد ميداني: أسيوط (صعيد مصر) · الإسكندرية (الدلتا)
 
 البريد الإلكتروني:
-• info@askterramorph.com — المعلومات العامة، الأخبار والأحداث
-
-المالك: mbaraka@askterramorph.com
+• hello@askterramorph.com — المشاريع الجديدة والاستفسارات العامة
 
 الهاتف: +20 115 000 0984
 
@@ -444,7 +440,7 @@ Retention:
 
 Your rights: access · rectification · deletion — respond within 30 days
 
-Contact: info@askterramorph.com`,
+Contact: hello@askterramorph.com`,
     ar: `الخصوصية — شركة تيرامورف للاستشارات
 
 المتحكم في البيانات بموجب قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020 (مناسب لـ GDPR).
@@ -462,7 +458,7 @@ Contact: info@askterramorph.com`,
 
 حقوقك: الوصول · التصحيح · الحذف — الرد خلال 30 يومًا
 
-للاتصال: info@askterramorph.com`,
+للاتصال: hello@askterramorph.com`,
     links: [
       { id: "privacy", url: "/legal/privacy-policy", label: "Privacy Policy", labelAr: "سياسة الخصوصية" },
       { id: "data-request", url: "/data-request", label: "Data Request", labelAr: "طلب بيانات" },

@@ -167,6 +167,7 @@ export default function SectionRail({ lang = "en" }: { lang?: Lang }) {
       data-visible={shown}
       aria-label={NAV_LABEL[lang]}
       aria-hidden={!shown}
+      inert={!shown}
     >
       <span className="tm-section-rail__line" aria-hidden="true" />
       <div className="tm-section-rail__stops">

@@ -1,5 +1,5 @@
-import SitePage from "@/pages/site/SitePage"
+import SectionPage from "@/pages/site/SectionPage"
 
 export default function Page() {
-  return <SitePage section="learning" />
+  return <SectionPage section="learning" />
 }

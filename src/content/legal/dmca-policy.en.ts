@@ -24,7 +24,7 @@ export const dmcaPolicy = {
         "TerraMorph Advisory LLC has designated the following agent to receive notifications of claimed copyright infringement:",
         "",
         "Email: copyright@askterramorph.com",
-        "Post: TerraMorph Advisory LLC, Attn: Copyright Agent, New Cairo, Egypt",
+        "Post: TerraMorph Advisory LLC, Attn: Copyright Agent, 5 Baghdad St., Heliopolis, Cairo, Egypt",
         "CR No. 184 562 · Cairo · TIN 742-118-903",
       ],
     },
@@ -74,7 +74,7 @@ export const dmcaPolicy = {
       heading: "6. Contact",
       body: [
         "Questions about this DMCA Policy: copyright@askterramorph.com",
-        "General inquiries: info@askterramorph.com",
+        "General inquiries: hello@askterramorph.com",
       ],
     },
   ],

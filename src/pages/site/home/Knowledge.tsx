@@ -194,7 +194,6 @@ export function Knowledge({ lang }: { lang: Lang }) {
     <section className="border-t border-line">
       <div className="mx-auto max-w-[1320px] px-5 py-24 md:px-10">
         <Head
-          id="knowledge"
           n="04"
           eyebrow={ar ? "المعرفة" : "Knowledge"}
           title={

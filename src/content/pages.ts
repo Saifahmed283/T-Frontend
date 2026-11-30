@@ -2059,7 +2059,7 @@ export const PAGES: PageDef[] = [
         items: [
           {
             kicker: "Head office",
-            title: "New Cairo, Egypt",
+            title: "5 Baghdad St., Heliopolis, Cairo, Egypt",
             body: "TerraMorph Advisory LLC · CR No. 184 562 · the address for all formal correspondence and tenders.",
             meta: "Sun–Thu, 09:00–17:00 EET",
             badge: "HQ",

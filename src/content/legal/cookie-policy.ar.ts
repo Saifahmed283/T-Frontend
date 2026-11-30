@@ -106,7 +106,7 @@ export const cookiePolicyAr = {
       id: "contact",
       heading: "التواصل",
       body: [
-        "استفسارات: info@askterramorph.com",
+        "استفسارات: hello@askterramorph.com",
       ],
     },
   ],

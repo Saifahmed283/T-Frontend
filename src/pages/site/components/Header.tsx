@@ -25,6 +25,9 @@ import {
   usePublicSettings,
 } from "@/lib/publicContent"
 
+import { canonicalPath } from "@/content/publicRoutes"
+import { sectionFromPath } from "@/lib/routes"
+
 import type { Lang } from "../types"
 
 const nav = [
@@ -42,36 +45,6 @@ const nav = [
 ]
 
 /* Each primary nav item reveals its column's dedicated pages on hover/focus. */
-
-/* Routes that render the full Site shell with all sections stacked. On these
-   pages, nav links use hash anchors so the browser scrolls directly to the
-   section instead of doing a full page reload (which would flash the hero
-   first, then scroll down). Everywhere else (detail pages, hubs, dashboard),
-   nav links use the full route path. */
-
-const sectionRoutes = new Set([
-  "/",
-
-  "/for",
-
-  "/evidence",
-
-  "/method",
-
-  "/knowledge",
-
-  "/learning",
-
-  "/about",
-
-  "/join",
-
-  "/contact",
-])
-
-function isSectionRoute(pathname: string): boolean {
-  return sectionRoutes.has(pathname.replace(/\/+$/, "") || "/")
-}
 
 function setting(
   obj: Record<string, unknown> | null | undefined,
@@ -226,16 +199,9 @@ function Header({
 
   const contactEmail = setting(contact, "email")
 
-  const onSectionRoute = isSectionRoute(urlPathname)
-
-  const navHref = (
-    n: {
-      id: string
-
-      path: string
-    },
-  ): string =>
-    onSectionRoute ? `#${n.id}` : n.path
+  /* Every tab targets a real canonical page. The old hash behavior made tabs
+     inert on the dedicated section routes, which render only their own body. */
+  const navHref = (n: { path: string }): string => canonicalPath(n.path)
 
   const [scrolled, setScrolled] = useState(false)
 
@@ -243,9 +209,17 @@ function Header({
 
   const [search, setSearch] = useState(false)
 
+  const [hydrated, setHydrated] = useState(false)
+
   const headerRef = useRef<HTMLElement>(null)
 
-  const active = useActiveSection(useMemo(() => nav.map((n) => n.id), []))
+  const observedSection = useActiveSection(useMemo(() => nav.map((n) => n.id), []))
+  const routeSection = sectionFromPath(urlPathname)
+  const active = routeSection ?? observedSection
+
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
 
   useEffect(() => {
     const el = headerRef.current
@@ -328,6 +302,7 @@ function Header({
           panel (see the dropdown below), not on the bar. */}
       <header
         ref={headerRef}
+        data-hydrated={hydrated ? "true" : "false"}
         className="fixed top-0 left-0 right-0 z-50 bg-navy-3 text-ivory"
       >
         <div
@@ -361,7 +336,9 @@ function Header({
                 <div key={n.id} className="group relative">
                   <a
                     href={navHref(n)}
-                    aria-current={on ? "true" : undefined}
+                    aria-current={
+                      on ? (routeSection ? "page" : "location") : undefined
+                    }
                     aria-haspopup={pages.length > 0 || undefined}
                     className={`relative flex items-center gap-1.5 px-4 py-2 text-label tracking-cta uppercase transition-colors ${
                       on ? "text-ivory" : "text-ivory/60 hover:text-ivory"
@@ -424,7 +401,7 @@ function Header({
                             {pages.map((p) => (
                               <li key={p.slug}>
                                 <a
-                                  href={p.path}
+                                  href={canonicalPath(p.path)}
                                   className="group/p flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-ivory/[0.06]"
                                 >
                                   <span className="flex items-center gap-2 text-sm tracking-normal text-ivory/85 normal-case transition-colors group-hover/p:text-ivory">
@@ -473,7 +450,7 @@ function Header({
               <LangSwitch lang={lang} setLang={setLang} dark />
             </div>
             <a
-              href={contactEmail ? `mailto:${contactEmail}` : "/contact"}
+              href={contactEmail ? `mailto:${contactEmail}` : canonicalPath("/contact")}
               className="hidden bg-gold-light px-5 py-2.5 text-label font-medium tracking-cta text-navy uppercase transition hover:bg-ivory min-[1320px]:block"
             >
               {ar ? "تواصل" : "Contact"}
@@ -517,7 +494,7 @@ function Header({
             {audienceItems.map((a) => (
               <a
                 key={a.slug}
-                href={`/hub/${a.slug}`}
+                href={canonicalPath(`/hub/${a.slug}`)}
                 className="shrink-0 rounded-full px-2.5 py-1 text-label text-ivory/60 transition hover:bg-ivory/10 hover:text-ivory min-h-[36px] flex items-center sm:px-3 sm:py-1.5"
               >
                 {ar ? a.ar : a.label}
@@ -569,7 +546,7 @@ function Header({
                     {pages.map((p) => (
                       <a
                         key={p.slug}
-                        href={p.path}
+                        href={canonicalPath(p.path)}
                         onClick={() => setOpen(false)}
                         className="text-sm text-ivory/65 transition hover:text-ivory"
                       >
@@ -585,7 +562,7 @@ function Header({
             {audienceItems.map((a) => (
               <a
                 key={a.slug}
-                href={`/hub/${a.slug}`}
+                href={canonicalPath(`/hub/${a.slug}`)}
                 onClick={() => setOpen(false)}
                 className="rounded-full border border-ivory/15 px-3 py-1.5 text-sm text-ivory/70"
               >
@@ -596,7 +573,7 @@ function Header({
           <div className="mt-auto flex items-center justify-between pt-10">
             <LangSwitch lang={lang} setLang={setLang} dark />
             <a
-              href={contactEmail ? `mailto:${contactEmail}` : "/contact"}
+              href={contactEmail ? `mailto:${contactEmail}` : canonicalPath("/contact")}
               onClick={() => setOpen(false)}
               className="bg-gold-light px-5 py-3 text-xs tracking-cta text-navy uppercase"
             >

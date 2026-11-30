@@ -106,7 +106,7 @@ export const cookiePolicy = {
       id: "contact",
       heading: "Contact",
       body: [
-        "Questions: info@askterramorph.com",
+        "Questions: hello@askterramorph.com",
       ],
     },
   ],

@@ -114,7 +114,6 @@ function Audiences({ lang }: { lang: Lang }) {
       />
       <div className="relative mx-auto max-w-[1320px] px-5 py-24 md:px-10">
         <SectionHead
-          id="for"
           n="01"
           eyebrow={ar ? "لمن هذا" : "Who this is for"}
           title={

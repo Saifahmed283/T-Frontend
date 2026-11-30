@@ -1,0 +1,8 @@
+$kind: http-request
+name: LLMs
+method: GET
+url: '{{base_url}}/llms.txt?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 12000

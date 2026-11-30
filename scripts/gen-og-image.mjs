@@ -89,7 +89,7 @@ const html = `<!doctype html>
     <p class="tagline">Reshaping the ground on which economies stand.</p>
   </div>
   <div class="foot">
-    <span class="left">New Cairo · Egypt</span>
+    <span class="left">Heliopolis, Cairo · Egypt</span>
     <span class="right">askterramorph.com</span>
   </div>
 </body>

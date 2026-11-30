@@ -44,10 +44,7 @@ export function CauseExhibition({ lang }: { lang: Lang }) {
   const trust = Math.round((lit / nodes.length) * 100)
 
   return (
-    <section
-      id="cause"
-      className="relative scroll-mt-40 overflow-hidden bg-navy text-ivory"
-    >
+    <section className="relative overflow-hidden bg-navy text-ivory">
       <Contours className="absolute inset-0 h-full w-full" opacity={0.08} />
       <div className="relative mx-auto grid max-w-[1320px] gap-12 px-5 py-24 md:px-10 lg:grid-split-tall">
         <div className="flex flex-col">

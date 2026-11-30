@@ -1722,7 +1722,7 @@ export const PAGES_AR: Record<string, PageAr> = {
         items: [
           {
             kicker: "المكتب الرئيسي",
-            title: "القاهرة الجديدة، مصر",
+            title: "5 شارع بغداد، هليوبوليس، القاهرة، مصر",
             body: "TerraMorph Advisory LLC · CR No. 184 562 · العنوان لجميع المراسلات الرسمية والمناقصات.",
             meta: "الأحد–الخميس، 09:00–17:00 بتوقيت شرق أوروبا",
             badge: "HQ",

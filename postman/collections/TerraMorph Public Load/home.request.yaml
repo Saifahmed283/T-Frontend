@@ -1,0 +1,8 @@
+$kind: http-request
+name: Home
+method: GET
+url: '{{base_url}}/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 1000

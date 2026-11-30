@@ -291,6 +291,7 @@ export function SearchOverlay({
             ref={ref}
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label={ar ? "ابحث في الموقع" : "Search the site"}
             placeholder={
               ar
                 ? "ابحث في الحالات والموجزات والدورات والجمهور…"

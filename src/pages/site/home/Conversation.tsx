@@ -270,10 +270,7 @@ export function Conversation({ lang }: { lang: Lang }) {
     setSelIdx((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]))
 
   return (
-    <section
-      id="contact"
-      className="relative scroll-mt-40 overflow-hidden bg-navy-3 text-ivory"
-    >
+    <section className="relative overflow-hidden bg-navy-3 text-ivory">
       <Contours className="absolute inset-0 h-full w-full" opacity={0.1} />
       <div className="relative mx-auto grid max-w-[1320px] gap-8 px-4 py-12 sm:gap-10 sm:px-5 sm:py-16 md:px-10 md:py-24 lg:grid-split-wide lg:gap-14">
         <div>
@@ -377,7 +374,7 @@ export function Conversation({ lang }: { lang: Lang }) {
                   <span className="block text-sm text-ivory/80">
                     {ar ? "أوافق على " : "I accept the "}
                     <a
-                      href="/legal/privacy-policy"
+                      href="/legal/privacy-policy/"
                       className="underline decoration-gold-light underline-offset-2 hover:text-ivory"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -386,7 +383,7 @@ export function Conversation({ lang }: { lang: Lang }) {
                     </a>{" "}
                     {ar ? " و " : " and "}
                     <a
-                      href="/legal/terms-of-service"
+                      href="/legal/terms-of-service/"
                       className="underline decoration-gold-light underline-offset-2 hover:text-ivory"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -414,6 +411,7 @@ export function Conversation({ lang }: { lang: Lang }) {
                   type="email"
                   autoComplete="email"
                   inputMode="email"
+                  aria-label={ar ? "البريد الإلكتروني للعمل" : "Work email address"}
                   placeholder="you@organisation.org"
                   className="min-w-0 flex-1 bg-transparent py-3 text-base placeholder:text-ivory/30 focus:outline-none sm:py-4 sm:text-lg"
                 />
@@ -460,8 +458,8 @@ export function Conversation({ lang }: { lang: Lang }) {
 
                   [
                     "المسؤول",
-                    "mbaraka@askterramorph.com",
-                    "mailto:mbaraka@askterramorph.com",
+                    "hello@askterramorph.com",
+                    "mailto:hello@askterramorph.com",
                   ],
 
                   [
@@ -483,8 +481,8 @@ export function Conversation({ lang }: { lang: Lang }) {
 
                   [
                     "Admin",
-                    "mbaraka@askterramorph.com",
-                    "mailto:mbaraka@askterramorph.com",
+                    "hello@askterramorph.com",
+                    "mailto:hello@askterramorph.com",
                   ],
 
                   [

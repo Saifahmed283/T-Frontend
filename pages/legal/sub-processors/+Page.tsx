@@ -157,8 +157,8 @@ export default function SubProcessorsPage() {
               </span>
               <span>
                 Email:
-                <a href="mailto:info@askterramorph.com" className="underline decoration-gold underline-offset-2 hover:text-navy font-medium">
-                  info@askterramorph.com
+                <a href="mailto:hello@askterramorph.com" className="underline decoration-gold underline-offset-2 hover:text-navy font-medium">
+                  hello@askterramorph.com
                 </a>
               </span>
             </p>
@@ -166,7 +166,7 @@ export default function SubProcessorsPage() {
               <span className="flex-shrink-0 text-gold-strong" aria-hidden="true">
                 📮
               </span>
-              <span>{ar ? "شركة تيرامورف للاستشارات ذ.م.م، القاهرة الجديدة، مصر" : "TerraMorph Advisory LLC, New Cairo, Egypt"}</span>
+              <span>{ar ? "شركة تيرامورف للاستشارات ذ.م.م، 5 شارع بغداد، هليوبوليس، القاهرة، مصر" : "TerraMorph Advisory LLC, 5 Baghdad St., Heliopolis, Cairo, Egypt"}</span>
             </p>
             <p className="flex items-start gap-3">
               <span className="flex-shrink-0 text-gold-strong" aria-hidden="true">

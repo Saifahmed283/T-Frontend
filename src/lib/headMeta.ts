@@ -1,5 +1,6 @@
 import { pageForPath, pageBySlug, columnMeta } from "@/content/pages"
 import { hubBySlug } from "@/content/hubs"
+import { canonicalPath } from "@/content/publicRoutes"
 import { SECTION_PATHS } from "@/lib/routes"
 import { localizedPage, columnLabelAr, columnMetaAr } from "@/content/pages.i18n"
 import { localizedHub } from "@/content/hubs.i18n"
@@ -17,7 +18,7 @@ export const SECTIONS: Record<string, { title: string; description: string }> = 
   "/": {
     title: "TerraMorph — Strategy, Policy & Transformation Advisory | Egypt",
     description:
-      "TerraMorph advises governments, institutions and social enterprises in Egypt and across borders on strategy, policy and transformation — with named, dated engagements behind every claim.",
+      "Strategy, policy and transformation advisory for governments and institutions in Egypt and MENA, backed by dated evidence.",
   },
   "/for": {
     title: "Who we serve | TerraMorph",
@@ -77,6 +78,22 @@ export const SECTIONS: Record<string, { title: string; description: string }> = 
     title: "Cookie Policy | TerraMorph",
     description: "How we use cookies and similar technologies, and how to manage your preferences.",
   },
+  "/legal/dmca-policy": {
+    title: "DMCA Policy | TerraMorph",
+    description: "How to submit a copyright notice or counter-notice to TerraMorph.",
+  },
+  "/legal/sub-processors": {
+    title: "Sub-processors | TerraMorph",
+    description: "The sub-processors TerraMorph uses to deliver its services, and what each one does.",
+  },
+  "/data-request": {
+    title: "Data Subject Request | TerraMorph",
+    description: "Exercise your data protection rights under GDPR and Egypt PDPL.",
+  },
+  "/unsubscribe": {
+    title: "Unsubscribe | TerraMorph",
+    description: "Manage your TerraMorph email subscription preferences.",
+  },
   "/dashboard": {
     title: "Dashboard | TerraMorph",
     description: "The TerraMorph client portal and content workspace.",
@@ -95,7 +112,7 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
   "/": {
     title: "تيرامورف — استشارات الاستراتيجية والسياسات والتحول | مصر",
     description:
-      "تيرامورف تقدّم المشورة للحكومات والمؤسسات والمشروعات الاجتماعية في مصر وخارجها في الاستراتيجية والسياسات والتحول — بأعمال موثّقة ومؤرخة خلف كل ادعاء.",
+      "استشارات استراتيجية وسياسات وتحول للحكومات والمؤسسات في مصر والمنطقة، مدعومة بأدلة موثّقة ومؤرخة.",
   },
   "/for": {
     title: "من نخدمه | TerraMorph",
@@ -156,6 +173,22 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
     description:
       "كيف نستخدم ملفات تعريف الارتباط والتقنيات المشابهة، وكيف تدير تفضيلاتك.",
   },
+  "/legal/dmca-policy": {
+    title: "سياسة DMCA | TerraMorph",
+    description: "كيفية تقديم إشعار حقوق نسخ أو إشعار مضاد إلى تيرامورف.",
+  },
+  "/legal/sub-processors": {
+    title: "المعالجون الفرعيون | TerraMorph",
+    description: "المعالجون الفرعيون الذين تستخدمهم تيرامورف لتقديم خدماتها، ودور كل منهم.",
+  },
+  "/data-request": {
+    title: "طلب حقوق صاحب البيانات | TerraMorph",
+    description: "مارس حقوقك في حماية البيانات بموجب GDPR وقانون حماية البيانات الشخصية المصري.",
+  },
+  "/unsubscribe": {
+    title: "إلغاء الاشتراك | TerraMorph",
+    description: "إدارة تفضيلات اشتراكك في رسائل تيرامورف الإلكترونية.",
+  },
 }
 
 export type Resolved = {
@@ -179,10 +212,19 @@ export function resolve(pathname: string, lang: Lang): Resolved {
   const section = SECTIONS[path]
   if (section) {
     const localized = ar ? (SECTIONS_AR[path] ?? section) : section
+    const legalParent = ar ? SECTIONS_AR["/legal"] : SECTIONS["/legal"]
+    const trail =
+      path === "/"
+        ? undefined
+        : path.startsWith("/legal/")
+          ? [
+              { name: stripBrand(legalParent.title), path: canonicalPath("/legal") },
+              { name: stripBrand(localized.title), path: canonicalPath(path) },
+            ]
+          : [{ name: stripBrand(localized.title), path: canonicalPath(path) }]
     return {
       ...localized,
-      trail:
-        path === "/" ? undefined : [{ name: stripBrand(localized.title), path }],
+      trail,
       localBusiness: path === "/" || path === "/contact",
     }
   }
@@ -200,8 +242,8 @@ export function resolve(pathname: string, lang: Lang): Resolved {
         title: `${page.label} | ${BRAND}`,
         description: page.meta ?? (ar ? columnMetaAr[page.column] : "") ?? "",
         trail: [
-          { name: sectionTitle, path: sectionPath },
-          { name: page.label, path },
+          { name: sectionTitle, path: canonicalPath(sectionPath) },
+          { name: page.label, path: canonicalPath(path) },
         ],
       }
     }
@@ -215,8 +257,8 @@ export function resolve(pathname: string, lang: Lang): Resolved {
         title: `${hub.label} | ${BRAND}`,
         description: hub.meta,
         trail: [
-          { name: ar ? "من نخدمه" : "Who we serve", path: "/for" },
-          { name: hub.label, path },
+          { name: ar ? "من نخدمه" : "Who we serve", path: canonicalPath("/for") },
+          { name: hub.label, path: canonicalPath(path) },
         ],
       }
     }

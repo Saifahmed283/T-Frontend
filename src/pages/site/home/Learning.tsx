@@ -98,10 +98,9 @@ function Learning({ lang }: { lang: Lang }) {
   ))
 
   return (
-    <section id="learning" className="relative mx-auto container section-pad">
+    <section className="relative mx-auto container section-pad">
       <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-5 sm:py-16 md:px-10 md:py-24">
         <Head
-          id="learning"
           n="05"
           eyebrow={ar ? "تعلّم TerraMorph" : "TerraMorph Learning"}
           title={

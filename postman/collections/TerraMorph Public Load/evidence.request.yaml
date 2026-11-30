@@ -1,0 +1,8 @@
+$kind: http-request
+name: Evidence
+method: GET
+url: '{{base_url}}/evidence/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 3000

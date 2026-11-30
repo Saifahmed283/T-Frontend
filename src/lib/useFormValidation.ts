@@ -19,7 +19,7 @@
  *   </form>
  */
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useId, useMemo, useRef, useState } from "react"
 
 export type Validator = (value: unknown, values: Record<string, unknown>) => string | null
 
@@ -89,6 +89,14 @@ export function useFormValidation({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
 
+  /* React gives every form instance a stable id. Scoping field ids prevents
+     duplicate DOM ids when several forms are mounted on the same page. */
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "")
+  const fieldId = useCallback(
+    (name: string) => (uid ? `${uid}-${name}` : name),
+    [uid],
+  )
+
   const allErrors = useMemo(() => {
     const next: Record<string, string> = {}
     for (const [name, config] of Object.entries(configRef.current)) {
@@ -115,7 +123,7 @@ export function useFormValidation({
     [allErrors],
   )
 
-  const errorId = useCallback((name: string) => `field-error-${name}`, [])
+  const errorId = useCallback((name: string) => `${fieldId(name)}-error`, [fieldId])
 
   const setValue = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }))
@@ -198,7 +206,7 @@ export function useFormValidation({
 
   const input = useCallback(
     (name: string): FieldProps => ({
-      id: name,
+      id: fieldId(name),
       name,
       value: typeof values[name] === "string" ? (values[name] as string) : "",
       onChange: onChange(name),
@@ -206,12 +214,12 @@ export function useFormValidation({
       "aria-invalid": error(name) ? true : undefined,
       "aria-describedby": error(name) ? errorId(name) : undefined,
     }),
-    [error, errorId, markTouched, onChange, validateOnBlur, values],
+    [error, errorId, fieldId, markTouched, onChange, validateOnBlur, values],
   )
 
   const checkbox = useCallback(
     (name: string): CheckboxProps => ({
-      id: name,
+      id: fieldId(name),
       name,
       checked: values[name] === true,
       onChange: onChange(name),
@@ -219,7 +227,7 @@ export function useFormValidation({
       "aria-invalid": error(name) ? true : undefined,
       "aria-describedby": error(name) ? errorId(name) : undefined,
     }),
-    [error, errorId, markTouched, onChange, values],
+    [error, errorId, fieldId, markTouched, onChange, values],
   )
 
   const formProps: FormProps = {

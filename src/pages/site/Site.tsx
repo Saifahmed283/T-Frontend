@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react"
 
 import IntroSequence from "./components/IntroSequence"
 
@@ -24,7 +30,6 @@ import { Hub } from "./components/Hub"
 
 import { DetailPage } from "./pages/DetailPage"
 
-import { MorpheWidget } from "@/components/morphe"
 import { useCookieConsent } from "@/components/ui/CookieBanner"
 import SectionRail from "@/components/ui/SectionRail"
 
@@ -96,6 +101,25 @@ export default function Site(props: Props) {
   // stays hidden so it never sits on top of the consent layer.
   const chatVisible = consentMounted && !showBanner && !introVisible
 
+  /* Morphe pulls framer-motion and the whole chat UI. It is hidden until the
+     intro and consent gate clear, so load it only then instead of shipping it
+     in the initial marketing bundle. */
+  const [MorpheWidget, setMorpheWidget] = useState<ComponentType<{ lang: Lang }> | null>(null)
+  const morpheLoaded = useRef(false)
+
+  useEffect(() => {
+    if (!chatVisible || morpheLoaded.current) return
+    let alive = true
+    void import("@/components/morphe/MorpheWidget").then((mod) => {
+      if (!alive) return
+      morpheLoaded.current = true
+      setMorpheWidget(() => mod.default)
+    })
+    return () => {
+      alive = false
+    }
+  }, [chatVisible])
+
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>
       <IntroSequence
@@ -146,7 +170,7 @@ export default function Site(props: Props) {
         )}
       </main>
       <Footer lang={props.lang} />
-      {chatVisible && <MorpheWidget lang={props.lang} />}
+      {chatVisible && MorpheWidget && <MorpheWidget lang={props.lang} />}
       <SectionRail lang={props.lang} />
     </div>
   )

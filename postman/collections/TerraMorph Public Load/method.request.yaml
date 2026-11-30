@@ -1,0 +1,8 @@
+$kind: http-request
+name: Method
+method: GET
+url: '{{base_url}}/method/?cb={{cacheBust}}'
+queryParams:
+  - key: cb
+    value: '{{cacheBust}}'
+order: 4000

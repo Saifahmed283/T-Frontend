@@ -401,14 +401,14 @@ function CookieBannerUI({
 
         <p className="border-t border-line px-4 pb-4 text-center text-xs text-slate-strong sm:px-5 sm:pb-5">
           <a
-            href="/legal/cookie-policy"
+            href="/legal/cookie-policy/"
             className="underline decoration-gold underline-offset-2 hover:text-navy"
           >
             {ar ? "سياسة ملفات تعريف الارتباط" : "Cookie Policy"}
           </a>{" "}
           ·{" "}
           <a
-            href="/legal/privacy-policy"
+            href="/legal/privacy-policy/"
             className="underline decoration-gold underline-offset-2 hover:text-navy"
           >
             {ar ? "سياسة الخصوصية" : "Privacy Policy"}
