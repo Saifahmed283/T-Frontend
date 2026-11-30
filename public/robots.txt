@@ -3,4 +3,10 @@ Allow: /
 Disallow: /dashboard
 Disallow: /reset-password
 
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Gemini
+Allow: /
+
 Sitemap: https://askterramorph.com/sitemap.xml
