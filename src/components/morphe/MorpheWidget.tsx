@@ -365,7 +365,6 @@ export default function MorpheWidget({ lang = "en" }: { lang?: Lang }) {
   const [promptsAtStart, setPromptsAtStart] = useState(true);
   const [promptsAtEnd, setPromptsAtEnd] = useState(false);
   const [thinkingIndex, setThinkingIndex] = useState(0);
-
   const thinkingPhrases = useMemo(
     () => ar
       ? ["أقرأ ما بين السطور…", "أربط هذا بهندسة LDIA…", "أصوغ الخطوة التالية…", "أراجع ما نعرفه بالفعل…"]

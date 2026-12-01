@@ -12,11 +12,12 @@ const LETTERS = "TERRAMORPH".split("")
 
 type Props = {
   onDone: () => void
+  onReveal?: () => void
   enabled: boolean
   lang: Lang
 }
 
-export default function IntroSequence({ onDone, enabled, lang }: Props) {
+export default function IntroSequence({ onDone, onReveal, enabled, lang }: Props) {
   const ar = lang === "ar"
 
   /* Start as `undecided` and render nothing. sessionStorage is only touched in
@@ -29,6 +30,11 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
     setPhase("done")
     onDone()
   }, [onDone])
+
+  const reveal = useCallback(() => {
+    setPhase("revealing")
+    onReveal?.()
+  }, [onReveal])
 
   useEffect(() => {
     let seen = false
@@ -58,7 +64,7 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
   useEffect(() => {
     if (phase === "playing") {
       const skipTimer = window.setTimeout(() => setSkipEnabled(true), 1000)
-      const revealTimer = window.setTimeout(() => setPhase("revealing"), 2900)
+      const revealTimer = window.setTimeout(reveal, 2900)
       return () => {
         window.clearTimeout(skipTimer)
         window.clearTimeout(revealTimer)
@@ -74,7 +80,7 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
       const doneTimer = window.setTimeout(finish, 500)
       return () => window.clearTimeout(doneTimer)
     }
-  }, [phase, finish])
+  }, [phase, finish, reveal])
 
   useEffect(() => {
     if (phase !== "playing" && phase !== "revealing" && phase !== "reduced") {
@@ -89,8 +95,8 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
 
   const skip = useCallback(() => {
     if (!skipEnabled || phase !== "playing") return
-    setPhase("revealing")
-  }, [skipEnabled, phase])
+    reveal()
+  }, [skipEnabled, phase, reveal])
 
   useEffect(() => {
     if (phase !== "playing") return

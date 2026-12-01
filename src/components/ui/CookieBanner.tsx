@@ -442,12 +442,12 @@ function CookiePreferencesModal({ open, onClose }: { open: boolean; onClose: () 
         key: "analytics" as const,
         title: ar ? "ملفات تعريف الإحصائيات" : "Analytics Cookies",
         description: ar
-          ? "تساعدنا في فهم كيفية تفاعل الزوار مع موقعنا (مُعرّضات بشكل مستعار)."
-          : "Help us understand how visitors interact with our site (pseudonymised).",
+          ? "تساعدنا في فهم التفاعل وتسمح لمورفي بتكييف إرشاده داخل الجلسة (بصورة مستعارة)."
+          : "Help us understand interactions and let Morphe adapt guidance within the session (pseudonymised).",
         icon: Cookie,
         items: ar
-          ? ["مشاهدات الصفحات، المحيل، وقت البقاء", "عنوان IP مستعار (مُخفي)", "لا تحتوي على معرفات شخصية"]
-          : ["Page views, referrer, dwell time", "Pseudonymised IP address", "No personal identifiers"],
+          ? ["مشاهدات الصفحات، المحيل، وقت البقاء", "تكيّف مورفي داخل علامة التبويب فقط", "لا تحتوي على معرفات شخصية"]
+          : ["Page views, referrer, dwell time", "Morphe adapts within this tab only", "No personal identifiers"],
       },
       {
         key: "marketing" as const,

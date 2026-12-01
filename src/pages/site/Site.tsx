@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentType,
 } from "react"
 
 import IntroSequence from "./components/IntroSequence"
@@ -32,6 +31,8 @@ import { DetailPage } from "./pages/DetailPage"
 
 import { useCookieConsent } from "@/components/ui/CookieBanner"
 import SectionRail from "@/components/ui/SectionRail"
+import MorpheExperience from "@/components/morphe/MorpheExperience"
+import { MorpheSiteGuide } from "@/components/morphe/MorpheSiteGuide"
 
 import type { SectionId } from "@/lib/routes"
 
@@ -55,12 +56,13 @@ type Props = {
 
 export default function Site(props: Props) {
   const { section } = props
-  const { showBanner, mounted: consentMounted } = useCookieConsent()
+  const { showBanner, mounted: consentMounted, consent } = useCookieConsent()
 
-  /* The intro owns its own session gate; Site only needs to know when it has
-     finished so the chatbot can come back. Starts true so prerendered HTML is
-     stable — IntroSequence renders nothing until its mount effect decides. */
-  const [introVisible, setIntroVisible] = useState(true)
+  const [introDone, setIntroDone] = useState(false)
+  const [experienceVisible, setExperienceVisible] = useState(false)
+  const [experienceStartsInWorkspace, setExperienceStartsInWorkspace] =
+    useState(false)
+  const [experiencePrompt, setExperiencePrompt] = useState("")
 
   const mounted = useRef(false)
 
@@ -92,44 +94,41 @@ export default function Site(props: Props) {
     mounted.current = true
   }, [section, props.hub, props.page])
 
-  const onIntroDone = useCallback(() => setIntroVisible(false), [])
-
   const introEnabled = !props.section && !props.hub && !props.page && !props.children
+  const showExperience =
+    experienceVisible && consentMounted && !showBanner
+  const showSiteGuide =
+    introDone && consentMounted && !showBanner && !experienceVisible
 
-  // Only reveal the chatbot after the cookie banner has been dismissed
-  // (consent given or already saved). While the banner is up, the widget
-  // stays hidden so it never sits on top of the consent layer.
-  const chatVisible = consentMounted && !showBanner && !introVisible
+  const onIntroDone = useCallback(() => setIntroDone(true), [])
+  const onIntroReveal = useCallback(() => setExperienceVisible(true), [])
 
-  /* Morphe pulls framer-motion and the whole chat UI. It is hidden until the
-     intro and consent gate clear, so load it only then instead of shipping it
-     in the initial marketing bundle. */
-  const [MorpheWidget, setMorpheWidget] = useState<ComponentType<{ lang: Lang }> | null>(null)
-  const morpheLoaded = useRef(false)
+  const closeExperience = useCallback(() => {
+    setExperienceVisible(false)
+    setExperienceStartsInWorkspace(false)
+    setExperiencePrompt("")
+    window.requestAnimationFrame(() => {
+      document.getElementById("main")?.focus()
+    })
+  }, [])
 
   useEffect(() => {
-    if (!chatVisible || morpheLoaded.current) return
-    let alive = true
-    void import("@/components/morphe/MorpheWidget").then((mod) => {
-      if (!alive) return
-      morpheLoaded.current = true
-      setMorpheWidget(() => mod.default)
-    })
-    return () => {
-      alive = false
-    }
-  }, [chatVisible])
+    if (!introEnabled || !introDone || !consentMounted || showBanner) return
+    setExperienceStartsInWorkspace(false)
+    setExperienceVisible(true)
+  }, [consentMounted, introDone, introEnabled, showBanner])
 
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>
       <IntroSequence
         onDone={onIntroDone}
+        onReveal={onIntroReveal}
         enabled={introEnabled}
         lang={props.lang}
       />
       <Header {...props} />
       <div style={{ height: "var(--tm-header-h)" }} aria-hidden />
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         {props.children ? (
           props.children
         ) : props.page ? (
@@ -170,8 +169,27 @@ export default function Site(props: Props) {
         )}
       </main>
       <Footer lang={props.lang} />
-      {chatVisible && MorpheWidget && <MorpheWidget lang={props.lang} />}
       <SectionRail lang={props.lang} />
+      {showExperience ? (
+        <MorpheExperience
+          lang={props.lang}
+          setLang={props.setLang}
+          initialEntered={experienceStartsInWorkspace}
+          initialPrompt={experiencePrompt}
+          onExplore={closeExperience}
+        />
+      ) : null}
+      {showSiteGuide ? (
+        <MorpheSiteGuide
+          lang={props.lang}
+          analyticsEnabled={consent?.analytics ?? false}
+          onOpen={(prompt) => {
+            setExperiencePrompt(prompt ?? "")
+            setExperienceStartsInWorkspace(true)
+            setExperienceVisible(true)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

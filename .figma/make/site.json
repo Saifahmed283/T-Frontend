@@ -1,0 +1,10 @@
+{
+  "description": "Helps teams verify and prepare newly imported projects for deployment and preview, ensuring setup is ready before publishing.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
