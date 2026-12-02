@@ -79,6 +79,26 @@ describe("MorpheSiteGuide", () => {
     })
   })
 
+  it("appears instantly in the lower-right corner instead of crossing the hero", () => {
+    const { container } = render(
+      <>
+        <section id="for">Who TerraMorph serves</section>
+        <MorpheSiteGuide lang="en" onOpen={vi.fn()} />
+      </>,
+    )
+    const guide = container.querySelector(".morphe-roaming-guide")
+
+    expect(gsapMocks.to).not.toHaveBeenCalled()
+    expect(gsapMocks.set).toHaveBeenCalledWith(
+      guide,
+      expect.objectContaining({
+        x: window.innerWidth - 154 - 24,
+        y: window.innerHeight - 200 - 28,
+        autoAlpha: 1,
+      }),
+    )
+  })
+
   it("keeps the tutorial optional and opens it from the Morphe briefing", async () => {
     const user = userEvent.setup()
     render(

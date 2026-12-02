@@ -109,6 +109,11 @@ describe("MorpheExperience", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Thinking through your question.",
     )
+    expect(document.querySelector(".morphe-chat__companion")).toHaveAttribute(
+      "data-state",
+      "thinking",
+    )
+    expect(document.querySelector(".morphe-flight")).not.toBeInTheDocument()
     await act(async () => {
       resolveResponse({
         session_id: "session-1",
@@ -137,6 +142,10 @@ describe("MorpheExperience", () => {
         ".morphe-chat__companion-character .morphe-character[data-state='speaking']",
       ),
     )
+    expect(document.querySelector(".morphe-chat__companion")).toHaveAttribute(
+      "data-state",
+      "speaking",
+    )
     expect(
       document.querySelector(
         ".morphe-chat__companion-character .morphe-character svg",
@@ -149,11 +158,7 @@ describe("MorpheExperience", () => {
     expect(
       screen.getByRole("link", { name: "LDIA practice guide" }),
     ).toHaveAttribute("target", "_blank")
-    expect(document.querySelector(".morphe-flight")).toBeInTheDocument()
-    expect(document.querySelector(".morphe-experience")).toHaveAttribute(
-      "data-focused",
-      "true",
-    )
+    expect(document.querySelector(".morphe-flight")).not.toBeInTheDocument()
 
     const stored = JSON.parse(
       localStorage.getItem(CONVERSATIONS_KEY) ?? "[]",

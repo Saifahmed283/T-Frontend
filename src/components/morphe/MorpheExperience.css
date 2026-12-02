@@ -60,43 +60,6 @@
     0 0 0 15rem rgb(181 154 103 / 0.008);
 }
 
-.morphe-experience[data-focused="true"] .morphe-experience__ambient {
-  filter: saturate(1.16) brightness(1.08);
-  transition: filter 900ms ease;
-}
-
-.morphe-experience[data-focused="true"] .morphe-experience__ambient::before {
-  border-color: rgb(181 154 103 / 0.12);
-  animation: morphe-focus-breathe 5.5s ease-in-out infinite;
-}
-
-.morphe-experience[data-focused="true"] .morphe-experience__depth i {
-  animation: morphe-focus-plane 8s ease-in-out infinite alternate;
-}
-
-.morphe-experience[data-focused="true"] .morphe-experience__depth i:nth-child(2) {
-  animation-delay: -2.6s;
-}
-
-.morphe-experience[data-focused="true"] .morphe-experience__depth i:nth-child(3) {
-  animation-delay: -5.2s;
-}
-
-.morphe-flight {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 0;
-  width: clamp(4.5rem, 8vw, 7rem);
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-.morphe-flight .morphe-character {
-  width: 100%;
-}
-
 .morphe-experience__depth {
   position: absolute;
   z-index: 0;
@@ -129,7 +92,6 @@
   --morphe-gaze-x: 0px;
   --morphe-gaze-y: 0px;
   --morphe-turn: 0deg;
-  --morphe-pitch: 0deg;
   --morphe-lift: 0px;
   --morphe-parallax-x: 0px;
   --morphe-parallax-y: 0px;
@@ -161,7 +123,6 @@
 .morphe-character__arm,
 .morphe-character__shell,
 .morphe-character__aura,
-.morphe-character__face-grid,
 .morphe-character__expression,
 .morphe-character__eyes,
 .morphe-character__voice,
@@ -177,11 +138,7 @@
 
 .morphe-character__presence {
   transform-origin: 50% 50%;
-  transform:
-    perspective(700px)
-    rotateY(var(--morphe-turn))
-    rotateX(var(--morphe-pitch))
-    scale(var(--morphe-depth));
+  transform: rotate(var(--morphe-turn)) scale(var(--morphe-depth));
   transition: filter 280ms ease;
 }
 
@@ -224,14 +181,6 @@
   opacity: calc(.12 + var(--morphe-proximity) * .24);
   transform: scale(calc(.96 + var(--morphe-proximity) * .05));
   transition: opacity 300ms ease;
-}
-
-.morphe-character__face-grid {
-  transform: translate(
-    calc(var(--morphe-parallax-x) * .35),
-    calc(var(--morphe-parallax-y) * .35)
-  );
-  transition: opacity 280ms ease;
 }
 
 .morphe-character__intelligence-arc {
@@ -1188,7 +1137,46 @@
 }
 
 .morphe-chat__companion-character {
+  position: relative;
+  display: grid;
   width: 4.25rem;
+  place-items: center;
+  isolation: isolate;
+}
+
+.morphe-chat__companion-character::before {
+  position: absolute;
+  z-index: -1;
+  inset: -0.3rem;
+  color: var(--mx-brass-light);
+  background:
+    linear-gradient(currentColor 0 0) top left / 0.65rem 1px no-repeat,
+    linear-gradient(currentColor 0 0) top left / 1px 0.65rem no-repeat,
+    linear-gradient(currentColor 0 0) top right / 0.65rem 1px no-repeat,
+    linear-gradient(currentColor 0 0) top right / 1px 0.65rem no-repeat,
+    linear-gradient(currentColor 0 0) bottom left / 0.65rem 1px no-repeat,
+    linear-gradient(currentColor 0 0) bottom left / 1px 0.65rem no-repeat,
+    linear-gradient(currentColor 0 0) bottom right / 0.65rem 1px no-repeat,
+    linear-gradient(currentColor 0 0) bottom right / 1px 0.65rem no-repeat;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.morphe-chat__companion[data-state="thinking"] .morphe-chat__companion-character::before {
+  animation: morphe-track-focus 1.8s ease-in-out infinite;
+  opacity: 0.72;
+}
+
+.morphe-chat__companion[data-state="speaking"] .morphe-chat__companion-character::before {
+  opacity: 0.45;
+}
+
+@keyframes morphe-track-focus {
+  50% {
+    opacity: 0.38;
+  }
 }
 
 .morphe-chat__thread article {
@@ -1473,16 +1461,6 @@
 
 .morphe-composer__error {
   color: #f4b5ad;
-}
-
-@keyframes morphe-focus-breathe {
-  0%, 100% { transform: scale(0.96); opacity: 0.55; }
-  50% { transform: scale(1.035); opacity: 1; }
-}
-
-@keyframes morphe-focus-plane {
-  from { transform: rotateX(68deg) rotateZ(-7deg) translate3d(-5px, 3px, -24px); opacity: 0.45; }
-  to { transform: rotateX(68deg) rotateZ(2deg) translate3d(6px, -4px, 24px); opacity: 1; }
 }
 
 @keyframes morphe-mic-pulse {

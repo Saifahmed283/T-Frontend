@@ -128,6 +128,7 @@ export function MorpheSiteGuide({
   const rootRef = useRef<HTMLDivElement>(null)
   const hintTimerRef = useRef<number | null>(null)
   const vanishedRef = useRef(false)
+  const hasDockedRef = useRef(false)
   const movingRef = useRef(false)
   const hoveredRef = useRef(false)
   const lastPositionRef = useRef({ x: 0, y: 0 })
@@ -183,11 +184,24 @@ export function MorpheSiteGuide({
     if (vanishedRef.current) showImmediatelyRef.current()
     const mobile = window.innerWidth < 720
     const width = mobile ? 82 : 154
-    const height = mobile ? 104 : 160
+    const height = mobile ? 114 : 200
     const minX = 12
     const minY = mobile ? 88 : 72
     const maxX = Math.max(12, window.innerWidth - width - (mobile ? 8 : 24))
     const maxY = Math.max(96, window.innerHeight - height - (mobile ? 12 : 28))
+    if (!hasDockedRef.current) {
+      hasDockedRef.current = true
+      lastPositionRef.current = { x: maxX, y: maxY }
+      setSide("end")
+      gsap.set(root, {
+        x: maxX,
+        y: maxY,
+        rotation: 0,
+        scale: 1,
+        autoAlpha: 1,
+      })
+      return
+    }
     const currentXValue = Number(gsap.getProperty(root, "x"))
     const currentYValue = Number(gsap.getProperty(root, "y"))
     const currentX = Number.isFinite(currentXValue) ? currentXValue : maxX * 0.5

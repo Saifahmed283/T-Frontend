@@ -11,7 +11,7 @@ import {
 import { Badge, Figure, LiveStatus } from "@/components/ui"
 import {
   mapAudience,
-  usePublicItem,
+  usePublicCollection,
   type LiveAudience,
 } from "@/lib/publicContent"
 import type { Lang } from "../types"
@@ -69,7 +69,11 @@ function Hub({
 }) {
   const ar = lang === "ar"
   const [req, setReq] = useState<RequestConfig | null>(null)
-  const { item } = usePublicItem("audiences", slug)
+  const { items, live } = usePublicCollection("audiences", {
+    pageSize: 20,
+    pollMs: 0,
+  })
+  const item = live ? items.find((candidate) => candidate.slug === slug) : null
   const baseHub = localizedHub(hubBySlug[slug] ?? hubs[0], lang)
   const hub = item ? withLiveAudience(baseHub, mapAudience(item), ar) : baseHub
 

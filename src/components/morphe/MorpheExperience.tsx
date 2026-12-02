@@ -91,83 +91,6 @@ type Props = {
   initialPrompt?: string
 }
 
-function MorpheFlight({
-  sequence,
-  paused,
-  rtl,
-}: {
-  sequence: number
-  paused: boolean
-  rtl: boolean
-}) {
-  const characterRef = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    const character = characterRef.current
-    if (
-      !character ||
-      !sequence ||
-      paused ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return
-    }
-
-    const width = window.innerWidth
-    const height = window.innerHeight
-    const tween = gsap.fromTo(
-      character,
-      {
-        autoAlpha: 0,
-        x: rtl ? width + 140 : -140,
-        y: height * 0.72,
-        rotation: rtl ? 18 : -18,
-        scale: 0.55,
-      },
-      {
-        keyframes: [
-          {
-            x: rtl ? width * 0.72 : width * 0.28,
-            y: height * 0.2,
-            rotation: rtl ? -7 : 7,
-            autoAlpha: 0.94,
-            scale: 0.92,
-            duration: 0.72,
-            ease: "power2.out",
-          },
-          {
-            x: rtl ? width * 0.32 : width * 0.68,
-            y: height * 0.66,
-            rotation: rtl ? 8 : -8,
-            scale: 1,
-            duration: 0.74,
-            ease: "sine.inOut",
-          },
-          {
-            x: rtl ? -140 : width + 140,
-            y: height * 0.24,
-            rotation: rtl ? -14 : 14,
-            autoAlpha: 0,
-            scale: 0.64,
-            duration: 0.72,
-            ease: "power2.in",
-          },
-        ],
-        overwrite: true,
-      },
-    )
-    return () => {
-      tween.kill()
-    }
-  }, [paused, rtl, sequence])
-
-  return (
-    <span ref={characterRef} className="morphe-flight" aria-hidden="true">
-      <MorpheCharacter state="guiding" paused={paused} />
-    </span>
-  )
-}
-
 const SESSION_KEY = "tm_morphe_workspace_session"
 const THREAD_KEY = "tm_morphe_workspace_thread"
 const MEMORY_KEY = "tm_morphe_workspace_memories"
@@ -277,7 +200,6 @@ export default function MorpheExperience({
   const [voiceActive, setVoiceActive] = useState(false)
   const [voiceListening, setVoiceListening] = useState(false)
   const [voiceTranscript, setVoiceTranscript] = useState("")
-  const [flightSequence, setFlightSequence] = useState(0)
   const [rememberDevice, setRememberDevice] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [gatewayCharacterState, setGatewayCharacterState] =
@@ -931,7 +853,6 @@ export default function MorpheExperience({
       setError("")
       setSending(true)
       setCharacterState("thinking")
-      setFlightSequence((sequence) => sequence + 1)
 
       const files = attachments
       setAttachments([])
@@ -1115,13 +1036,6 @@ export default function MorpheExperience({
       ref={rootRef}
       className="morphe-experience"
       data-paused={motionPaused || undefined}
-      data-focused={
-        sending ||
-        voiceActive ||
-        characterState === "thinking" ||
-        characterState === "speaking" ||
-        undefined
-      }
       data-voice-active={voiceActive || undefined}
       data-transition={transitionTarget ?? undefined}
       data-entered={entered || undefined}
@@ -1133,14 +1047,6 @@ export default function MorpheExperience({
         <i />
         <i />
       </div>
-      {entered && view === "chat" && flightSequence > 0 ? (
-        <MorpheFlight
-          key={flightSequence}
-          sequence={flightSequence}
-          paused={motionPaused}
-          rtl={ar}
-        />
-      ) : null}
 
       {!entered ? (
         <main
@@ -1493,7 +1399,10 @@ export default function MorpheExperience({
                     </section>
                   ) : (
                     <div className="morphe-chat__thread" aria-live="polite">
-                      <div className="morphe-chat__companion">
+                      <div
+                        className="morphe-chat__companion"
+                        data-state={characterState}
+                      >
                         <span className="morphe-chat__companion-character">
                           <MorpheCharacter
                             state={characterState}
