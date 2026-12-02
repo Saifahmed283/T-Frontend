@@ -30,8 +30,8 @@ import gsap from "gsap"
 
 import { api, type MorpheChatAttachment } from "@/lib/api"
 import type { Lang } from "@/pages/site/types"
+import { MORPHE_GUIDE_PATH } from "@/lib/morpheRoutes"
 import { MorpheCharacter, type MorpheCharacterState } from "./MorpheCharacter"
-import { MorpheGateway } from "./MorpheGateway"
 import {
   ACTIVE_CONVERSATION_KEY,
   CONVERSATIONS_KEY,
@@ -47,7 +47,6 @@ import {
 import "./MorpheExperience.css"
 
 type WorkspaceView = "chat" | "memory" | "settings"
-type Destination = "morphe" | "site"
 
 type Message = ConversationMessage
 
@@ -88,7 +87,6 @@ type Props = {
   lang: Lang
   setLang: (lang: Lang) => void
   onExplore: () => void
-  initialEntered?: boolean
   initialPrompt?: string
 }
 
@@ -168,7 +166,6 @@ export default function MorpheExperience({
   lang,
   setLang,
   onExplore,
-  initialEntered = false,
   initialPrompt = "",
 }: Props) {
   const ar = lang === "ar"
@@ -178,7 +175,6 @@ export default function MorpheExperience({
   )
   const translateRef = useRef(t)
   translateRef.current = t
-  const [entered, setEntered] = useState(initialEntered)
   const [view, setView] = useState<WorkspaceView>("chat")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
@@ -203,17 +199,10 @@ export default function MorpheExperience({
   const [voiceTranscript, setVoiceTranscript] = useState("")
   const [rememberDevice, setRememberDevice] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
-  const [gatewayCharacterState, setGatewayCharacterState] =
-    useState<MorpheCharacterState>("idle")
-  const [transitionTarget, setTransitionTarget] = useState<Destination | null>(
-    null,
-  )
   const rootRef = useRef<HTMLDivElement>(null)
   const workspaceMainRef = useRef<HTMLElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const transitionTimerRef = useRef<number | null>(null)
-  const settleTimerRef = useRef<number | null>(null)
   const responseTimerRef = useRef<number | null>(null)
   const requestControllerRef = useRef<AbortController | null>(null)
   const conversationsRef = useRef<SavedConversation[]>([])
@@ -225,6 +214,13 @@ export default function MorpheExperience({
   const voiceRestartTimerRef = useRef<number | null>(null)
   const restartRecognitionRef = useRef<() => void>(() => {})
   const sendRef = useRef<(text: string) => void>(() => {})
+
+  /* `/morphe/chat?prompt=…` is read after hydration by the route wrapper, so
+     the composer receives the prompt once it is available without a mismatch
+     between server markup and the first client paint. */
+  useEffect(() => {
+    if (initialPrompt) setInput(initialPrompt)
+  }, [initialPrompt])
 
   useEffect(() => {
     let restoredConversations: SavedConversation[] = []
@@ -431,10 +427,6 @@ export default function MorpheExperience({
   useEffect(() => {
     if (!rootRef.current || motionPaused) return
     const context = gsap.context(() => {
-      /* The gateway choreographs itself in CSS so it can start before this
-         effect runs; only the workspace handoff needs GSAP. */
-      if (!entered) return
-
       gsap.fromTo(".morphe-workspace__main", { autoAlpha: 0, y: 18 }, {
         autoAlpha: 1,
         y: 0,
@@ -443,19 +435,13 @@ export default function MorpheExperience({
       })
     }, rootRef)
     return () => context.revert()
-  }, [entered, motionPaused])
+  }, [motionPaused])
 
   useEffect(() => {
     const previous = document.documentElement.style.overflow
     document.documentElement.style.overflow = "hidden"
     return () => {
       document.documentElement.style.overflow = previous
-      if (transitionTimerRef.current !== null) {
-        window.clearTimeout(transitionTimerRef.current)
-      }
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current)
-      }
       const requestController = requestControllerRef.current
       requestControllerRef.current = null
       requestController?.abort()
@@ -473,45 +459,8 @@ export default function MorpheExperience({
   }, [])
 
   useEffect(() => {
-    if (!entered) return
     window.requestAnimationFrame(() => workspaceMainRef.current?.focus())
-  }, [entered])
-
-  const chooseDestination = useCallback(
-    (destination: Destination) => {
-      if (transitionTarget) return
-
-      /* jsdom has no animation clock, so the portal handoff settles
-         immediately in tests instead of racing the assertion timeout. */
-      const reduced =
-        motionPaused ||
-        import.meta.env.MODE === "test" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-      setTransitionTarget(destination)
-      setGatewayCharacterState(destination === "morphe" ? "happy" : "guiding")
-
-      const arrive = () => {
-        if (destination === "morphe") {
-          setEntered(true)
-          settleTimerRef.current = window.setTimeout(
-            () => setTransitionTarget(null),
-            380,
-          )
-        } else {
-          onExplore()
-        }
-      }
-
-      if (reduced) {
-        arrive()
-        return
-      }
-
-      transitionTimerRef.current = window.setTimeout(arrive, 760)
-    },
-    [motionPaused, onExplore, transitionTarget],
-  )
+  }, [])
 
   const resumeVoice = useCallback(() => {
     if (!voiceActiveRef.current) return
@@ -1025,8 +974,6 @@ export default function MorpheExperience({
       className="morphe-experience"
       data-paused={motionPaused || undefined}
       data-voice-active={voiceActive || undefined}
-      data-transition={transitionTarget ?? undefined}
-      data-entered={entered || undefined}
       dir={ar ? "rtl" : "ltr"}
     >
       <div className="morphe-experience__ambient" aria-hidden="true" />
@@ -1036,19 +983,7 @@ export default function MorpheExperience({
         <i />
       </div>
 
-      {!entered ? (
-        <MorpheGateway
-          lang={lang}
-          t={t}
-          onChoose={chooseDestination}
-          onToggleLang={() => setLang(ar ? "en" : "ar")}
-          transitionTarget={transitionTarget}
-          gatewayCharacterState={gatewayCharacterState}
-          onGatewayState={setGatewayCharacterState}
-          motionPaused={motionPaused}
-        />
-      ) : (
-        <main className="morphe-workspace">
+      <main className="morphe-workspace">
           <aside
             className="morphe-workspace__sidebar"
             data-open={sidebarOpen || undefined}
@@ -1233,7 +1168,7 @@ export default function MorpheExperience({
 
             {view === "chat" ? (
               <div className="morphe-chat">
-                <div className="morphe-chat__scroll">
+                <div className="morphe-chat__scroll" data-lenis-prevent>
                   {activeConversation?.compactedMessageCount ? (
                     <aside className="morphe-chat__compacted">
                       <p>
@@ -1565,6 +1500,7 @@ export default function MorpheExperience({
             {view === "memory" ? (
               <section
                 className="morphe-workspace__view"
+                data-lenis-prevent
                 aria-labelledby="memory-title"
               >
                 <p className="morphe-eyebrow">
@@ -1729,6 +1665,7 @@ export default function MorpheExperience({
             {view === "settings" ? (
               <section
                 className="morphe-workspace__view"
+                data-lenis-prevent
                 aria-labelledby="settings-title"
               >
                 <p className="morphe-eyebrow">
@@ -1850,15 +1787,6 @@ export default function MorpheExperience({
             ) : null}
           </section>
         </main>
-      )}
-      <div
-        className="morphe-entry__portal"
-        data-destination={transitionTarget ?? undefined}
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-      </div>
     </div>
   )
 }

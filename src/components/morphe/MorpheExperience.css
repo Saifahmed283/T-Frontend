@@ -2046,6 +2046,7 @@
   border: 1px solid rgb(232 226 214 / 0.14);
   background: transparent;
   color: #aeb7c0;
+  text-decoration: none;
 }
 
 .morphe-guide-card__progress {

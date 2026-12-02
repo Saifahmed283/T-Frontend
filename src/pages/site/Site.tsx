@@ -7,6 +7,8 @@ import {
   useState,
 } from "react"
 
+import { morpheChatHref } from "@/lib/morpheRoutes"
+
 import IntroSequence from "./components/IntroSequence"
 
 import {
@@ -35,9 +37,6 @@ import type { SectionId } from "@/lib/routes"
 
 import type { Lang } from "./types"
 
-const MorpheExperience = lazy(
-  () => import("@/components/morphe/MorpheExperience"),
-)
 const MorpheSiteGuide = lazy(() =>
   import("@/components/morphe/MorpheSiteGuide").then((module) => ({
     default: module.MorpheSiteGuide,
@@ -73,10 +72,6 @@ export default function Site(props: Props) {
   const { showBanner, mounted: consentMounted, consent } = useCookieConsent()
 
   const [introDone, setIntroDone] = useState(false)
-  const [experienceVisible, setExperienceVisible] = useState(false)
-  const [experienceStartsInWorkspace, setExperienceStartsInWorkspace] =
-    useState(false)
-  const [experiencePrompt, setExperiencePrompt] = useState("")
 
   const mounted = useRef(false)
 
@@ -109,34 +104,19 @@ export default function Site(props: Props) {
   }, [section, props.hub, props.page])
 
   const introEnabled = !props.section && !props.hub && !props.page && !props.children
-  const showExperience =
-    experienceVisible && consentMounted && !showBanner
-  const showSiteGuide =
-    introDone && consentMounted && !showBanner && !experienceVisible
+  const showSiteGuide = introDone && consentMounted && !showBanner
 
   const onIntroDone = useCallback(() => setIntroDone(true), [])
 
+  /* The workspace is its own route now. Entry points navigate instead of
+     mounting a full-screen overlay on top of the homepage, so the browser
+     back button, deep links and prompt hand-off all behave normally. */
   const openMorphe = useCallback((prompt?: string) => {
-    setExperiencePrompt(
-      prompt ?? "Help me identify the right TerraMorph service and next step.",
+    window.location.assign(
+      morpheChatHref(
+        prompt ?? "Help me identify the right TerraMorph service and next step.",
+      ),
     )
-    setExperienceStartsInWorkspace(true)
-    setExperienceVisible(true)
-  }, [])
-
-  useEffect(() => {
-    if (!introEnabled || !introDone || !consentMounted || showBanner) return
-    setExperienceStartsInWorkspace(false)
-    setExperienceVisible(true)
-  }, [consentMounted, introDone, introEnabled, showBanner])
-
-  const closeExperience = useCallback(() => {
-    setExperienceVisible(false)
-    setExperienceStartsInWorkspace(false)
-    setExperiencePrompt("")
-    window.requestAnimationFrame(() => {
-      document.getElementById("main")?.focus()
-    })
   }, [])
 
   return (
@@ -198,15 +178,6 @@ export default function Site(props: Props) {
       <Footer lang={props.lang} />
       <SectionRail lang={props.lang} />
       <Suspense fallback={null}>
-        {showExperience ? (
-          <MorpheExperience
-            lang={props.lang}
-            setLang={props.setLang}
-            initialEntered={experienceStartsInWorkspace}
-            initialPrompt={experiencePrompt}
-            onExplore={closeExperience}
-          />
-        ) : null}
         {showSiteGuide ? (
           <MorpheSiteGuide
             lang={props.lang}

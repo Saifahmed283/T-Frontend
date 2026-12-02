@@ -47,20 +47,11 @@ describe("MorpheExperience", () => {
     })
   })
 
-  it("uses the reference gateway before opening the workspace", async () => {
-    const user = userEvent.setup()
+  it("renders the workspace directly on its own route", () => {
     render(<MorpheExperience lang="en" setLang={vi.fn()} onExplore={vi.fn()} />)
 
     expect(
-      screen.getByRole("heading", {
-        name: /Meet Morphe, your guide to TerraMorph/i,
-      }),
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole("button", { name: /Enter with Morphe/i }))
-
-    expect(
-      await screen.findByRole("heading", { name: /Good evening/i }),
+      screen.getByRole("heading", { name: /Good evening/i }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole("complementary", {
@@ -82,7 +73,6 @@ describe("MorpheExperience", () => {
 
     render(<MorpheExperience lang="en" setLang={vi.fn()} onExplore={vi.fn()} />)
 
-    await user.click(screen.getByRole("button", { name: /Enter with Morphe/i }))
     await user.click(
       await screen.findByRole("button", { name: "Deep Thinking" }),
     )
@@ -235,7 +225,6 @@ describe("MorpheExperience", () => {
         lang="en"
         setLang={vi.fn()}
         onExplore={vi.fn()}
-        initialEntered
       />,
     )
 
@@ -305,7 +294,6 @@ describe("MorpheExperience", () => {
         lang="en"
         setLang={vi.fn()}
         onExplore={vi.fn()}
-        initialEntered
       />,
     )
 
@@ -336,7 +324,6 @@ describe("MorpheExperience", () => {
         lang="en"
         setLang={vi.fn()}
         onExplore={vi.fn()}
-        initialEntered
       />,
     )
 

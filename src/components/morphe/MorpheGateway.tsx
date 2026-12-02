@@ -17,6 +17,7 @@ import {
 
 import { Emblem } from "@/components/motion/fx"
 import type { Lang } from "@/pages/site/types"
+import { morpheChatHref } from "@/lib/morpheRoutes"
 
 import { MorpheCharacter, type MorpheCharacterState } from "./MorpheCharacter"
 import { MorpheOrb } from "./MorpheOrb"
@@ -24,23 +25,32 @@ import { ParticleConstellation } from "./ParticleConstellation"
 
 import "./MorpheGateway.css"
 
-type Destination = "morphe" | "site"
-
 type Props = {
   lang: Lang
-  t: (en: string, ar: string) => string
-  onChoose: (destination: Destination) => void
   onToggleLang: () => void
-  transitionTarget: Destination | null
-  gatewayCharacterState: MorpheCharacterState
-  onGatewayState: (state: MorpheCharacterState) => void
-  motionPaused: boolean
+  /** Where the workspace lives. Defaults to `/morphe/chat`. */
+  workspaceHref?: string
+  /** Where the public site lives. Defaults to `/`. */
+  siteHref?: string
 }
 
-const reduced = () =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+const PRIMARY_PROMPT =
+  "I am not sure where to start. Help me find the right TerraMorph next step."
+const PRIMARY_PROMPT_AR =
+  "لست متأكداً من أين أبدأ. ساعدني في العثور على الخطوة التالية المناسبة مع تيرامورف."
+const CTA_PROMPT =
+  "Start with a question and help me shape the rest."
+const CTA_PROMPT_AR = "ابدأ بسؤال وساعدني في تشكيل ما تبقّى."
+
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)"
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(reducedMotionQuery).matches
+  )
+}
 
 function useReveal<T extends HTMLElement>(threshold = 0.16) {
   const ref = useRef<T>(null)
@@ -50,7 +60,7 @@ function useReveal<T extends HTMLElement>(threshold = 0.16) {
     const element = ref.current
     if (!element) return
 
-    if (reduced() || typeof IntersectionObserver === "undefined") {
+    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
       setSeen(true)
       return
     }
@@ -94,35 +104,33 @@ function Word({
 }
 
 function MagneticAction({
+  href,
   destination,
-  selected,
-  disabled,
   meta,
   title,
   body,
   action,
   variant,
-  onChoose,
+  paused,
   onState,
 }: {
-  destination: Destination
-  selected: boolean
-  disabled: boolean
+  href: string
+  destination: "morphe" | "site"
   meta: string
   title: string
   body: string
   action: string
   variant: "primary" | "secondary"
-  onChoose: () => void
+  paused: boolean
   onState: (state: MorpheCharacterState) => void
 }) {
-  const ref = useRef<HTMLButtonElement>(null)
+  const ref = useRef<HTMLAnchorElement>(null)
   const raf = useRef(0)
 
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
-  const move = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType === "touch" || reduced() || raf.current) return
+  const move = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === "touch" || paused || raf.current) return
     const x = event.clientX
     const y = event.clientY
     raf.current = requestAnimationFrame(() => {
@@ -153,14 +161,11 @@ function MagneticAction({
   }
 
   return (
-    <button
+    <a
       ref={ref}
-      type="button"
+      href={href}
       className={`morphe-gate__action morphe-gate__action--${variant}`}
       data-destination={destination}
-      data-selected={selected || undefined}
-      disabled={disabled}
-      onClick={onChoose}
       onPointerMove={move}
       onPointerLeave={leave}
       onPointerEnter={() =>
@@ -179,7 +184,7 @@ function MagneticAction({
         <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden />
       </span>
       <span className="morphe-gate__action-light" aria-hidden />
-    </button>
+    </a>
   )
 }
 
@@ -188,22 +193,28 @@ function Capability({
   title,
   body,
   detail,
+  action,
+  href,
   icon,
+  paused,
 }: {
   index: string
   title: string
   body: string
   detail: string
+  action: string
+  href: string
   icon: ReactNode
+  paused: boolean
 }) {
-  const [revealRef, seen] = useReveal<HTMLElement>()
+  const [revealRef, seen] = useReveal<HTMLAnchorElement>()
   const tiltRef = useRef<HTMLDivElement>(null)
   const raf = useRef(0)
 
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
-  const move = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "touch" || reduced() || raf.current) return
+  const move = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === "touch" || paused || raf.current) return
     const x = event.clientX
     const y = event.clientY
     raf.current = requestAnimationFrame(() => {
@@ -230,9 +241,10 @@ function Capability({
   }
 
   return (
-    <article
+    <a
       ref={revealRef}
       className="morphe-gate__capability"
+      href={href}
       data-seen={seen || undefined}
       onPointerMove={move}
       onPointerLeave={leave}
@@ -245,37 +257,57 @@ function Capability({
         <h3>{title}</h3>
         <p>{body}</p>
         <span className="morphe-gate__capability-detail">{detail}</span>
+        <span className="morphe-gate__capability-foot">
+          {action}
+          <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden />
+        </span>
         <span className="morphe-gate__capability-light" aria-hidden />
       </div>
-    </article>
+    </a>
   )
 }
 
 export function MorpheGateway({
   lang,
-  t,
-  onChoose,
   onToggleLang,
-  transitionTarget,
-  gatewayCharacterState,
-  onGatewayState,
-  motionPaused,
+  workspaceHref = morpheChatHref(),
+  siteHref = "/",
 }: Props) {
   const ar = lang === "ar"
-  const scrollRef = useRef<HTMLElement>(null)
+  const t = (en: string, arText: string) => (ar ? arText : en)
+  const rootRef = useRef<HTMLElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const lightRaf = useRef(0)
+  const [characterState, setCharacterState] =
+    useState<MorpheCharacterState>("idle")
+  /* Start unpaused on both server and first client render so hydration
+     matches, then honour the visitor's preference in the effect below. */
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
-    const root = scrollRef.current
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return
+    }
+    const query = window.matchMedia(reducedMotionQuery)
+    const update = () => setPaused(query.matches)
+    update()
+    query.addEventListener?.("change", update)
+    return () => query.removeEventListener?.("change", update)
+  }, [])
+
+  useEffect(() => {
+    const root = rootRef.current
     if (!root) return
 
     let raf = 0
 
     const update = () => {
       raf = 0
-      root.style.setProperty("--gate-scroll", `${root.scrollTop}px`)
-      if (root.scrollTop > 28) root.dataset.scrolled = "true"
+      root.style.setProperty("--gate-scroll", `${window.scrollY}px`)
+      if (window.scrollY > 28) root.dataset.scrolled = "true"
       else delete root.dataset.scrolled
     }
 
@@ -284,11 +316,11 @@ export function MorpheGateway({
       raf = requestAnimationFrame(update)
     }
 
-    root.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("scroll", onScroll, { passive: true })
     update()
 
     return () => {
-      root.removeEventListener("scroll", onScroll)
+      window.removeEventListener("scroll", onScroll)
       cancelAnimationFrame(raf)
     }
   }, [])
@@ -296,7 +328,7 @@ export function MorpheGateway({
   useEffect(() => () => cancelAnimationFrame(lightRaf.current), [])
 
   const moveLight = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "touch" || reduced() || lightRaf.current) return
+    if (event.pointerType === "touch" || paused || lightRaf.current) return
     const x = event.clientX
     const y = event.clientY
     lightRaf.current = requestAnimationFrame(() => {
@@ -315,23 +347,6 @@ export function MorpheGateway({
     })
   }
 
-  const scrollToCapabilities = () => {
-    const target = scrollRef.current?.querySelector("#morphe-capabilities")
-    if (target instanceof HTMLElement) {
-      target.scrollIntoView({
-        behavior: reduced() || motionPaused ? "auto" : "smooth",
-        block: "start",
-      })
-    }
-  }
-
-  const scrollToTop = () => {
-    scrollRef.current?.scrollTo({
-      top: 0,
-      behavior: reduced() || motionPaused ? "auto" : "smooth",
-    })
-  }
-
   const capabilities = [
     {
       index: "01",
@@ -341,6 +356,10 @@ export function MorpheGateway({
         "اطرح سؤالاً معقداً بلغة واضحة واحصل على إجابة مدعومة وقابلة للقراءة.",
       ),
       detail: t("Grounded answers", "إجابات موثّقة"),
+      prompt: t(
+        "Help me understand a TerraMorph topic in plain language.",
+        "ساعدني في فهم موضوع من تيرامورف بلغة واضحة.",
+      ),
       icon: <Ear size={18} strokeWidth={1.4} />,
     },
     {
@@ -351,6 +370,10 @@ export function MorpheGateway({
         "انتقل من التحدي العام إلى المنهجية أو الخدمة أو المحادثة التالية المناسبة.",
       ),
       detail: t("The right next step", "الخطوة التالية الصحيحة"),
+      prompt: t(
+        "Help me find the right TerraMorph method or service for my challenge.",
+        "ساعدني في العثور على منهجية أو خدمة تيرامورف المناسبة لتحديي.",
+      ),
       icon: <Search size={18} strokeWidth={1.4} />,
     },
     {
@@ -361,6 +384,10 @@ export function MorpheGateway({
         "احتفظ بخيط الحوار. يحفظ مورفي سياق هذه المحادثة حتى لا تبدأ من جديد.",
       ),
       detail: t("Browser-local memory", "ذاكرة محلية في المتصفح"),
+      prompt: t(
+        "How does Morphe remember our conversation, and what is stored?",
+        "كيف يتذكر مورفي محادثتنا، وما الذي يُحفظ؟",
+      ),
       icon: <Library size={18} strokeWidth={1.4} />,
     },
     {
@@ -371,44 +398,43 @@ export function MorpheGateway({
         "اعثر على طريقك في الموقع والمنهجية والعمل دون أن تفقد خيط الحوار.",
       ),
       detail: t("A guided path", "مسار موجّه"),
+      prompt: t(
+        "Guide me through TerraMorph and help me choose where to go next.",
+        "أرشدني عبر تيرامورف وساعدني في اختيار وجهتي التالية.",
+      ),
       icon: <Compass size={18} strokeWidth={1.4} />,
     },
   ]
 
   return (
     <main
-      ref={scrollRef}
+      ref={rootRef}
+      id="morphe-guide"
       className="morphe-gate"
-      aria-busy={transitionTarget ? true : undefined}
+      dir={ar ? "rtl" : "ltr"}
     >
       <div className="morphe-gate__aurora" aria-hidden />
       <ParticleConstellation
-        paused={motionPaused}
+        paused={paused}
         className="morphe-gate__particles"
       />
 
       <header className="morphe-gate__nav">
-        <div className="morphe-gate__brand">
+        <a className="morphe-gate__brand" href={siteHref}>
           <Emblem tone="ivory" className="morphe-gate__brand-mark" />
           <span>
             <strong>TERRAMORPH</strong>
             <small>{t("Leverage for good", "رافعة من أجل الخير")}</small>
           </span>
-        </div>
+        </a>
 
         <nav
           className="morphe-gate__nav-links"
           aria-label={t("Morphe sections", "أقسام مورفي")}
         >
-          <button type="button" onClick={scrollToCapabilities}>
-            {t("The guide", "الدليل")}
-          </button>
-          <button type="button" onClick={() => onChoose("morphe")}>
-            {t("Workspace", "مساحة العمل")}
-          </button>
-          <button type="button" onClick={() => onChoose("site")}>
-            {t("Main site", "الموقع الرئيسي")}
-          </button>
+          <a href="#morphe-capabilities">{t("The guide", "الدليل")}</a>
+          <a href={workspaceHref}>{t("Workspace", "مساحة العمل")}</a>
+          <a href={siteHref}>{t("Main site", "الموقع الرئيسي")}</a>
         </nav>
 
         <div className="morphe-gate__nav-actions">
@@ -424,14 +450,10 @@ export function MorpheGateway({
           >
             {ar ? "EN" : "AR"}
           </button>
-          <button
-            type="button"
-            className="morphe-gate__nav-cta"
-            onClick={() => onChoose("site")}
-          >
+          <a className="morphe-gate__nav-cta" href={siteHref}>
             {t("Explore", "استكشف")}
             <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden />
-          </button>
+          </a>
         </div>
       </header>
 
@@ -501,9 +523,8 @@ export function MorpheGateway({
 
           <div className="morphe-gate__actions">
             <MagneticAction
+              href={morpheChatHref(ar ? PRIMARY_PROMPT_AR : PRIMARY_PROMPT)}
               destination="morphe"
-              selected={transitionTarget === "morphe"}
-              disabled={Boolean(transitionTarget)}
               meta={`01 / ${t("Intelligence", "الذكاء")}`}
               title={t("Enter with Morphe", "ادخل مع مورفي")}
               body={t(
@@ -512,13 +533,12 @@ export function MorpheGateway({
               )}
               action={t("Open Morphe", "افتح مورفي")}
               variant="primary"
-              onChoose={() => onChoose("morphe")}
-              onState={onGatewayState}
+              paused={paused}
+              onState={setCharacterState}
             />
             <MagneticAction
+              href={siteHref}
               destination="site"
-              selected={transitionTarget === "site"}
-              disabled={Boolean(transitionTarget)}
               meta={`02 / ${t("Exploration", "الاستكشاف")}`}
               title={t("Explore TerraMorph", "استكشف تيرامورف")}
               body={t(
@@ -527,8 +547,8 @@ export function MorpheGateway({
               )}
               action={t("Open the website", "افتح الموقع")}
               variant="secondary"
-              onChoose={() => onChoose("site")}
-              onState={onGatewayState}
+              paused={paused}
+              onState={setCharacterState}
             />
           </div>
 
@@ -551,15 +571,15 @@ export function MorpheGateway({
             {t("Morphe / 01", "مورفي / ٠١")}
           </span>
           <MorpheOrb
-            state={gatewayCharacterState}
-            paused={motionPaused}
+            state={characterState}
+            paused={paused}
             className="morphe-gate__orb"
           />
           <div className="morphe-gate__companion">
             <MorpheCharacter
-              state={gatewayCharacterState}
+              state={characterState}
               interactive
-              paused={motionPaused}
+              paused={paused}
             />
             <span>
               <i aria-hidden />
@@ -571,14 +591,10 @@ export function MorpheGateway({
           </span>
         </div>
 
-        <button
-          type="button"
-          className="morphe-gate__scroll"
-          onClick={scrollToCapabilities}
-        >
+        <a className="morphe-gate__scroll" href="#morphe-capabilities">
           <span>{t("See what Morphe does", "اكتشف ما يفعله مورفي")}</span>
           <i aria-hidden />
-        </button>
+        </a>
       </section>
 
       <section
@@ -607,7 +623,17 @@ export function MorpheGateway({
 
         <div className="morphe-gate__capability-grid">
           {capabilities.map((capability) => (
-            <Capability key={capability.index} {...capability} />
+            <Capability
+              key={capability.index}
+              index={capability.index}
+              title={capability.title}
+              body={capability.body}
+              detail={capability.detail}
+              href={morpheChatHref(capability.prompt)}
+              action={t("Open in Morphe", "افتح في مورفي")}
+              icon={capability.icon}
+              paused={paused}
+            />
           ))}
         </div>
 
@@ -618,14 +644,10 @@ export function MorpheGateway({
               "ابدأ بسؤال. سيساعدك مورفي في تشكيل ما تبقّى.",
             )}
           </p>
-          <button
-            type="button"
-            onClick={() => onChoose("morphe")}
-            disabled={Boolean(transitionTarget)}
-          >
+          <a href={morpheChatHref(ar ? CTA_PROMPT_AR : CTA_PROMPT)}>
             {t("Enter the workspace", "ادخل مساحة العمل")}
             <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
-          </button>
+          </a>
         </div>
       </section>
 
@@ -640,10 +662,10 @@ export function MorpheGateway({
           </span>
         </div>
         <p>{t("Morphe · TerraMorph intelligence", "مورفي · ذكاء تيرامورف")}</p>
-        <button type="button" onClick={scrollToTop}>
+        <a href="#morphe-guide">
           {t("Back to top", "إلى الأعلى")}
           <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden />
-        </button>
+        </a>
       </footer>
     </main>
   )

@@ -55,6 +55,16 @@ export const SECTIONS: Record<string, { title: string; description: string }> = 
     description:
       "Careers, the expert register, opportunities, internships and our newsletter — ways to work with TerraMorph.",
   },
+  "/morphe": {
+    title: "Morphe — your guide to TerraMorph | TerraMorph",
+    description:
+      "Meet Morphe, the TerraMorph intelligence: ask grounded questions, find the right service, keep the thread and get a clear next step.",
+  },
+  "/morphe/chat": {
+    title: "Morphe workspace | TerraMorph",
+    description:
+      "A private workspace for questions, research and guided discovery across TerraMorph.",
+  },
   "/contact": {
     title: "Contact | TerraMorph",
     description:
@@ -149,6 +159,16 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
     description:
       "الوظائف وسجل الخبراء والفرص والتدريب الداخلي ونشرتنا البريدية — طرق للعمل مع تيرامورف.",
   },
+  "/morphe": {
+    title: "مورفي — دليلك إلى تيرامورف | TerraMorph",
+    description:
+      "تعرّف إلى مورفي، ذكاء تيرامورف: اطرح أسئلة موثّقة، واعثر على الخدمة المناسبة، واحتفظ بخيط الحوار، واخرج بخطوة تالية واضحة.",
+  },
+  "/morphe/chat": {
+    title: "مساحة عمل مورفي | TerraMorph",
+    description:
+      "مساحة خاصة للأسئلة والبحث والاستكشاف الموجّه عبر تيرامورف.",
+  },
   "/contact": {
     title: "تواصل | TerraMorph",
     description:
@@ -206,7 +226,11 @@ export function stripBrand(title: string): string {
 export function resolve(pathname: string, lang: Lang): Resolved {
   const path = pathname.replace(/\/+$/, "") || "/"
   const ar = lang === "ar"
-  if (path === "/dashboard" || path === "/reset-password")
+  if (
+    path === "/dashboard" ||
+    path === "/reset-password" ||
+    path === "/morphe/chat"
+  )
     return { ...SECTIONS[path], noindex: true }
 
   const section = SECTIONS[path]

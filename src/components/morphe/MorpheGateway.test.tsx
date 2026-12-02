@@ -4,42 +4,34 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { Lang } from "@/pages/site/types"
 
-import type { MorpheCharacterState } from "./MorpheCharacter"
 import { MorpheGateway } from "./MorpheGateway"
 
 function renderGateway({
   lang = "en" as Lang,
-  onChoose = vi.fn(),
   onToggleLang = vi.fn(),
-  onGatewayState = vi.fn(),
+  workspaceHref = "/morphe/chat",
+  siteHref = "/",
 }: {
   lang?: Lang
-  onChoose?: (destination: "morphe" | "site") => void
   onToggleLang?: () => void
-  onGatewayState?: (state: MorpheCharacterState) => void
+  workspaceHref?: string
+  siteHref?: string
 } = {}) {
-  const t = (en: string, ar: string) => (lang === "ar" ? ar : en)
-
   render(
     <MorpheGateway
       lang={lang}
-      t={t}
-      onChoose={onChoose}
       onToggleLang={onToggleLang}
-      transitionTarget={null}
-      gatewayCharacterState="idle"
-      onGatewayState={onGatewayState}
-      motionPaused={false}
+      workspaceHref={workspaceHref}
+      siteHref={siteHref}
     />,
   )
 
-  return { onChoose, onToggleLang, onGatewayState }
+  return { onToggleLang }
 }
 
 describe("MorpheGateway", () => {
-  it("presents the reference-led hero and both destinations", async () => {
-    const user = userEvent.setup()
-    const { onChoose } = renderGateway()
+  it("presents the reference-led hero and both destinations as real links", () => {
+    renderGateway()
 
     expect(
       screen.getByRole("heading", {
@@ -52,16 +44,15 @@ describe("MorpheGateway", () => {
       screen.getByRole("button", { name: "AR — Switch to Arabic" }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Enter with Morphe/i }))
-    expect(onChoose).toHaveBeenCalledWith("morphe")
-
-    await user.click(
-      screen.getByRole("button", { name: /Explore TerraMorph/i }),
-    )
-    expect(onChoose).toHaveBeenCalledWith("site")
+    expect(
+      screen.getByRole("link", { name: /Enter with Morphe/i }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/morphe\/chat\?prompt=/))
+    expect(
+      screen.getByRole("link", { name: /Explore TerraMorph/i }),
+    ).toHaveAttribute("href", "/")
   })
 
-  it("keeps the capability promises explicit", () => {
+  it("keeps the capability promises explicit and deep-links each one", () => {
     renderGateway()
 
     expect(
@@ -71,6 +62,15 @@ describe("MorpheGateway", () => {
     ).toBeInTheDocument()
     for (const name of ["Ask", "Research", "Remember", "Guide"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument()
+    }
+
+    const capabilities = screen.getAllByRole("link", { name: /Open in Morphe/i })
+    expect(capabilities).toHaveLength(4)
+    for (const capability of capabilities) {
+      expect(capability).toHaveAttribute(
+        "href",
+        expect.stringMatching(/^\/morphe\/chat\?prompt=/),
+      )
     }
   })
 
@@ -84,7 +84,7 @@ describe("MorpheGateway", () => {
       }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /ادخل مع مورفي/i }),
+      screen.getByRole("link", { name: /ادخل مع مورفي/i }),
     ).toBeInTheDocument()
 
     await user.click(

@@ -3,6 +3,7 @@ import { ArrowRight, HelpCircle, MessageSquare, X } from "lucide-react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
+import { MORPHE_GUIDE_PATH } from "@/lib/morpheRoutes"
 import type { Lang } from "@/pages/site/types"
 import { MorpheCharacter, type MorpheCharacterState } from "./MorpheCharacter"
 import { useMorpheAmbientIntelligence } from "./useMorpheAmbientIntelligence"
@@ -632,6 +633,13 @@ export function MorpheSiteGuide({
             <HelpCircle size={15} />
             {ar ? "كيفية استخدام مورفي" : "How to use Morphe"}
           </button>
+          <a
+            className="morphe-guide-card__secondary"
+            href={MORPHE_GUIDE_PATH}
+          >
+            {ar ? "تعرّف إلى مورفي" : "Meet Morphe"}
+            <ArrowRight size={15} />
+          </a>
         </section>
       ) : null}
 

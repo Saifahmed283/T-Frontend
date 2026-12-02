@@ -28,6 +28,7 @@ export const STATIC_ROUTES = [
   "/about",
   "/join",
   "/contact",
+  "/morphe",
 ] as const
 
 export const LEGAL_ROUTES = [

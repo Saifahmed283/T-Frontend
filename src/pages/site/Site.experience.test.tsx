@@ -13,17 +13,6 @@ vi.mock("./components/IntroSequence", () => ({
     ) : null,
 }))
 
-vi.mock("@/components/morphe/MorpheExperience", () => ({
-  default: ({ onExplore }: { onExplore: () => void }) => (
-    <div>
-      <h1>Morphe is the main guide</h1>
-      <button type="button" onClick={onExplore}>
-        Explore TerraMorph
-      </button>
-    </div>
-  ),
-}))
-
 vi.mock("@/components/morphe/MorpheSiteGuide", () => ({
   MorpheSiteGuide: () => <div>Morphe website guide</div>,
 }))
@@ -57,7 +46,7 @@ describe("Site experience sequence", () => {
     vi.stubGlobal("scrollTo", vi.fn())
   })
 
-  it("opens with Morphe after the intro and keeps direct browsing available", async () => {
+  it("keeps the site visible after the intro and offers the floating guide", async () => {
     const user = userEvent.setup()
     render(<Site lang="en" setLang={vi.fn()} />)
 
@@ -65,23 +54,18 @@ describe("Site experience sequence", () => {
       screen.getByRole("button", { name: "Finish TerraMorph intro" }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByText("Morphe is the main guide"),
+      screen.queryByText("Morphe website guide"),
     ).not.toBeInTheDocument()
 
     await user.click(
       screen.getByRole("button", { name: "Finish TerraMorph intro" }),
     )
 
-    expect(
-      await screen.findByText("Morphe is the main guide"),
-    ).toBeInTheDocument()
-    expect(screen.queryByText("Morphe website guide")).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole("button", { name: "Explore TerraMorph" }))
-
     expect(await screen.findByText("Morphe website guide")).toBeInTheDocument()
+    /* The workspace is a route now; the homepage never mounts it as an
+       overlay, so direct browsing stays available. */
     expect(
-      screen.queryByText("Morphe is the main guide"),
+      document.querySelector(".morphe-experience"),
     ).not.toBeInTheDocument()
   })
 })
