@@ -1158,9 +1158,20 @@ export default function MorpheExperience({
           </header>
 
           {persistenceError ? (
-            <p className="morphe-workspace__storage-alert" role="alert">
-              {persistenceError}
-            </p>
+            <div
+              className="morphe-workspace__storage-alert"
+              role="alert"
+              aria-live="polite"
+            >
+              <span>{persistenceError}</span>
+              <button
+                type="button"
+                onClick={() => setPersistenceError("")}
+                aria-label={t("Dismiss", "إغلاق")}
+              >
+                <X size={13} />
+              </button>
+            </div>
           ) : null}
 
           {view === "chat" ? (
