@@ -50,7 +50,7 @@ describe("ResetPassword", () => {
     await user.click(screen.getByRole("button", { name: /update password/i }))
 
     await waitFor(() =>
-      expect(mocks.resetPassword).toHaveBeenCalledWith("reset-123", validPassword),
+      expect(mocks.resetPassword).toHaveBeenCalledWith("reset-123", validPassword, undefined),
     )
 
     await waitFor(() =>
@@ -78,7 +78,7 @@ describe("ResetPassword", () => {
     await user.click(screen.getByRole("button", { name: /update password/i }))
 
     await waitFor(() =>
-      expect(mocks.resetPassword).toHaveBeenCalledWith("stale-token", validPassword),
+      expect(mocks.resetPassword).toHaveBeenCalledWith("stale-token", validPassword, undefined),
     )
 
     await waitFor(() =>

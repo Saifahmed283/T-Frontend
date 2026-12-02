@@ -123,12 +123,23 @@
 .morphe-character__arm,
 .morphe-character__shell,
 .morphe-character__aura,
+.morphe-character__orbit,
 .morphe-character__expression,
 .morphe-character__eyes,
 .morphe-character__voice,
 .morphe-character__signal,
 .morphe-character__ground {
   transform-box: fill-box;
+}
+
+.morphe-character__orbit {
+  transform-box: view-box;
+  transform-origin: 180px 166px;
+  animation: morphe-orbit 28s linear infinite;
+}
+
+.morphe-character__orbit-dot {
+  filter: drop-shadow(0 0 4px rgb(236 211 155 / 0.8));
 }
 
 .morphe-character__float {
@@ -296,6 +307,10 @@
   color: var(--mx-brass-light);
   font-size: 0.78rem;
   letter-spacing: 0.04em;
+}
+
+@keyframes morphe-orbit {
+  to { transform: rotate(1turn); }
 }
 
 @keyframes morphe-float {
@@ -629,7 +644,7 @@
 
 .morphe-entry__portal {
   position: fixed;
-  z-index: 8;
+  z-index: 80;
   inset: 0;
   overflow: hidden;
   pointer-events: none;

@@ -392,6 +392,9 @@ export type SubmissionInput = {
 
   /** Preferred language, so decision emails reply in the visitor's language. */
   locale?: "en" | "ar"
+
+  /** Turnstile response token for bot protection. */
+  cfTurnstileResponse?: string
 }
 
 export type SubmissionReceipt = {
@@ -716,11 +719,11 @@ export type MorpheChatResponse = {
 export const api = {
   baseUrl: BASE || "(same origin)",
 
-  login: (email: string, password: string) =>
+  login: (email: string, password: string, cfTurnstileResponse?: string) =>
     request<SessionInfo>("/api/v1/auth/login", {
       method: "POST",
 
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, cfTurnstileResponse }),
     }),
 
   logout: () => request<void>("/api/v1/auth/logout", { method: "POST" }),
@@ -896,18 +899,18 @@ export const api = {
       cache: "no-store",
     }),
 
-  forgotPassword: (email: string) =>
+  forgotPassword: (email: string, cfTurnstileResponse?: string) =>
     request<{ ok: boolean }>("/api/v1/auth/password/forgot", {
       method: "POST",
 
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, cfTurnstileResponse }),
     }),
 
-  resetPassword: (token: string, newPassword: string) =>
+  resetPassword: (token: string, newPassword: string, cfTurnstileResponse?: string) =>
     request<{ ok: boolean }>("/api/v1/auth/password/reset", {
       method: "POST",
 
-      body: JSON.stringify({ token, newPassword }),
+      body: JSON.stringify({ token, newPassword, cfTurnstileResponse }),
     }),
 
   contentGet: (collectionId: string, id: string) =>

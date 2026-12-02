@@ -30,6 +30,8 @@ export function MorpheCharacter({
     const root = rootRef.current
     if (!root) return
 
+    if (typeof window.matchMedia !== "function") return
+
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches
@@ -161,26 +163,47 @@ export function MorpheCharacter({
               rx="139"
               ry="116"
               fill="none"
-              stroke="#b59a67"
+              stroke="#c8aa6d"
               strokeWidth="1.2"
               opacity="0.18"
             />
 
+            <g className="morphe-character__orbit">
+              <ellipse
+                cx="180"
+                cy="166"
+                rx="153"
+                ry="128"
+                fill="none"
+                stroke="#c8aa6d"
+                strokeWidth="0.8"
+                strokeDasharray="1 9"
+                opacity="0.35"
+              />
+              <circle
+                className="morphe-character__orbit-dot"
+                cx="180"
+                cy="38"
+                r="3.2"
+                fill="#ecd39b"
+              />
+            </g>
+
             <g className="morphe-character__arm morphe-character__arm--left">
               <path
                 d="M30 137 C43 119 62 113 78 124 C90 132 94 148 86 163 L66 199 C57 215 38 218 26 205 C17 195 17 181 24 168 Z"
-                fill="#e8e2d6"
-                stroke="#b59a67"
-                strokeWidth="3"
+                fill="#eee7da"
+                stroke="#c8aa6d"
+                strokeWidth="2.8"
               />
             </g>
 
             <g className="morphe-character__arm morphe-character__arm--right">
               <path
                 d="M330 137 C317 119 298 113 282 124 C270 132 266 148 274 163 L294 199 C303 215 322 218 334 205 C343 195 343 181 336 168 Z"
-                fill="#e8e2d6"
-                stroke="#b59a67"
-                strokeWidth="3"
+                fill="#eee7da"
+                stroke="#c8aa6d"
+                strokeWidth="2.8"
               />
             </g>
 
@@ -188,14 +211,14 @@ export function MorpheCharacter({
               <path
                 className="morphe-character__shell"
                 d="M104 49 C125 27 151 21 181 21 C211 21 239 29 257 52 C275 75 285 114 283 166 C281 222 257 263 218 280 C194 291 161 291 136 281 C94 265 71 225 72 169 C73 115 84 71 104 49 Z"
-                fill="#e8e2d6"
-                stroke="#b59a67"
-                strokeWidth="4"
+                fill="#eee7da"
+                stroke="#c8aa6d"
+                strokeWidth="3.4"
               />
               <path
                 d="M181 22 V44"
-                stroke="#b59a67"
-                strokeWidth="4"
+                stroke="#c8aa6d"
+                strokeWidth="3.4"
                 strokeLinecap="round"
               />
               <circle cx="181" cy="23" r="5" fill="#e8c46a" />
@@ -203,17 +226,17 @@ export function MorpheCharacter({
               <path
                 className="morphe-character__visor"
                 d="M108 78 C126 60 151 54 181 54 C214 54 239 62 255 82 C269 99 273 128 270 163 C267 202 250 227 221 239 C197 249 164 250 138 241 C107 230 90 206 88 169 C86 129 92 96 108 78 Z"
-                fill="#132b45"
-                stroke="#0a1d31"
-                strokeWidth="6"
+                fill="#0b1e31"
+                stroke="#071625"
+                strokeWidth="5.4"
               />
 
               <g className="morphe-character__expression">
                 <g
                   className="morphe-character__eyes"
                   fill="none"
-                  stroke="#f1d58a"
-                  strokeWidth="9"
+                  stroke="#f6dd98"
+                  strokeWidth="8.5"
                   strokeLinecap="round"
                 >
                   <path
@@ -236,7 +259,7 @@ export function MorpheCharacter({
                 className="morphe-character__intelligence-arc"
                 d="M142 218 C165 229 195 230 220 216"
                 fill="none"
-                stroke="#b59a67"
+                stroke="#c8aa6d"
                 strokeWidth="1.5"
                 opacity="0.56"
               />
@@ -245,7 +268,7 @@ export function MorpheCharacter({
                 cx="251"
                 cy="205"
                 r="4.5"
-                fill="#e8c46a"
+                fill="#ecd39b"
               />
             </g>
           </g>

@@ -25,6 +25,8 @@ import {
   ArrowLeft,
 } from "lucide-react"
 
+const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
+
 /* SignInPage — the login screen at /dashboard/login.
 
    Design concept: "the ground floor." TerraMorph is Terra + Morph, so the
@@ -168,7 +170,7 @@ export function SignInPage({
   busy,
   error,
 }: {
-  onLogin: (email: string, password: string) => Promise<void>
+  onLogin: (email: string, password: string, cfTurnstileResponse?: string) => Promise<void>
 
   busy?: boolean
 
@@ -190,6 +192,8 @@ export function SignInPage({
   const [resetError, setResetError] = useState("")
   const [resetBusy, setResetBusy] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const signinTurnstileRef = useRef<HTMLDivElement>(null)
+  const forgotTurnstileRef = useRef<HTMLDivElement>(null)
 
   const ar = lang === "ar"
   const t = ar ? AR : EN
@@ -243,11 +247,18 @@ export function SignInPage({
       }
 
       if (mode === "signin") {
-        void onLogin(email.trim(), password)
+        const token = signinTurnstileRef.current
+          ? (window as any).turnstile?.getResponse(signinTurnstileRef.current.dataset.widgetId)
+          : undefined
+        void onLogin(email.trim(), password, token)
         try {
           if (remember) localStorage.setItem("tm-remember-email", email.trim())
           else localStorage.removeItem("tm-remember-email")
         } catch { /* storage unavailable */ }
+        // Reset widget after submission attempt
+        if (signinTurnstileRef.current?.dataset.widgetId) {
+          ;(window as any).turnstile?.reset(signinTurnstileRef.current.dataset.widgetId)
+        }
         return
       }
 
@@ -255,14 +266,23 @@ export function SignInPage({
       setNotice("")
       setResetError("")
 
+      const token = forgotTurnstileRef.current
+        ? (window as any).turnstile?.getResponse(forgotTurnstileRef.current.dataset.widgetId)
+        : undefined
+
       api
-        .forgotPassword(email.trim())
+        .forgotPassword(email.trim(), token)
         .then(() => setNotice(t.sent))
         .catch((ex) => {
           const { message } = messageForError(ex, ar ? "ar" : "en")
           setResetError(message)
         })
         .finally(() => setResetBusy(false))
+
+      // Reset widget after submission attempt
+      if (forgotTurnstileRef.current?.dataset.widgetId) {
+        ;(window as any).turnstile?.reset(forgotTurnstileRef.current.dataset.widgetId)
+      }
     },
     [
       ar,
@@ -576,6 +596,26 @@ export function SignInPage({
                 <CheckCircle2 size={15} strokeWidth={1.7} aria-hidden="true" />
                 {notice}
               </p>
+            )}
+
+            {mode === "signin" && (
+              <div
+                ref={signinTurnstileRef}
+                className="cf-turnstile"
+                data-sitekey={TURNSTILE_SITEKEY}
+                data-action="login"
+                data-theme="dark"
+              ></div>
+            )}
+
+            {mode === "forgot" && (
+              <div
+                ref={forgotTurnstileRef}
+                className="cf-turnstile"
+                data-sitekey={TURNSTILE_SITEKEY}
+                data-action="forgot_password"
+                data-theme="dark"
+              ></div>
             )}
 
             <button

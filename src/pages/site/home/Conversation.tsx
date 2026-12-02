@@ -11,6 +11,8 @@ import { useFormValidation } from "@/lib/useFormValidation"
 
 import type { Lang } from "../types"
 
+const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
+
 // Conversation: one front door — "Hello! I am…" + which lists + contact
 
 const roles = [
@@ -224,6 +226,7 @@ export function Conversation({ lang }: { lang: Lang }) {
   const sel = selIdx.map((i) => listsShown[i]).filter((x): x is string => Boolean(x))
 
   const [sent, setSent] = useState(false)
+  const turnstileWidgetRef = useRef<HTMLDivElement>(null)
 
   const form = useFormValidation({
     fields: {
@@ -237,6 +240,10 @@ export function Conversation({ lang }: { lang: Lang }) {
       },
     },
     onSubmit: async (values) => {
+      const token = turnstileWidgetRef.current
+        ? (window as any).turnstile?.getResponse(turnstileWidgetRef.current.dataset.widgetId)
+        : undefined
+
       await api.submit({
         kind: "CONTACT",
         email: String(values.email).trim(),
@@ -245,6 +252,7 @@ export function Conversation({ lang }: { lang: Lang }) {
           ? `أنا ${role}، وأود أن ${intent}. أتطلّع إلى ${fw}.`
           : `I am a ${role}, and I would like to ${intent}. I'm looking forward to ${fw}.`,
         payload: { role, intent, forward: fw, lists: sel },
+        cfTurnstileResponse: token,
       })
 
       setSent(true)
@@ -260,6 +268,11 @@ export function Conversation({ lang }: { lang: Lang }) {
         .catch(() => {
           /* non-blocking */
         })
+
+      // Reset widget after submission so it can be used again
+      if (turnstileWidgetRef.current?.dataset.widgetId) {
+        ;(window as any).turnstile?.reset(turnstileWidgetRef.current.dataset.widgetId)
+      }
     },
   })
 
@@ -424,6 +437,13 @@ export function Conversation({ lang }: { lang: Lang }) {
                     {form.error("email")}
                   </p>
                 )}
+                <div
+                  ref={turnstileWidgetRef}
+                  className="cf-turnstile"
+                  data-sitekey={TURNSTILE_SITEKEY}
+                  data-action="contact"
+                  data-theme="dark"
+                ></div>
                 <button
                   type="submit"
                   disabled={form.isSubmitting}

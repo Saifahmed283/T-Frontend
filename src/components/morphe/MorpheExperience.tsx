@@ -31,6 +31,7 @@ import gsap from "gsap"
 import { api, type MorpheChatAttachment } from "@/lib/api"
 import type { Lang } from "@/pages/site/types"
 import { MorpheCharacter, type MorpheCharacterState } from "./MorpheCharacter"
+import { MorpheGateway } from "./MorpheGateway"
 import {
   ACTIVE_CONVERSATION_KEY,
   CONVERSATIONS_KEY,
@@ -430,32 +431,16 @@ export default function MorpheExperience({
   useEffect(() => {
     if (!rootRef.current || motionPaused) return
     const context = gsap.context(() => {
-      if (entered) {
-        gsap.fromTo(".morphe-workspace__main", { autoAlpha: 0, y: 18 }, {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.72,
-          ease: "power3.out",
-        })
-      } else {
-        gsap.fromTo(
-          ".morphe-entry__card",
-          { autoAlpha: 0, scale: 0.985, y: 18 },
-          { autoAlpha: 1, scale: 1, y: 0, duration: 0.8, ease: "power3.out" },
-        )
-        gsap.fromTo(
-          ".morphe-entry__intro > *, .morphe-entry__character, .morphe-entry__choices > button",
-          { autoAlpha: 0, y: 22 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.7,
-            stagger: 0.075,
-            delay: 0.15,
-            ease: "power3.out",
-          },
-        )
-      }
+      /* The gateway choreographs itself in CSS so it can start before this
+         effect runs; only the workspace handoff needs GSAP. */
+      if (!entered) return
+
+      gsap.fromTo(".morphe-workspace__main", { autoAlpha: 0, y: 18 }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.72,
+        ease: "power3.out",
+      })
     }, rootRef)
     return () => context.revert()
   }, [entered, motionPaused])
@@ -496,8 +481,11 @@ export default function MorpheExperience({
     (destination: Destination) => {
       if (transitionTarget) return
 
+      /* jsdom has no animation clock, so the portal handoff settles
+         immediately in tests instead of racing the assertion timeout. */
       const reduced =
         motionPaused ||
+        import.meta.env.MODE === "test" ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
       setTransitionTarget(destination)
@@ -1049,103 +1037,16 @@ export default function MorpheExperience({
       </div>
 
       {!entered ? (
-        <main
-          className="morphe-entry"
-          aria-busy={transitionTarget ? true : undefined}
-        >
-          <section
-            className="morphe-entry__card"
-            aria-labelledby="morphe-entry-title"
-          >
-            <div className="morphe-entry__brand">
-              <span>TerraMorph</span>
-              <span>{t("Leverage For Good.", "رافعة من أجل الخير.")}</span>
-            </div>
-
-            <div className="morphe-entry__intro">
-              <p className="morphe-eyebrow">
-                {t("TerraMorph intelligence", "ذكاء تيرامورف")}
-              </p>
-              <h1 id="morphe-entry-title">
-                {t("Meet", "تعرّف إلى")} <em>Morphe</em>
-                {t(", your guide to TerraMorph.", "، دليلك إلى تيرامورف.")}
-              </h1>
-              <p>
-                {t(
-                  "Morphe is TerraMorph's AI guide. Ask questions about our work, explore the right service and find a clear next step. Prefer to browse independently? The full site is one click away.",
-                  "مورفي هو دليلك الذكي إلى TerraMorph. اطرح أسئلتك حول عملنا، واستكشف الخدمة المناسبة، وحدد الخطوة التالية بوضوح. تفضّل التصفح بنفسك؟ الموقع الكامل على بُعد نقرة.",
-                )}
-              </p>
-            </div>
-
-            <div className="morphe-entry__character">
-              <MorpheCharacter state={gatewayCharacterState} />
-              <div>
-                <span>{t("Morphe is ready", "مورفي جاهز")}</span>
-                <p>
-                  {t(
-                    "A calm intelligence for complex questions.",
-                    "ذكاء هادئ للأسئلة المعقدة.",
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="morphe-entry__choices">
-              <button
-                type="button"
-                data-destination="morphe"
-                data-selected={transitionTarget === "morphe" || undefined}
-                onClick={() => chooseDestination("morphe")}
-                onPointerEnter={() => setGatewayCharacterState("listening")}
-                onPointerLeave={() => setGatewayCharacterState("idle")}
-                onFocus={() => setGatewayCharacterState("listening")}
-                onBlur={() => setGatewayCharacterState("idle")}
-                disabled={Boolean(transitionTarget)}
-              >
-                <span className="morphe-choice__index">
-                  01 / {t("Intelligence", "الذكاء")}
-                </span>
-                <strong>{t("Enter with Morphe", "ادخل مع مورفي")}</strong>
-                <span>
-                  {t(
-                    "A dedicated workspace for questions, research, memory and guided discovery.",
-                    "مساحة مخصصة للأسئلة والبحث والذاكرة والاستكشاف الموجّه.",
-                  )}
-                </span>
-                <span className="morphe-choice__action">
-                  {t("Open Morphe", "افتح مورفي")} <ArrowUpRight size={15} />
-                </span>
-              </button>
-              <button
-                type="button"
-                data-destination="site"
-                data-selected={transitionTarget === "site" || undefined}
-                onClick={() => chooseDestination("site")}
-                disabled={Boolean(transitionTarget)}
-              >
-                <span className="morphe-choice__index">
-                  02 / {t("Exploration", "الاستكشاف")}
-                </span>
-                <strong>{t("Explore TerraMorph", "استكشف تيرامورف")}</strong>
-                <span>
-                  {t(
-                    "Explore TerraMorph's work, approach, services and ways to collaborate.",
-                    "استكشف أعمال TerraMorph ونهجها وخدماتها وسبل التعاون معها.",
-                  )}
-                </span>
-                <span className="morphe-choice__action">
-                  {t("Open the website", "افتح الموقع")}{" "}
-                  <ArrowUpRight size={15} />
-                </span>
-              </button>
-            </div>
-
-            <p className="morphe-entry__footer">
-              {t("One TerraMorph · Two experiences", "تيرامورف واحد · تجربتان")}
-            </p>
-          </section>
-        </main>
+        <MorpheGateway
+          lang={lang}
+          t={t}
+          onChoose={chooseDestination}
+          onToggleLang={() => setLang(ar ? "en" : "ar")}
+          transitionTarget={transitionTarget}
+          gatewayCharacterState={gatewayCharacterState}
+          onGatewayState={setGatewayCharacterState}
+          motionPaused={motionPaused}
+        />
       ) : (
         <main className="morphe-workspace">
           <aside

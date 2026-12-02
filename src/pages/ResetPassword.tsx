@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { LockKeyhole } from "lucide-react"
 import { api } from "@/lib/api"
 import { messageForError } from "@/lib/messages"
@@ -10,6 +10,8 @@ import {
 import { useFormValidation } from "@/lib/useFormValidation"
 import { Button, Field, Heading, Input } from "@/pages/dashboard/ui"
 
+const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
+
 /* Landing page for the single-use link in a password-reset email. Rendered
    client-only (see pages/reset-password/+config.ts) so the token stays in the
    URL fragment-free query string and never reaches prerendered HTML. */
@@ -17,6 +19,7 @@ export default function ResetPassword() {
   const [token, setToken] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [done, setDone] = useState(false)
+  const turnstileRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -38,8 +41,11 @@ export default function ResetPassword() {
     },
     onSubmit: async (values) => {
       if (!token) return
+      const cfTurnstileResponse = turnstileRef.current
+        ? (window as any).turnstile?.getResponse(turnstileRef.current.dataset.widgetId)
+        : undefined
       try {
-        await api.resetPassword(token, String(values.password))
+        await api.resetPassword(token, String(values.password), cfTurnstileResponse)
         setDone(true)
       } catch (cause) {
         const { message } = messageForError(cause, "en")
@@ -47,6 +53,10 @@ export default function ResetPassword() {
           message ||
             "Could not reset the password. Request a new link and try again.",
         )
+      }
+      // Reset widget after submission attempt
+      if (turnstileRef.current?.dataset.widgetId) {
+        ;(window as any).turnstile?.reset(turnstileRef.current.dataset.widgetId)
       }
     },
   })
@@ -162,6 +172,13 @@ export default function ResetPassword() {
                     {form.submitError}
                   </p>
                 )}
+                <div
+                  ref={turnstileRef}
+                  className="cf-turnstile"
+                  data-sitekey={TURNSTILE_SITEKEY}
+                  data-action="reset_password"
+                  data-theme="dark"
+                ></div>
                 <Button
                   variant="primary"
                   type="submit"
