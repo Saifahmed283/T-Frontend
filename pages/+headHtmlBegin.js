@@ -1,6 +1,5 @@
-// Google Tag Manager — temporary dual-container period per owner decision.
-// Consent Mode v2 defaults must be written before any GTM container loads; the
-// custom consent UI later sends `consent update` events for granted categories.
+// Consent Mode v2 defaults are established before the consent UI hydrates.
+// GTM containers are inserted by the consent provider only after opt-in.
 export default function headHtmlBegin() {
   return `
 <script>
@@ -35,14 +34,5 @@ export default function headHtmlBegin() {
   gtag('set', 'url_passthrough', true);
   gtag('js', new Date());
 </script>
-<script>
-  /* Both containers stay loaded temporarily until the owner confirms which
-     one is canonical. The /bkiv/ loader inside the retired container still
-     needs to be removed in GTM; it is not referenced by this document. */
-  window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js', 'gtm.id': 'GTM-WPPBWZ2K'});
-  window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js', 'gtm.id': 'GTM-PFCD4L4H'});
-</script>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WPPBWZ2K"></script>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PFCD4L4H"></script>
   `.trim()
 }

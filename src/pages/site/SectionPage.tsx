@@ -1,7 +1,7 @@
 import { useEffect, type ComponentType } from "react"
 
 import { Audiences } from "./components/Audiences"
-import { CauseExhibition, WhoWeAre } from "@/pages/site/additions"
+import { HousesAndServices, WhoWeAre } from "@/pages/site/additions"
 import {
   Conversation,
   Evidence,
@@ -22,7 +22,7 @@ import { useLang } from "./langStore"
 const BODIES: Record<SectionId, ComponentType<{ lang: "en" | "ar" }>> = {
   for: Audiences,
   evidence: Evidence,
-  cause: CauseExhibition,
+  cause: HousesAndServices,
   knowledge: Knowledge,
   learning: Learning,
   about: WhoWeAre,

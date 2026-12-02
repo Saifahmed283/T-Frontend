@@ -12,12 +12,11 @@ const LETTERS = "TERRAMORPH".split("")
 
 type Props = {
   onDone: () => void
-  onReveal?: () => void
   enabled: boolean
   lang: Lang
 }
 
-export default function IntroSequence({ onDone, onReveal, enabled, lang }: Props) {
+export default function IntroSequence({ onDone, enabled, lang }: Props) {
   const ar = lang === "ar"
 
   /* Start as `undecided` and render nothing. sessionStorage is only touched in
@@ -33,8 +32,7 @@ export default function IntroSequence({ onDone, onReveal, enabled, lang }: Props
 
   const reveal = useCallback(() => {
     setPhase("revealing")
-    onReveal?.()
-  }, [onReveal])
+  }, [])
 
   useEffect(() => {
     let seen = false

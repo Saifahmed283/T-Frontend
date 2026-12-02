@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, HelpCircle, MessageSquare, X } from "lucide-react"
 import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 import type { Lang } from "@/pages/site/types"
 import { MorpheCharacter, type MorpheCharacterState } from "./MorpheCharacter"
 import { useMorpheAmbientIntelligence } from "./useMorpheAmbientIntelligence"
+import "./MorpheExperience.css"
 
 type Props = {
   lang: Lang
@@ -19,7 +21,10 @@ type Topic = {
   prompt: Record<Lang, string>
 }
 
-const TUTORIAL_KEY = "tm_morphe_guide_tutorial_v1"
+type TutorialCard = {
+  title: string
+  body: string
+}
 
 const topics: Topic[] = [
   {
@@ -35,63 +40,15 @@ const topics: Topic[] = [
     },
   },
   {
-    id: "whats-new",
-    title: { en: "What is changing", ar: "ما الذي يتغير" },
-    brief: {
-      en: "This is the live edge of TerraMorph: new evidence, programmes, tools and opportunities worth reviewing now.",
-      ar: "هذه هي الواجهة المتجددة لتيرامورف: أدلة وبرامج وأدوات وفرص جديدة تستحق المراجعة الآن.",
-    },
-    prompt: {
-      en: "Summarise what is new at TerraMorph and what matters most for me.",
-      ar: "لخّص ما هو جديد في تيرامورف وما الأكثر أهمية بالنسبة لي.",
-    },
-  },
-  {
-    id: "evidence",
-    title: { en: "Evidence that can travel", ar: "أدلة قابلة للنقل" },
-    brief: {
-      en: "Use cases, outcomes and assurance records to test whether an approach can survive outside its original context.",
-      ar: "استخدم الحالات والنتائج وسجلات التحقق لاختبار قدرة النهج على النجاح خارج سياقه الأصلي.",
-    },
-    prompt: {
-      en: "Find TerraMorph evidence relevant to the challenge I am working on.",
-      ar: "ابحث عن أدلة تيرامورف المرتبطة بالتحدي الذي أعمل عليه.",
-    },
-  },
-  {
     id: "cause",
-    title: { en: "The cause behind the work", ar: "القضية وراء العمل" },
+    title: { en: "Three houses and services", ar: "البيوت والخدمات الثلاثة" },
     brief: {
-      en: "TerraMorph focuses on the leverage points where policy, institutions and local markets can create durable public value.",
-      ar: "تركز تيرامورف على نقاط التأثير التي يمكن للسياسات والمؤسسات والأسواق المحلية من خلالها خلق قيمة عامة مستدامة.",
+      en: "TerraMorph works across Development, Business and Youth, with Consultancy, Trainings and Signals as its core services.",
+      ar: "تعمل TerraMorph عبر التنمية والأعمال والشباب، وتقدّم الاستشارات والتدريبات والإشارات كخدمات أساسية.",
     },
     prompt: {
-      en: "Explain the public-value case behind TerraMorph's work.",
-      ar: "اشرح منطق القيمة العامة وراء عمل تيرامورف.",
-    },
-  },
-  {
-    id: "knowledge",
-    title: { en: "Knowledge room", ar: "غرفة المعرفة" },
-    brief: {
-      en: "Move from a broad question to a practical note, policy brief, publication or reusable tool.",
-      ar: "انتقل من سؤال عام إلى مذكرة عملية أو موجز سياسات أو منشور أو أداة قابلة لإعادة الاستخدام.",
-    },
-    prompt: {
-      en: "Guide me to the most relevant TerraMorph knowledge resource.",
-      ar: "وجّهني إلى مورد المعرفة الأكثر صلة في تيرامورف.",
-    },
-  },
-  {
-    id: "learning",
-    title: { en: "Learning pathways", ar: "مسارات التعلّم" },
-    brief: {
-      en: "Programmes range from focused practitioner learning to institutional academies and train-the-trainer pathways.",
-      ar: "تتراوح البرامج من تعلّم الممارسين المركّز إلى الأكاديميات المؤسسية ومسارات تدريب المدربين.",
-    },
-    prompt: {
-      en: "Recommend a TerraMorph learning pathway for my goals.",
-      ar: "اقترح مسار تعلم من تيرامورف يناسب أهدافي.",
+      en: "Explain TerraMorph's three houses and three services, and help me find the right next step.",
+      ar: "اشرح بيوت TerraMorph الثلاثة وخدماتها الثلاث، وساعدني في تحديد الخطوة التالية المناسبة.",
     },
   },
   {
@@ -161,11 +118,20 @@ const tutorial = {
       body: "اختر «اسأل مورفي» من أي موجز وسأنقل السياق إلى مساحة العمل الكاملة.",
     },
   ],
-} satisfies Record<Lang, Array<{ title: string; body: string }>>
+} satisfies Record<Lang, TutorialCard[]>
 
-export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Props) {
+export function MorpheSiteGuide({
+  lang,
+  analyticsEnabled = false,
+  onOpen,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const hintTimerRef = useRef<number | null>(null)
+  const vanishedRef = useRef(false)
+  const movingRef = useRef(false)
+  const hoveredRef = useRef(false)
+  const lastPositionRef = useRef({ x: 0, y: 0 })
+  const showImmediatelyRef = useRef<() => void>(() => {})
   const seenTopicsRef = useRef(new Set<number>([0]))
   const panelOpenRef = useRef(false)
   const movementSequenceRef = useRef(0)
@@ -173,6 +139,7 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
   const [activeIndex, setActiveIndex] = useState(0)
   const [side, setSide] = useState<"start" | "end">("end")
   const [moving, setMoving] = useState(false)
+  const [vanished, setVanished] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [briefOpen, setBriefOpen] = useState(false)
   const [hintVisible, setHintVisible] = useState(false)
@@ -194,9 +161,26 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
         ? "listening"
         : ambient.reaction
 
+  const activateTopic = useCallback((index: number) => {
+    setActiveIndex((current) => {
+      if (current === index) return current
+      if (!panelOpenRef.current && !seenTopicsRef.current.has(index)) {
+        seenTopicsRef.current.add(index)
+        setHintVisible(true)
+        if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
+        hintTimerRef.current = window.setTimeout(
+          () => setHintVisible(false),
+          4200,
+        )
+      }
+      return index
+    })
+  }, [])
+
   const dock = useCallback((index: number) => {
     const root = rootRef.current
     if (!root) return
+    if (vanishedRef.current) showImmediatelyRef.current()
     const mobile = window.innerWidth < 720
     const width = mobile ? 82 : 154
     const height = mobile ? 104 : 160
@@ -210,8 +194,14 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
     const currentY = Number.isFinite(currentYValue) ? currentYValue : maxY * 0.5
     const sequence = ++movementSequenceRef.current
     const lastAngle = lastTravelAngleRef.current
-    const horizontalTravel = Math.min(maxX * (mobile ? 0.72 : 0.52), mobile ? 210 : 520)
-    const verticalTravel = Math.min((maxY - minY) * (mobile ? 0.58 : 0.48), mobile ? 190 : 360)
+    const horizontalTravel = Math.min(
+      maxX * (mobile ? 0.72 : 0.52),
+      mobile ? 210 : 520,
+    )
+    const verticalTravel = Math.min(
+      (maxY - minY) * (mobile ? 0.58 : 0.48),
+      mobile ? 190 : 360,
+    )
     const minimumTravel = mobile ? 82 : 150
     let x = currentX
     let y = currentY
@@ -237,13 +227,23 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
       const distanceScale = 0.66 + Math.random() * 0.34
       const candidateX = Math.max(
         minX,
-        Math.min(maxX, currentX + Math.cos(candidateAngle) * horizontalTravel * distanceScale),
+        Math.min(
+          maxX,
+          currentX +
+            Math.cos(candidateAngle) * horizontalTravel * distanceScale,
+        ),
       )
       const candidateY = Math.max(
         minY,
-        Math.min(maxY, currentY + Math.sin(candidateAngle) * verticalTravel * distanceScale),
+        Math.min(
+          maxY,
+          currentY + Math.sin(candidateAngle) * verticalTravel * distanceScale,
+        ),
       )
-      const candidateDistance = Math.hypot(candidateX - currentX, candidateY - currentY)
+      const candidateDistance = Math.hypot(
+        candidateX - currentX,
+        candidateY - currentY,
+      )
 
       x = candidateX
       y = candidateY
@@ -256,11 +256,19 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
     const distance = Math.hypot(x - currentX, y - currentY)
     const duration = Math.max(0.9, Math.min(1.8, distance / 430 + 0.72))
     const arc = Math.max(26, Math.min(84, distance * 0.18))
-    const controlX = currentX + (x - currentX) * 0.48 + Math.sign(y - currentY || 1) * arc
-    const controlY = currentY + (y - currentY) * 0.42 - Math.sign(x - currentX || 1) * arc * 0.55
+    const controlX =
+      currentX + (x - currentX) * 0.48 + Math.sign(y - currentY || 1) * arc
+    const controlY =
+      currentY +
+      (y - currentY) * 0.42 -
+      Math.sign(x - currentX || 1) * arc * 0.55
     const nextSide = x > window.innerWidth / 2 ? "end" : "start"
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    lastPositionRef.current = { x, y }
     setSide(nextSide)
+    movingRef.current = !reducedMotion
     setMoving(!reducedMotion)
     gsap.to(
       root,
@@ -271,7 +279,10 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
             rotation: 0,
             duration: 0,
             overwrite: true,
-            onComplete: () => setMoving(false),
+            onComplete: () => {
+              movingRef.current = false
+              setMoving(false)
+            },
           }
         : {
             keyframes: [
@@ -300,6 +311,7 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
                 ease: "elastic.out(1, 0.62)",
                 overwrite: "auto",
               })
+              movingRef.current = false
               setMoving(false)
             },
           },
@@ -311,52 +323,183 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
   }, [briefOpen, tutorialOpen])
 
   useEffect(() => {
-    const seen = (() => {
-      try {
-        return localStorage.getItem(TUTORIAL_KEY) === "1"
-      } catch {
-        return false
+    const root = rootRef.current
+    if (
+      !root ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return
+    }
+
+    let hideTimer = 0
+    let returnTimer = 0
+    let cancelled = false
+
+    const scheduleHide = (delay = 15000) => {
+      window.clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(hide, delay)
+    }
+
+    const showImmediately = () => {
+      if (!vanishedRef.current) {
+        scheduleHide()
+        return
       }
-    })()
-    if (seen) return
-    const timer = window.setTimeout(() => setTutorialOpen(true), 900)
-    return () => window.clearTimeout(timer)
+
+      window.clearTimeout(hideTimer)
+      window.clearTimeout(returnTimer)
+      gsap.killTweensOf(root)
+      vanishedRef.current = false
+      movingRef.current = false
+      setVanished(false)
+      setMoving(false)
+      gsap.set(root, {
+        ...lastPositionRef.current,
+        autoAlpha: 1,
+        scale: 1,
+        rotation: 0,
+      })
+      scheduleHide()
+    }
+
+    const hide = () => {
+      if (cancelled) return
+      if (
+        panelOpenRef.current ||
+        hoveredRef.current ||
+        movingRef.current ||
+        document.visibilityState !== "visible"
+      ) {
+        scheduleHide(5000)
+        return
+      }
+
+      const currentX = Number(gsap.getProperty(root, "x")) || 0
+      const currentY = Number(gsap.getProperty(root, "y")) || 0
+      const direction = currentX < window.innerWidth / 2 ? -1 : 1
+      const exitX = direction < 0 ? -180 : window.innerWidth + 180
+      const exitControlX = currentX + (exitX - currentX) * 0.55
+      const exitControlY = currentY - 58
+      lastPositionRef.current = { x: currentX, y: currentY }
+      vanishedRef.current = true
+      movingRef.current = true
+      setMoving(true)
+
+      gsap.to(root, {
+        keyframes: [
+          {
+            x: exitControlX,
+            y: exitControlY,
+            rotation: direction * 13,
+            scale: 1.04,
+            duration: 0.4,
+            ease: "power2.in",
+          },
+          {
+            x: exitX,
+            y: currentY - 24,
+            rotation: direction * 26,
+            scale: 0.62,
+            autoAlpha: 0,
+            duration: 0.42,
+            ease: "power3.in",
+          },
+        ],
+        overwrite: true,
+        onComplete: () => {
+          if (cancelled) return
+          movingRef.current = false
+          setMoving(false)
+          setVanished(true)
+          returnTimer = window.setTimeout(() => {
+            if (cancelled || !vanishedRef.current) return
+
+            const enterX = direction < 0 ? window.innerWidth + 24 : -180
+            const enterY = Math.max(
+              72,
+              Math.min(window.innerHeight - 120, currentY + 12),
+            )
+            gsap.set(root, {
+              x: enterX,
+              y: enterY,
+              rotation: -direction * 16,
+              scale: 0.68,
+              autoAlpha: 1,
+            })
+            vanishedRef.current = false
+            movingRef.current = true
+            setVanished(false)
+            setMoving(true)
+            gsap.to(root, {
+              keyframes: [
+                {
+                  x: (enterX + currentX) / 2,
+                  y: enterY - 54,
+                  rotation: -direction * 6,
+                  scale: 1.04,
+                  duration: 0.42,
+                  ease: "power2.out",
+                },
+                {
+                  x: currentX,
+                  y: currentY,
+                  rotation: 0,
+                  scale: 1,
+                  duration: 0.48,
+                  ease: "back.out(1.4)",
+                },
+              ],
+              overwrite: true,
+              onComplete: () => {
+                movingRef.current = false
+                setMoving(false)
+                scheduleHide()
+              },
+            })
+          }, 900)
+        },
+      })
+    }
+
+    showImmediatelyRef.current = showImmediately
+    const onUserActivity = () => showImmediately()
+    window.addEventListener("pointerdown", onUserActivity, { passive: true })
+    window.addEventListener("keydown", onUserActivity)
+    window.addEventListener("scroll", onUserActivity, { passive: true })
+    scheduleHide(12000)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(hideTimer)
+      window.clearTimeout(returnTimer)
+      window.removeEventListener("pointerdown", onUserActivity)
+      window.removeEventListener("keydown", onUserActivity)
+      window.removeEventListener("scroll", onUserActivity)
+      showImmediatelyRef.current = () => {}
+      gsap.killTweensOf(root)
+    }
   }, [])
 
   useEffect(() => {
-    const update = () => {
-      let bestIndex = 0
-      let bestDistance = Number.POSITIVE_INFINITY
-      topics.forEach((candidate, index) => {
-        const element = document.getElementById(candidate.id)
-        if (!element) return
-        const rect = element.getBoundingClientRect()
-        const distance = Math.abs(rect.top + Math.min(rect.height, window.innerHeight) * 0.28 - window.innerHeight * 0.44)
-        if (distance < bestDistance) {
-          bestDistance = distance
-          bestIndex = index
-        }
-      })
-      setActiveIndex((current) => {
-        if (current === bestIndex) return current
-        if (!panelOpenRef.current && !seenTopicsRef.current.has(bestIndex)) {
-          seenTopicsRef.current.add(bestIndex)
-          setHintVisible(true)
-          if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
-          hintTimerRef.current = window.setTimeout(() => setHintVisible(false), 4200)
-        }
-        return bestIndex
-      })
-    }
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    window.addEventListener("resize", update)
+    const triggers: ReturnType<typeof ScrollTrigger.create>[] = []
+    topics.forEach((candidate, index) => {
+      const element = document.getElementById(candidate.id)
+      if (!element) return
+      triggers.push(
+        ScrollTrigger.create({
+          trigger: element,
+          start: "top 55%",
+          end: "bottom 45%",
+          onEnter: () => activateTopic(index),
+          onEnterBack: () => activateTopic(index),
+        }),
+      )
+    })
     return () => {
-      window.removeEventListener("scroll", update)
-      window.removeEventListener("resize", update)
+      triggers.forEach((trigger) => trigger.kill())
       if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
     }
-  }, [])
+  }, [activateTopic])
 
   useEffect(() => {
     dock(activeIndex)
@@ -365,11 +508,6 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
   const finishTutorial = () => {
     setTutorialOpen(false)
     setTutorialStep(0)
-    try {
-      localStorage.setItem(TUTORIAL_KEY, "1")
-    } catch {
-      // Completing the tutorial still works when storage is unavailable.
-    }
   }
 
   const tutorialContent = tutorial[lang][tutorialStep]
@@ -388,6 +526,8 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
       className="morphe-roaming-guide"
       data-side={side}
       data-panel-open={briefOpen || tutorialOpen || undefined}
+      data-vanished={vanished || undefined}
+      aria-hidden={vanished || undefined}
       dir={ar ? "rtl" : "ltr"}
     >
       <button
@@ -397,10 +537,22 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
           setHintVisible(false)
           setBriefOpen((value) => !value)
         }}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
+        onPointerEnter={() => {
+          hoveredRef.current = true
+          setHovered(true)
+        }}
+        onPointerLeave={() => {
+          hoveredRef.current = false
+          setHovered(false)
+        }}
+        onFocus={() => {
+          hoveredRef.current = true
+          setHovered(true)
+        }}
+        onBlur={() => {
+          hoveredRef.current = false
+          setHovered(false)
+        }}
         aria-expanded={briefOpen}
         aria-label={
           ar
@@ -410,8 +562,7 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
       >
         <MorpheCharacter state={characterState} interactive />
         <span className="morphe-roaming-guide__status">
-          <strong>{topic.title[lang]}</strong>{" "}
-          <small>{statusText}</small>
+          <strong>{topic.title[lang]}</strong> <small>{statusText}</small>
         </span>
       </button>
 
@@ -425,12 +576,17 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
           }}
         >
           <span>{topic.title[lang]}</span>
-          <small>{ar ? "اضغط للحصول على موجز" : "Select for a short brief"}</small>
+          <small>
+            {ar ? "اضغط للحصول على موجز" : "Select for a short brief"}
+          </small>
         </button>
       ) : null}
 
       {briefOpen ? (
-        <section className="morphe-guide-card" aria-labelledby="morphe-brief-title">
+        <section
+          className="morphe-guide-card"
+          aria-labelledby="morphe-brief-title"
+        >
           <button
             type="button"
             className="morphe-guide-card__close"
@@ -466,7 +622,10 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
       ) : null}
 
       {tutorialOpen ? (
-        <section className="morphe-guide-card morphe-guide-card--tutorial" aria-labelledby="morphe-tutorial-title">
+        <section
+          className="morphe-guide-card morphe-guide-card--tutorial"
+          aria-labelledby="morphe-tutorial-title"
+        >
           <button
             type="button"
             className="morphe-guide-card__close"
@@ -476,7 +635,8 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
             <X size={17} />
           </button>
           <p>
-            {ar ? "دليل مورفي" : "Morphe guide"} · {tutorialStep + 1}/{tutorial[lang].length}
+            {ar ? "دليل مورفي" : "Morphe guide"} · {tutorialStep + 1}/
+            {tutorial[lang].length}
           </p>
           <h2 id="morphe-tutorial-title">{tutorialContent.title}</h2>
           <div>{tutorialContent.body}</div>
@@ -505,7 +665,11 @@ export function MorpheSiteGuide({ lang, analyticsEnabled = false, onOpen }: Prop
                 : "Next"}
             <ArrowRight size={16} />
           </button>
-          <button type="button" className="morphe-guide-card__secondary" onClick={finishTutorial}>
+          <button
+            type="button"
+            className="morphe-guide-card__secondary"
+            onClick={finishTutorial}
+          >
             {ar ? "تخطي الدليل" : "Skip tutorial"}
           </button>
         </section>

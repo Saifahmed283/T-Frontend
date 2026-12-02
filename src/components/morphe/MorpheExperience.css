@@ -60,6 +60,43 @@
     0 0 0 15rem rgb(181 154 103 / 0.008);
 }
 
+.morphe-experience[data-focused="true"] .morphe-experience__ambient {
+  filter: saturate(1.16) brightness(1.08);
+  transition: filter 900ms ease;
+}
+
+.morphe-experience[data-focused="true"] .morphe-experience__ambient::before {
+  border-color: rgb(181 154 103 / 0.12);
+  animation: morphe-focus-breathe 5.5s ease-in-out infinite;
+}
+
+.morphe-experience[data-focused="true"] .morphe-experience__depth i {
+  animation: morphe-focus-plane 8s ease-in-out infinite alternate;
+}
+
+.morphe-experience[data-focused="true"] .morphe-experience__depth i:nth-child(2) {
+  animation-delay: -2.6s;
+}
+
+.morphe-experience[data-focused="true"] .morphe-experience__depth i:nth-child(3) {
+  animation-delay: -5.2s;
+}
+
+.morphe-flight {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: clamp(4.5rem, 8vw, 7rem);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.morphe-flight .morphe-character {
+  width: 100%;
+}
+
 .morphe-experience__depth {
   position: absolute;
   z-index: 0;
@@ -156,11 +193,12 @@
 
 .morphe-character__eyes {
   transform: translate(var(--morphe-gaze-x), var(--morphe-gaze-y));
-  transition: transform 260ms cubic-bezier(.16, 1, .3, 1);
+  transition: transform 620ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .morphe-character__arm {
   transform-origin: center;
+  transition: transform 720ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .morphe-character__arm--left {
@@ -297,6 +335,18 @@
 
 .morphe-character[data-state="surprised"] .morphe-character__body {
   animation: morphe-surprised 900ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.morphe-character[data-state="paused"] * {
+  animation-play-state: paused;
+}
+
+.morphe-character-status {
+  min-height: 1.25rem;
+  margin: 0 0 0.65rem;
+  color: var(--mx-brass-light);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
 }
 
 @keyframes morphe-float {
@@ -572,6 +622,14 @@
 
 .morphe-entry__choices > button + button {
   border-inline-start: 1px solid var(--mx-line);
+}
+
+.morphe-entry__choices > button[data-destination="morphe"] {
+  background: linear-gradient(135deg, rgb(181 154 103 / 0.1), transparent 78%);
+}
+
+.morphe-entry__choices > button[data-destination="site"] .morphe-choice__action {
+  color: var(--mx-muted);
 }
 
 .morphe-entry__choices > button:hover {
@@ -1043,6 +1101,11 @@
   justify-self: center;
 }
 
+.morphe-chat__character .morphe-character,
+.morphe-chat__companion-character .morphe-character {
+  width: 100%;
+}
+
 .morphe-chat__welcome h1,
 .morphe-workspace__view h1 {
   margin: 1.2rem 0 1rem;
@@ -1115,6 +1178,19 @@
   gap: 2rem;
 }
 
+.morphe-chat__companion {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--mx-brass-light);
+  font-size: 0.78rem;
+}
+
+.morphe-chat__companion-character {
+  width: 4.25rem;
+}
+
 .morphe-chat__thread article {
   display: grid;
   gap: 0.5rem;
@@ -1166,6 +1242,55 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   list-style: none;
+}
+
+.morphe-chat__references {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--mx-line);
+}
+
+.morphe-chat__references > strong {
+  color: var(--mx-brass-light);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.morphe-chat__references ol {
+  display: grid;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  gap: 0.4rem;
+  list-style: none;
+  counter-reset: morphe-reference;
+}
+
+.morphe-chat__references li {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--mx-muted);
+  counter-increment: morphe-reference;
+  font-size: 0.74rem;
+}
+
+.morphe-chat__references li::before {
+  color: var(--mx-brass);
+  content: counter(morphe-reference, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+}
+
+.morphe-chat__references a {
+  text-decoration: underline;
+  text-decoration-color: rgb(212 189 139 / 0.45);
+  text-underline-offset: 0.2em;
+}
+
+.morphe-chat__references a:hover {
+  color: var(--mx-cream);
 }
 
 .morphe-chat__thread li,
@@ -1274,6 +1399,62 @@
   font-size: 0.7rem;
 }
 
+.morphe-voice-status {
+  display: flex;
+  margin-bottom: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid rgb(181 154 103 / 0.26);
+  background: rgb(181 154 103 / 0.07);
+}
+
+.morphe-voice-status > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.morphe-voice-status strong {
+  color: var(--mx-brass-light);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.morphe-voice-status small {
+  overflow: hidden;
+  color: var(--mx-muted);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.morphe-voice-status__pulse {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--mx-dim);
+}
+
+.morphe-voice-status__pulse.is-listening {
+  background: #d7bd77;
+  box-shadow: 0 0 0 0 rgb(215 189 119 / 0.42);
+  animation: morphe-mic-pulse 1.65s ease-out infinite;
+}
+
+.morphe-composer__voice-note {
+  margin: 0.4rem 0 0;
+  color: var(--mx-dim);
+  font-size: 0.64rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.morphe-composer__voice[data-active] {
+  color: #f0c5b6;
+}
+
 .morphe-composer__attachments button {
   display: inline-flex;
   padding: 0;
@@ -1294,6 +1475,21 @@
   color: #f4b5ad;
 }
 
+@keyframes morphe-focus-breathe {
+  0%, 100% { transform: scale(0.96); opacity: 0.55; }
+  50% { transform: scale(1.035); opacity: 1; }
+}
+
+@keyframes morphe-focus-plane {
+  from { transform: rotateX(68deg) rotateZ(-7deg) translate3d(-5px, 3px, -24px); opacity: 0.45; }
+  to { transform: rotateX(68deg) rotateZ(2deg) translate3d(6px, -4px, 24px); opacity: 1; }
+}
+
+@keyframes morphe-mic-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(215 189 119 / 0.42); }
+  75%, 100% { box-shadow: 0 0 0 0.62rem rgb(215 189 119 / 0); }
+}
+
 .morphe-workspace__view {
   width: min(100% - 2rem, 52rem);
   margin: 0 auto;
@@ -1309,33 +1505,6 @@
   margin-inline: 0;
 }
 
-.morphe-memory-form {
-  margin-top: 2.5rem;
-}
-
-.morphe-memory-form label {
-  display: block;
-  margin-bottom: 0.55rem;
-  color: var(--mx-text);
-  font-size: 0.8rem;
-}
-
-.morphe-memory-form > div {
-  display: flex;
-  gap: 0.6rem;
-}
-
-.morphe-memory-form input {
-  min-width: 0;
-  min-height: 3rem;
-  padding: 0.75rem 0.9rem;
-  flex: 1;
-  border: 1px solid var(--mx-line);
-  background: rgb(255 255 255 / 0.035);
-  color: var(--mx-text);
-}
-
-.morphe-memory-form button,
 .morphe-settings__danger button {
   display: inline-flex;
   min-height: 3rem;
@@ -1348,9 +1517,133 @@
   cursor: pointer;
 }
 
-.morphe-memory-form button:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
+.morphe-workspace__storage-alert {
+  margin: 0.5rem auto;
+  padding: 0.75rem 1rem;
+  width: min(100% - 2rem, 58rem);
+  border: 1px solid rgb(226 158 111 / 0.55);
+  background: rgb(115 58 34 / 0.22);
+  color: #f0c4a4;
+  font-size: 0.78rem;
+}
+
+.morphe-conversation-library {
+  display: grid;
+  margin: 2rem 0 2.5rem;
+  gap: 0.8rem;
+}
+
+.morphe-conversation-library > .morphe-memory-list__empty {
+  padding: 1.5rem;
+  border: 1px solid var(--mx-line);
+  color: var(--mx-dim);
+}
+
+.morphe-conversation-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--mx-line);
+  background: rgb(255 255 255 / 0.025);
+}
+
+.morphe-conversation-card__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.morphe-conversation-card__heading button:first-child {
+  display: grid;
+  min-width: 0;
+  padding: 0.2rem 0;
+  flex: 1;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--mx-text);
+  cursor: pointer;
+  text-align: start;
+}
+
+.morphe-conversation-card__heading strong {
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.morphe-conversation-card__heading small,
+.morphe-conversation-card__points small {
+  color: var(--mx-dim);
+  font-size: 0.68rem;
+}
+
+.morphe-conversation-card__heading button:last-child {
+  display: inline-flex;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mx-line);
+  background: transparent;
+  color: var(--mx-muted);
+  cursor: pointer;
+}
+
+.morphe-conversation-card__heading button:last-child:hover {
+  border-color: rgb(226 158 111 / 0.55);
+  color: #f0c4a4;
+}
+
+.morphe-conversation-card__compacted {
+  margin: 0.75rem 0;
+  color: var(--mx-muted);
+  font-size: 0.74rem;
+}
+
+.morphe-conversation-card__points {
+  display: grid;
+  margin-top: 0.85rem;
+  gap: 0.35rem;
+}
+
+.morphe-conversation-card__points > strong {
+  margin-bottom: 0.15rem;
+  color: var(--mx-brass-light);
+  font-size: 0.67rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.morphe-conversation-card__points > div {
+  display: flex;
+  padding: 0.55rem 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  border-top: 1px solid var(--mx-line);
+}
+
+.morphe-conversation-card__points > div > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.morphe-conversation-card__points b {
+  color: var(--mx-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.morphe-conversation-card__points button,
+.morphe-chat__compacted button {
+  min-height: 2.25rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--mx-brass);
+  background: transparent;
+  color: var(--mx-brass-light);
+  cursor: pointer;
+  font-size: 0.7rem;
 }
 
 .morphe-memory-list {
@@ -1359,7 +1652,20 @@
   gap: 0.6rem;
 }
 
+.morphe-memory-list h2 {
+  margin: 0;
+  color: var(--mx-text);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
 .morphe-memory-list > p {
+  margin: 0;
+  color: var(--mx-muted);
+  font-size: 0.78rem;
+}
+
+.morphe-memory-list > .morphe-memory-list__empty {
   padding: 1.5rem;
   border: 1px solid var(--mx-line);
   color: var(--mx-dim);
@@ -1392,6 +1698,23 @@
   background: transparent;
   color: var(--mx-dim);
   cursor: pointer;
+}
+
+.morphe-chat__compacted {
+  display: flex;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--mx-line);
+  background: rgb(181 154 103 / 0.06);
+}
+
+.morphe-chat__compacted p {
+  margin: 0;
+  color: var(--mx-muted);
+  font-size: 0.73rem;
 }
 
 .morphe-workspace__privacy {
@@ -1537,6 +1860,11 @@
   width: 9.6rem;
   pointer-events: none;
   will-change: transform;
+}
+
+.morphe-roaming-guide[data-vanished="true"],
+.morphe-roaming-guide[data-vanished="true"] * {
+  pointer-events: none;
 }
 
 .morphe-roaming-guide__character {
@@ -2009,8 +2337,8 @@
     height: 1.1rem;
   }
 
-  .morphe-memory-form > div {
-    align-items: stretch;
+  .morphe-chat__compacted {
+    align-items: flex-start;
     flex-direction: column;
   }
 }

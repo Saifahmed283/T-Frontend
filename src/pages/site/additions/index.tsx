@@ -1,5 +1,5 @@
 export { WhatsNew } from "./WhatsNew"
 
-export { CauseExhibition } from "./CauseExhibition"
+export { HousesAndServices } from "./HousesAndServices"
 
 export { WhoWeAre } from "./WhoWeAre"

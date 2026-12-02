@@ -1,130 +1,168 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from "@playwright/test"
 
-/* Navigation must use real canonical routes now that section URLs render their
-   own page bodies. Hash links on a dedicated section page only move the URL
-   fragment and leave the visitor on the same page. */
+/* Primary navigation always takes visitors to the matching homepage section. */
 
 test.use({ storageState: undefined })
 
-const primaryLink = (page: import('@playwright/test').Page, label: string) =>
+const primaryLink = (page: import("@playwright/test").Page, label: string) =>
   page
     .locator('header nav[aria-label="Primary"] > div > a')
     .filter({ hasText: label })
 
-/* GTM's cross-domain linker can append `_gl` query parameters, and the dev
-   server normalizes a trailing slash away. Assert the pathname only. */
+/* GTM's cross-domain linker can append `_gl` query parameters. */
 async function expectPath(
-  page: import('@playwright/test').Page,
+  page: import("@playwright/test").Page,
   expected: string,
 ) {
-  const normalized = expected.replace(/\/+$/, '') || '/'
+  const normalized = expected.replace(/\/+$/, "") || "/"
   await expect
     .poll(async () => {
-      const pathname = new URL(page.url()).pathname.replace(/\/+$/, '') || '/'
+      const pathname = new URL(page.url()).pathname.replace(/\/+$/, "") || "/"
       return pathname
     })
     .toBe(normalized)
 }
 
-async function gotoPublic(
-  page: import('@playwright/test').Page,
-  path: string,
+async function expectHash(
+  page: import("@playwright/test").Page,
+  expected: string,
 ) {
-  await page.goto(path)
-  await expect(page.locator('header')).toHaveAttribute('data-hydrated', 'true')
+  await expect.poll(() => new URL(page.url()).hash).toBe(`#${expected}`)
 }
 
-const sectionRoutes = [
-  { path: '/evidence/', label: 'Method', target: '/method/', title: 'Method' },
-  { path: '/method/', label: 'Knowledge', target: '/knowledge/', title: 'Knowledge' },
-  { path: '/knowledge/', label: 'Learning', target: '/learning/', title: 'Learning' },
-  { path: '/learning/', label: 'About', target: '/about/', title: 'About' },
-  { path: '/about/', label: 'Join', target: '/join/', title: 'Join' },
-  { path: '/join/', label: 'Evidence', target: '/evidence/', title: 'Evidence' },
-]
-
-for (const route of sectionRoutes) {
-  test(`${route.path} header tab opens ${route.target}`, async ({ page }) => {
-    await gotoPublic(page,route.path)
-
-    const link = primaryLink(page, route.label)
-    await expect(link).toHaveAttribute('href', route.target)
-
-    await link.click()
-    await expectPath(page, route.target)
-    await expect(page).toHaveTitle(new RegExp(route.title))
+async function gotoPublic(page: import("@playwright/test").Page, path: string) {
+  await page.goto(path)
+  await expect(page.locator("header")).toHaveAttribute("data-hydrated", "true", {
+    timeout: 30_000,
   })
 }
 
-test('homepage header tabs open dedicated pages', async ({ page }) => {
-  await gotoPublic(page,'/')
+const sectionRoutes = [
+  { path: "/for/", label: "Method", target: "cause" },
+  { path: "/method/", label: "About", target: "about" },
+  { path: "/about/", label: "Join", target: "join" },
+  { path: "/join/", label: "Services", target: "for" },
+]
 
-  const link = primaryLink(page, 'About')
-  await expect(link).toHaveAttribute('href', '/about/')
+for (const route of sectionRoutes) {
+  test(`${route.path} header tab scrolls to the homepage ${route.target} section`, async ({
+    page,
+  }) => {
+    await gotoPublic(page, route.path)
+
+    const link = primaryLink(page, route.label)
+    await expect(link).toHaveAttribute("href", `/#${route.target}`)
+
+    await link.click()
+    await expectPath(page, "/")
+    await expectHash(page, route.target)
+    await expect(page.locator(`#${route.target}`)).toBeInViewport()
+  })
+}
+
+test("homepage header tabs scroll to the matching section", async ({ page }) => {
+  await gotoPublic(page, "/")
+
+  const link = primaryLink(page, "About")
+  await expect(link).toHaveAttribute("href", "/#about")
 
   await link.click()
-  await expectPath(page, '/about/')
-  await expect(page).toHaveTitle(/About/)
+  await expectPath(page, "/")
+  await expectHash(page, "about")
+  await expect(page.locator("#about")).toBeInViewport()
 })
 
-test('keyboard activation follows the header route', async ({ page }) => {
-  await gotoPublic(page,'/knowledge/')
+test("homepage section rail scrolls to its selected section without changing routes", async ({
+  page,
+}) => {
+  await gotoPublic(page, "/")
 
-  const link = primaryLink(page, 'Learning')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const rail = page.locator('nav[aria-label="Section navigation"]')
+  await expect(rail).toHaveAttribute("data-visible", "true")
+  await rail.getByRole("button", { name: "What's New" }).click()
+  await expect(page.locator("#whats-new")).toBeInViewport()
+  await expectPath(page, "/")
+  await expect(page).toHaveURL(/#?$/)
+})
+
+test("keyboard activation scrolls to the homepage section", async ({ page }) => {
+  await gotoPublic(page, "/about/")
+
+  const link = primaryLink(page, "Services")
+  await expect(link).toHaveAttribute("href", "/#for")
   await link.focus()
-  await page.keyboard.press('Enter')
+  await page.keyboard.press("Enter")
 
-  await expectPath(page, '/learning/')
-  await expect(page).toHaveTitle(/Learning/)
+  await expectPath(page, "/")
+  await expectHash(page, "for")
+  await expect(page.locator("#for")).toBeInViewport()
 })
 
-test('changing section tabs returns to the top of the new page', async ({ page }) => {
-  await gotoPublic(page,'/evidence/')
+test("header tabs scroll from the bottom of home to their target section", async ({
+  page,
+}) => {
+  await gotoPublic(page, "/")
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await expect
     .poll(() => page.evaluate(() => window.scrollY), { timeout: 5_000 })
     .toBeGreaterThan(300)
 
-  await primaryLink(page, 'Method').click()
-  await expectPath(page, '/method/')
-  await expect
-    .poll(() => page.evaluate(() => window.scrollY), { timeout: 5_000 })
-    .toBeLessThan(10)
+  await primaryLink(page, "Method").click()
+  await expectPath(page, "/")
+  await expectHash(page, "cause")
+  await expect(page.locator("#cause")).toBeInViewport()
 })
 
-test('current section is marked for assistive technology', async ({ page }) => {
-  await gotoPublic(page,'/method/')
-  await expect(primaryLink(page, 'Method')).toHaveAttribute('aria-current', 'page')
+test("current section is marked for assistive technology", async ({ page }) => {
+  await gotoPublic(page, "/")
+  await primaryLink(page, "Method").click()
+  await expectHash(page, "cause")
+  await expect(primaryLink(page, "Method")).toHaveAttribute(
+    "aria-current",
+    "location",
+  )
 })
 
-test('mobile menu tabs open dedicated pages', async ({ page }) => {
+test("mobile menu tabs scroll to homepage sections", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await gotoPublic(page,'/method/')
+  await gotoPublic(page, "/")
 
-  await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole("button", { name: "Open menu" }).click()
   const link = page
-    .locator('#mobile-menu nav > div > a')
-    .filter({ hasText: 'Evidence' })
-  await expect(link).toHaveAttribute('href', '/evidence/')
+    .locator("#mobile-menu nav > div > a")
+    .filter({ hasText: "Services" })
+  await expect(link).toHaveAttribute("href", "/#for")
 
   await link.click()
-  await expectPath(page, '/evidence/')
-  await expect(page).toHaveTitle(/Evidence/)
+  await expectPath(page, "/")
+  await expectHash(page, "for")
+  await expect(page.locator("#for")).toBeInViewport()
 })
 
-test('header navigation never uses dead hash links on section pages', async ({ page }) => {
-  for (const path of [
-    '/evidence/',
-    '/method/',
-    '/knowledge/',
-    '/learning/',
-    '/about/',
-    '/join/',
-  ]) {
-    await gotoPublic(page,path)
-    const hrefs = await page
-      .locator('header nav[aria-label="Primary"] > div > a')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('href')))
-    expect(hrefs.every((href) => href && !href.startsWith('#')), path).toBe(true)
+test("header navigation targets valid homepage section IDs", async ({
+  page,
+}) => {
+  await gotoPublic(page, "/")
+  const hrefs = await page
+    .locator('header nav[aria-label="Primary"] > div > a')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href")))
+
+  expect(hrefs).toEqual(["/#for", "/#cause", "/#about", "/#join"])
+  for (const id of ["for", "cause", "about", "join"]) {
+    await expect(page.locator(`#${id}`)).toHaveCount(1)
+  }
+})
+
+test("inactive Evidence, Knowledge and Learning pages are not in the primary navigation", async ({
+  page,
+}) => {
+  await gotoPublic(page, "/method/")
+
+  const navigation = page.locator('header nav[aria-label="Primary"] a')
+  for (const label of ["Evidence", "Knowledge", "Learning"]) {
+    await expect(
+      navigation.filter({ hasText: new RegExp(label, "i") }),
+    ).toHaveCount(0)
   }
 })

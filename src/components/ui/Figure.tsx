@@ -1,8 +1,7 @@
 import { Emblem } from "@/components/motion/fx"
 
-/* Formal image frame. Works as a real photo when `src` is given, and as a
-   branded, titled placeholder when it is not — so a layout can be published
-   before the photography exists without ever looking broken. */
+/* Formal image frame. When photography is unavailable, the branded frame stays
+   decorative and lets its caption carry the content. */
 
 export function Figure({
   src,
@@ -65,10 +64,7 @@ export function Figure({
               aria-hidden
               className="absolute inset-0 opacity-[0.12] bg-fine"
             />
-            <span className="relative flex flex-col items-center gap-3">
-              <Emblem className="h-12 w-12" tone="ivory" />
-              <span className="eyebrow text-ivory/55">Image to come</span>
-            </span>
+            <Emblem className="relative h-12 w-12" tone="ivory" />
           </div>
         )}
 

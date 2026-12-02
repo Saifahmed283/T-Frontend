@@ -145,15 +145,15 @@ test.describe('Final regression gate: SEO/GEO, privacy and static security', () 
     }
   })
 
-  test('consent defaults are written before either GTM container loads', () => {
+  test('consent defaults are denied and GTM is absent from the initial document', () => {
     const html = readDist('index.html')
     const consentAt = html.indexOf("'consent', 'default'")
-    const gtmAt = html.indexOf('googletagmanager.com/gtm.js')
 
     expect(consentAt).toBeGreaterThan(-1)
-    expect(gtmAt).toBeGreaterThan(consentAt)
+    expect(html).not.toContain('googletagmanager.com/gtm.js')
     expect(html).toMatch(/analytics_storage:\s*'denied'/)
-    expect(html).toContain('GTM-WPPBWZ2K')
-    expect(html).toContain('GTM-PFCD4L4H')
+    expect(html).toMatch(/ad_storage:\s*'denied'/)
+    expect(html).toMatch(/ad_user_data:\s*'denied'/)
+    expect(html).toMatch(/ad_personalization:\s*'denied'/)
   })
 })

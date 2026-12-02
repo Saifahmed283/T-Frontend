@@ -105,8 +105,8 @@ function Learning({ lang }: { lang: Lang }) {
           eyebrow={ar ? "تعلّم TerraMorph" : "TerraMorph Learning"}
           title={
             ar
-              ? "مستعد لمزيد من الدافع؟ اختر موعدًا."
-              : "Ready to get more motivated? Pick a date."
+              ? "اختر البرنامج الأنسب لأهدافك."
+              : "Find a programme suited to your objectives."
           }
           aside={
             <p className="max-w-xs text-sm text-slate">

@@ -454,17 +454,15 @@ export function Conversation({ lang }: { lang: Lang }) {
           <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
             {(ar
               ? [
-                  ["هاتف", "+20 115 000 0984", "tel:+201150000984"],
-
                   [
-                    "المسؤول",
+                    "البريد الإلكتروني",
                     "hello@askterramorph.com",
                     "mailto:hello@askterramorph.com",
                   ],
 
                   [
                     "لينكد إن",
-                    "terramorph LLC",
+                    "TerraMorph",
                     "https://linkedin.com/company/terramorph",
                   ],
 
@@ -477,17 +475,15 @@ export function Conversation({ lang }: { lang: Lang }) {
                   ],
                 ]
               : [
-                  ["Phone", "+20 115 000 0984", "tel:+201150000984"],
-
                   [
-                    "Admin",
+                    "Email",
                     "hello@askterramorph.com",
                     "mailto:hello@askterramorph.com",
                   ],
 
                   [
                     "LinkedIn",
-                    "terramorph LLC",
+                    "TerraMorph",
                     "https://linkedin.com/company/terramorph",
                   ],
 

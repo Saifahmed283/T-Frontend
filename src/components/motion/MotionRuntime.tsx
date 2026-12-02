@@ -19,7 +19,6 @@ export function MotionRuntime({ children }: { children: ReactNode }) {
       removeTicker = null
       lenis?.destroy()
       lenis = null
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill())
     }
 
     const start = () => {

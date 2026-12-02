@@ -12,11 +12,13 @@ export type MorpheCharacterState =
   | "bored"
   | "angry"
   | "surprised"
+  | "paused"
 
 type Props = {
   state?: MorpheCharacterState
   compact?: boolean
   interactive?: boolean
+  paused?: boolean
   className?: string
 }
 
@@ -30,24 +32,27 @@ export function MorpheCharacter({
   state = "idle",
   compact = false,
   interactive = false,
+  paused = false,
   className = "",
 }: Props) {
   const id = useId().replace(/:/g, "")
   const rootRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    if (!interactive || compact) return
+    if (!interactive || compact || paused) return
     const root = rootRef.current
     if (!root) return
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reducedMotion) return
+
     const target: MotionValues = { x: 0, y: 0, proximity: 0 }
     const current: MotionValues = { ...target }
     let frame = 0
     let engagedTimer = 0
-    let schedulingFrame = false
 
     const render = () => {
+      frame = 0
       const spring = 0.095
       current.x += (target.x - current.x) * spring
       current.y += (target.y - current.y) * spring
@@ -61,17 +66,21 @@ export function MorpheCharacter({
       root.style.setProperty("--morphe-parallax-y", `${current.y * 2.5}px`)
       root.style.setProperty("--morphe-depth", `${1 + current.proximity * 0.018}`)
       root.style.setProperty("--morphe-proximity", `${current.proximity}`)
-      scheduleFrame()
+
+      const settled =
+        Math.abs(target.x - current.x) < 0.002 &&
+        Math.abs(target.y - current.y) < 0.002 &&
+        Math.abs(target.proximity - current.proximity) < 0.002
+      if (!settled) scheduleFrame()
     }
 
     const scheduleFrame = () => {
-      if (schedulingFrame) return
-      schedulingFrame = true
+      if (frame) return
       frame = window.requestAnimationFrame(render)
-      schedulingFrame = false
     }
 
     const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return
       const rect = root.getBoundingClientRect()
       const centerX = rect.left + rect.width / 2
       const centerY = rect.top + rect.height * 0.48
@@ -82,12 +91,7 @@ export function MorpheCharacter({
       target.x = Math.max(-1, Math.min(1, dx / Math.max(rect.width * 1.25, 1))) * influence
       target.y = Math.max(-1, Math.min(1, dy / Math.max(rect.height * 1.5, 1))) * influence
       target.proximity = influence
-
-      if (reducedMotion) {
-        current.x = target.x
-        current.y = target.y
-        current.proximity = 0
-      }
+      scheduleFrame()
     }
 
     const onPointerDown = (event: PointerEvent) => {
@@ -99,17 +103,36 @@ export function MorpheCharacter({
       }, 520)
     }
 
+    const resetGaze = () => {
+      target.x = 0
+      target.y = 0
+      target.proximity = 0
+      scheduleFrame()
+    }
+
     window.addEventListener("pointermove", onPointerMove, { passive: true })
     window.addEventListener("pointerdown", onPointerDown, { passive: true })
-    if (!reducedMotion) scheduleFrame()
+    window.addEventListener("blur", resetGaze)
+    document.addEventListener("visibilitychange", resetGaze)
 
     return () => {
-      window.cancelAnimationFrame(frame)
+      if (frame) window.cancelAnimationFrame(frame)
       window.clearTimeout(engagedTimer)
+      delete root.dataset.engaged
       window.removeEventListener("pointermove", onPointerMove)
       window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("blur", resetGaze)
+      document.removeEventListener("visibilitychange", resetGaze)
+      root.style.setProperty("--morphe-gaze-x", "0px")
+      root.style.setProperty("--morphe-gaze-y", "0px")
+      root.style.setProperty("--morphe-turn", "0deg")
+      root.style.setProperty("--morphe-pitch", "0deg")
+      root.style.setProperty("--morphe-parallax-x", "0px")
+      root.style.setProperty("--morphe-parallax-y", "0px")
+      root.style.setProperty("--morphe-depth", "1")
+      root.style.setProperty("--morphe-proximity", "0")
     }
-  }, [compact, interactive])
+  }, [compact, interactive, paused])
 
   return (
     <span
@@ -117,6 +140,7 @@ export function MorpheCharacter({
       className={`morphe-character ${className}`.trim()}
       data-state={state}
       data-compact={compact || undefined}
+      data-paused={paused || undefined}
       aria-hidden="true"
     >
       <svg viewBox="0 0 360 340" role="presentation">

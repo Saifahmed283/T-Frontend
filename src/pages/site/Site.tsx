@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -7,12 +9,13 @@ import {
 
 import IntroSequence from "./components/IntroSequence"
 
-import { WhatsNew, CauseExhibition, WhoWeAre } from "@/pages/site/additions"
+import {
+  HousesAndServices,
+  WhatsNew,
+  WhoWeAre,
+} from "@/pages/site/additions"
 
 import {
-  Evidence,
-  Knowledge,
-  Learning,
   Join,
   Conversation,
 } from "@/pages/site/home"
@@ -25,18 +28,29 @@ import { Audiences } from "./components/Audiences"
 
 import { Footer } from "./components/Footer"
 
-import { Hub } from "./components/Hub"
-
-import { DetailPage } from "./pages/DetailPage"
-
 import { useCookieConsent } from "@/components/ui/CookieBanner"
 import SectionRail from "@/components/ui/SectionRail"
-import MorpheExperience from "@/components/morphe/MorpheExperience"
-import { MorpheSiteGuide } from "@/components/morphe/MorpheSiteGuide"
 
 import type { SectionId } from "@/lib/routes"
 
 import type { Lang } from "./types"
+
+const MorpheExperience = lazy(
+  () => import("@/components/morphe/MorpheExperience"),
+)
+const MorpheSiteGuide = lazy(() =>
+  import("@/components/morphe/MorpheSiteGuide").then((module) => ({
+    default: module.MorpheSiteGuide,
+  })),
+)
+const Hub = lazy(() =>
+  import("./components/Hub").then((module) => ({ default: module.Hub })),
+)
+const DetailPage = lazy(() =>
+  import("./pages/DetailPage").then((module) => ({
+    default: module.DetailPage,
+  })),
+)
 
 export type { Lang } from "./types"
 
@@ -101,7 +115,20 @@ export default function Site(props: Props) {
     introDone && consentMounted && !showBanner && !experienceVisible
 
   const onIntroDone = useCallback(() => setIntroDone(true), [])
-  const onIntroReveal = useCallback(() => setExperienceVisible(true), [])
+
+  const openMorphe = useCallback((prompt?: string) => {
+    setExperiencePrompt(
+      prompt ?? "Help me identify the right TerraMorph service and next step.",
+    )
+    setExperienceStartsInWorkspace(true)
+    setExperienceVisible(true)
+  }, [])
+
+  useEffect(() => {
+    if (!introEnabled || !introDone || !consentMounted || showBanner) return
+    setExperienceStartsInWorkspace(false)
+    setExperienceVisible(true)
+  }, [consentMounted, introDone, introEnabled, showBanner])
 
   const closeExperience = useCallback(() => {
     setExperienceVisible(false)
@@ -112,49 +139,49 @@ export default function Site(props: Props) {
     })
   }, [])
 
-  useEffect(() => {
-    if (!introEnabled || !introDone || !consentMounted || showBanner) return
-    setExperienceStartsInWorkspace(false)
-    setExperienceVisible(true)
-  }, [consentMounted, introDone, introEnabled, showBanner])
-
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>
       <IntroSequence
         onDone={onIntroDone}
-        onReveal={onIntroReveal}
         enabled={introEnabled}
         lang={props.lang}
       />
-      <Header {...props} />
+      <Header {...props} onOpenMorphe={openMorphe} />
       <div style={{ height: "var(--tm-header-h)" }} aria-hidden />
       <main id="main" tabIndex={-1}>
         {props.children ? (
           props.children
         ) : props.page ? (
-          <DetailPage slug={props.page} lang={props.lang} />
+          <Suspense
+            fallback={
+              <p className="mx-auto max-w-[1320px] px-5 py-16" role="status">
+                {props.lang === "ar" ? "جارٍ تحميل الصفحة..." : "Loading page..."}
+              </p>
+            }
+          >
+            <DetailPage slug={props.page} lang={props.lang} />
+          </Suspense>
         ) : props.hub ? (
-          <Hub slug={props.hub} lang={props.lang} />
+          <Suspense
+            fallback={
+              <p className="mx-auto max-w-[1320px] px-5 py-16" role="status">
+                {props.lang === "ar" ? "جارٍ تحميل الصفحة..." : "Loading page..."}
+              </p>
+            }
+          >
+            <Hub slug={props.hub} lang={props.lang} />
+          </Suspense>
         ) : (
           <>
-            <Hero lang={props.lang} />
+            <Hero lang={props.lang} onOpenMorphe={openMorphe} />
             <div className="tm-section scroll-mt-40" id="for">
               <Audiences lang={props.lang} />
             </div>
             <div className="tm-section scroll-mt-40" id="whats-new">
               <WhatsNew lang={props.lang} />
             </div>
-            <div className="tm-section scroll-mt-40" id="evidence">
-              <Evidence lang={props.lang} />
-            </div>
             <div className="tm-section scroll-mt-40" id="cause">
-              <CauseExhibition lang={props.lang} />
-            </div>
-            <div className="tm-section scroll-mt-40" id="knowledge">
-              <Knowledge lang={props.lang} />
-            </div>
-            <div className="tm-section scroll-mt-40" id="learning">
-              <Learning lang={props.lang} />
+              <HousesAndServices lang={props.lang} />
             </div>
             <div className="tm-section scroll-mt-40" id="about">
               <WhoWeAre lang={props.lang} />
@@ -170,26 +197,24 @@ export default function Site(props: Props) {
       </main>
       <Footer lang={props.lang} />
       <SectionRail lang={props.lang} />
-      {showExperience ? (
-        <MorpheExperience
-          lang={props.lang}
-          setLang={props.setLang}
-          initialEntered={experienceStartsInWorkspace}
-          initialPrompt={experiencePrompt}
-          onExplore={closeExperience}
-        />
-      ) : null}
-      {showSiteGuide ? (
-        <MorpheSiteGuide
-          lang={props.lang}
-          analyticsEnabled={consent?.analytics ?? false}
-          onOpen={(prompt) => {
-            setExperiencePrompt(prompt ?? "")
-            setExperienceStartsInWorkspace(true)
-            setExperienceVisible(true)
-          }}
-        />
-      ) : null}
+      <Suspense fallback={null}>
+        {showExperience ? (
+          <MorpheExperience
+            lang={props.lang}
+            setLang={props.setLang}
+            initialEntered={experienceStartsInWorkspace}
+            initialPrompt={experiencePrompt}
+            onExplore={closeExperience}
+          />
+        ) : null}
+        {showSiteGuide ? (
+          <MorpheSiteGuide
+            lang={props.lang}
+            analyticsEnabled={consent?.analytics ?? false}
+            onOpen={openMorphe}
+          />
+        ) : null}
+      </Suspense>
     </div>
   )
 }

@@ -17,6 +17,9 @@ const COLUMN_FALLBACK: Record<string, string> = {
   Join: "/join",
 }
 
+const VISIBLE_SECTIONS = new Set(["Method", "About", "Join"])
+const HIDDEN_LINKS = new Set(["Glossary of domains", "Newsletter archive"])
+
 const legalLinks = [
   { slug: "privacy-policy", label: { en: "Privacy Policy", ar: "سياسة الخصوصية" } },
   { slug: "terms-of-service", label: { en: "Terms of Service", ar: "شروط الخدمة" } },
@@ -48,14 +51,16 @@ function Footer({ lang }: { lang: Lang }) {
           </p>
         </div>
         <GoldLine className="mt-6 sm:mt-10" />
-        <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:grid-cols-6 lg:gap-10">
-          {Object.entries(footer).map(([h, ls]) => (
+        <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:gap-10">
+          {Object.entries(footer)
+            .filter(([heading]) => VISIBLE_SECTIONS.has(heading))
+            .map(([h, ls]) => (
             <div key={h}>
               <p className="eyebrow text-gold-strong">
                 {ar ? footerHeadingAr[h] : h}
               </p>
               <ul className="mt-3 space-y-1.5 text-sm text-navy-2 sm:mt-5 sm:space-y-2.5">
-                {ls.map((l, i) => (
+                {ls.filter((label) => !HIDDEN_LINKS.has(label)).map((l, i) => (
                   <li key={l}>
                     <a
                       href={labelPath[l] ?? COLUMN_FALLBACK[h] ?? "/"}
@@ -67,7 +72,7 @@ function Footer({ lang }: { lang: Lang }) {
                 ))}
               </ul>
             </div>
-          ))}
+            ))}
         </div>
 
         {/* Bottom bar: copyright + legal links inline */}

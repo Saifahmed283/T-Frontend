@@ -2,43 +2,21 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Dialog } from "@/components/ui"
 
-import { audiences, cases } from "@/content/data"
+import { audiences } from "@/content/data"
 
 import { PAGES } from "@/content/pages"
 
 import { columnLabelAr, localizedPage } from "@/content/pages.i18n"
 
-import { pathForSection } from "@/lib/routes"
-
 import {
   mapAudience,
-  mapCase,
-  mapCourse,
-  mapInstrument,
-  mapLedgerRow,
-  mapPublication,
   usePublicCollection,
 } from "@/lib/publicContent"
 
-import { ledger } from "./Evidence"
-
-import { library } from "./Knowledge"
-
 import type { Lang } from "../types"
 
-const typeAr: Record<string, string> = {
-  "Policy brief": "موجز سياسات",
-
-  "Working paper": "ورقة عمل",
-
-  "Practice note": "ملاحظة تطبيقية",
-
-  Podcast: "بودكاست",
-
-  Toolkit: "حزمة أدوات",
-}
-
-// Global search: reaches every content type
+const HIDDEN_COLUMNS = new Set(["Evidence", "Knowledge", "Learning"])
+const HIDDEN_PAGES = new Set(["glossary", "newsletter"])
 
 export function SearchOverlay({
   onClose,
@@ -59,9 +37,8 @@ export function SearchOverlay({
     ref.current?.focus()
   }, [])
 
-  /* The overlay reads six CMS collections once per open. `pollMs: 0` avoids a
-     timer for a surface that closes in seconds; the shared cache covers repeat
-     opens. */
+  /* Search only visible content; hidden collections should not be fetched just
+     because someone opens the search dialog. */
 
   const audienceFeed = usePublicCollection("audiences", {
     pageSize: 20,
@@ -69,32 +46,7 @@ export function SearchOverlay({
     pollMs: 0,
   })
 
-  const caseFeed = usePublicCollection("cases", { pageSize: 50, pollMs: 0 })
-
-  const assignmentFeed = usePublicCollection("assignments", {
-    pageSize: 100,
-
-    pollMs: 0,
-  })
-
-  const publicationFeed = usePublicCollection("publications", {
-    pageSize: 100,
-
-    pollMs: 0,
-  })
-
-  const instrumentFeed = usePublicCollection("instruments", {
-    pageSize: 100,
-
-    pollMs: 0,
-  })
-
-  const courseFeed = usePublicCollection("courses", { pageSize: 50, pollMs: 0 })
-
   const all = useMemo(() => {
-    /* Each collection upgrades to the CMS independently: a live feed replaces
-         its static rows, an unavailable one keeps the prerendered fallback. */
-
     const audienceRows =
       audienceFeed.live && audienceFeed.items.length
         ? audienceFeed.items
@@ -118,119 +70,12 @@ export function SearchOverlay({
             href: `/hub/${a.slug}`,
           }))
 
-    const caseRows =
-      caseFeed.live && caseFeed.items.length
-        ? caseFeed.items.map(mapCase).map((c) => ({
-            type: ar ? "حالة" : "Case",
-
-            title: ar ? c.titleAr : c.title,
-
-            href: c.href,
-          }))
-        : cases.map((c) => ({
-            type: ar ? "حالة" : "Case",
-
-            title: ar ? c.titleAr : c.title,
-
-            href: pathForSection("evidence"),
-          }))
-
-    const ledgerRows =
-      assignmentFeed.live && assignmentFeed.items.length
-        ? assignmentFeed.items.map(mapLedgerRow).map((c) => ({
-            type: ar ? "سجل" : "Ledger",
-
-            title: ar ? c.titleAr : c.title,
-
-            href: c.href,
-          }))
-        : ledger.map((c) => ({
-            type: ar ? "سجل" : "Ledger",
-
-            title: ar ? c.titleAr : c.title,
-
-            href: pathForSection("evidence"),
-          }))
-
-    const publicationRows = publicationFeed.live
-      ? publicationFeed.items.map(mapPublication).map((k) => ({
-          type: k.type,
-
-          typeAr: k.typeAr,
-
-          title: k.title,
-
-          titleAr: k.titleAr,
-
-          href: k.href,
-        }))
-      : library
-
-          .filter((k) => k.type !== "Toolkit")
-
-          .map((k) => ({ ...k, href: pathForSection("knowledge") }))
-
-    const instrumentRows = instrumentFeed.live
-      ? instrumentFeed.items.map(mapInstrument).map((k) => ({
-          type: k.type,
-
-          typeAr: k.typeAr,
-
-          title: k.title,
-
-          titleAr: k.titleAr,
-
-          href: k.href,
-        }))
-      : library
-
-          .filter((k) => k.type === "Toolkit")
-
-          .map((k) => ({ ...k, href: pathForSection("knowledge") }))
-
-    const seen = new Set<string>()
-
-    const libraryRows = [...publicationRows, ...instrumentRows]
-
-      .filter((k) => {
-        if (seen.has(k.title)) return false
-
-        seen.add(k.title)
-
-        return true
-      })
-
-      .map((k) => ({
-        type: ar ? (k.typeAr ?? typeAr[k.type] ?? k.type) : k.type,
-
-        title: ar ? (k.titleAr ?? k.title) : k.title,
-
-        href: k.href,
-      }))
-
-    const courseRows =
-      courseFeed.live && courseFeed.items.length
-        ? courseFeed.items.map(mapCourse).map((c) => ({
-            type: ar ? "دورة" : "Course",
-
-            title: ar ? c.titleAr : c.title,
-
-            href: c.href,
-          }))
-        : []
-
     return [
       ...audienceRows,
-
-      ...caseRows,
-
-      ...ledgerRows,
-
-      ...libraryRows,
-
-      ...courseRows,
-
-      ...PAGES.map((p) => ({
+      ...PAGES.filter(
+        (page) =>
+          !HIDDEN_COLUMNS.has(page.column) && !HIDDEN_PAGES.has(page.slug),
+      ).map((p) => ({
         type: ar ? (columnLabelAr[p.column] ?? p.column) : p.column,
 
         title: ar ? localizedPage(p, "ar").title : p.title,
@@ -242,16 +87,6 @@ export function SearchOverlay({
     ar,
 
     audienceFeed,
-
-    caseFeed,
-
-    assignmentFeed,
-
-    publicationFeed,
-
-    instrumentFeed,
-
-    courseFeed,
   ])
 
   const res = q.trim()
@@ -294,8 +129,8 @@ export function SearchOverlay({
             aria-label={ar ? "ابحث في الموقع" : "Search the site"}
             placeholder={
               ar
-                ? "ابحث في الحالات والموجزات والدورات والجمهور…"
-                : "Search cases, briefs, courses, audiences…"
+                ? "ابحث عن الخدمات والجمهور والمنهج…"
+                : "Search services, audiences and methods…"
             }
             className="w-full bg-transparent py-5 font-display text-2xl focus:outline-none"
           />
@@ -341,7 +176,7 @@ export function SearchOverlay({
             <li className="eyebrow px-6 py-6 text-slate">
               {ar
                 ? "يشمل البحث كل أنواع المحتوى في الموقع"
-                : "Search reaches every content type on the site"}
+                : "Search covers the services and pages currently available"}
             </li>
           )}
         </ul>

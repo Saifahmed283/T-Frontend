@@ -1,23 +1,25 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 
 import { Contours, Reveal, SplitText } from "@/components/motion/fx"
 
 import type { Lang } from "../types"
 
-import { RequestDialog, type RequestConfig } from "./RequestDialog"
-
 /* Hero — dark editorial ground. A vast emblem-globe rises from the horizon like a
    planet over a plain; the headline sits on it. Pointer moves the light, not the
    layout. Blueprint §10: one sentence, two buttons. */
 
-function Hero({ lang }: { lang: Lang }) {
+function Hero({
+  lang,
+  onOpenMorphe,
+}: {
+  lang: Lang
+  onOpenMorphe: (prompt?: string) => void
+}) {
   const ar = lang === "ar"
 
   const sec = useRef<HTMLElement>(null)
 
   const globe = useRef<HTMLDivElement>(null)
-
-  const [req, setReq] = useState<RequestConfig | null>(null)
 
   /* Drive the globe parallax off a ref, not state — a state update here would
      re-render the whole Hero (meridians, contours) every scroll frame, which is
@@ -96,24 +98,8 @@ function Hero({ lang }: { lang: Lang }) {
     })
   }
 
-  const openDiagnostic = () =>
-    setReq({
-      kind: "CONTACT",
-
-      title: ar ? "ابدأ تشخيص الجاهزية" : "Start the readiness diagnostic",
-
-      intro: ar
-        ? "أخبرنا بالقرار الذي أمامك. نحدّد نطاق تشخيص الجاهزية ونعود إليك خلال يومَي عمل."
-        : "Tell us the decision in front of you. We will scope a readiness diagnostic and reply within two working days.",
-
-      submitLabel: ar ? "ابدأ التشخيص" : "Start the diagnostic",
-
-      context: { intent: "readiness-diagnostic", source: "hero" },
-    })
-
   return (
-    <>
-      <section
+    <section
         ref={sec}
         data-tm-hero
         onPointerMove={light}
@@ -242,7 +228,7 @@ function Hero({ lang }: { lang: Lang }) {
                   {""}
                   <SplitText
                     className="italic text-gold-light"
-                    text="Economies stand."
+                    text="economies stand."
                     immediate
                   />
                 </span>
@@ -257,21 +243,27 @@ function Hero({ lang }: { lang: Lang }) {
             </p>
           </Reveal>
 
-          {/* Two buttons — the diagnostic for people exploring, the evidence for people checking */}
+          {/* One primary path: Morphe helps visitors choose a useful next step. */}
           <Reveal immediate>
             <div className="mt-8 flex w-full flex-col items-center gap-2 px-2 sm:mt-10 sm:w-auto sm:flex-row sm:justify-center sm:gap-3">
               <button
                 type="button"
-                onClick={openDiagnostic}
+                onClick={() =>
+                  onOpenMorphe(
+                    ar
+                      ? "ساعدني في اختيار خدمة TerraMorph المناسبة وتحديد الخطوة التالية."
+                      : "Help me choose the right TerraMorph service and identify a next step.",
+                  )
+                }
                 className="inline-flex w-full items-center justify-center bg-gold-light px-5 py-3 text-label font-medium tracking-cta text-navy uppercase transition hover:bg-ivory focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-light min-h-[44px] sm:w-auto sm:px-7 sm:py-4"
               >
-                {ar ? "ابدأ تشخيص الجاهزية" : "Start the readiness diagnostic"}
+                {ar ? "اسأل مورفي" : "Ask Morphe"}
               </button>
               <a
-                href="/evidence"
+                href="/for"
                 className="group inline-flex w-full items-center justify-center gap-3 border border-ivory/25 px-5 py-3 text-label font-medium tracking-cta text-ivory uppercase transition hover:border-gold-light hover:text-gold-light min-h-[44px] sm:w-auto sm:px-7 sm:py-4"
               >
-                {ar ? "اطّلع على الأدلة" : "See the evidence"}
+                {ar ? "لمن نعمل" : "Who we serve"}
                 <span
                   aria-hidden
                   className="transition-transform duration-500 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
@@ -298,9 +290,7 @@ function Hero({ lang }: { lang: Lang }) {
             </span>
           </a>
         </div>
-      </section>
-      <RequestDialog request={req} onClose={() => setReq(null)} lang={lang} />
-    </>
+    </section>
   )
 }
 

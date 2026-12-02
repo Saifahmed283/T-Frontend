@@ -23,7 +23,10 @@ type AmbientSnapshot = {
   status: string
 }
 
-type AmbientReaction = Exclude<MorpheCharacterState, "guiding" | "speaking">
+type AmbientReaction = Exclude<
+  MorpheCharacterState,
+  "guiding" | "speaking" | "paused"
+>
 
 const REACTION_COPY: Record<
   AmbientReaction,

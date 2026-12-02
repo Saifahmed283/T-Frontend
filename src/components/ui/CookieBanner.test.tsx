@@ -44,6 +44,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   clearCookies()
+  document
+    .querySelectorAll("script[data-tm-gtm-id]")
+    .forEach((script) => script.remove())
 })
 
 afterEach(() => {
@@ -172,6 +175,19 @@ describe("CookieConsentProvider", () => {
     advanceToBanner()
 
     expect(screen.queryByTestId("cookie-banner")).not.toBeInTheDocument()
+  })
+
+  it("loads tag managers only after analytics and marketing consent", () => {
+    renderProvider()
+    advanceToBanner()
+    fireEvent.click(screen.getByRole("button", { name: "Manage preferences" }))
+
+    const modal = screen.getByTestId("cookie-preferences")
+    fireEvent.click(within(modal).getByRole("switch", { name: "Analytics Cookies" }))
+    expect(document.querySelectorAll("script[data-tm-gtm-id]")).toHaveLength(0)
+
+    fireEvent.click(within(modal).getByRole("switch", { name: "Marketing Cookies" }))
+    expect(document.querySelectorAll("script[data-tm-gtm-id]")).toHaveLength(1)
   })
 
   it("Accept All inside preferences persists both categories and closes", () => {

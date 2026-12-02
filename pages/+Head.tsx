@@ -26,7 +26,6 @@ function organizationJsonLd() {
     url: `${ORIGIN}/`,
     logo: `${ORIGIN}/favicon.svg`,
     email: "hello@askterramorph.com",
-    telephone: "+201150000984",
     sameAs: [LINKEDIN],
     knowsLanguage: ["ar", "en"],
     identifier: [
@@ -69,7 +68,6 @@ function localBusinessJsonLd() {
     image: OG_IMAGE,
     logo: `${ORIGIN}/favicon.svg`,
     email: "hello@askterramorph.com",
-    telephone: "+201150000984",
     parentOrganization: { "@id": ORG_ID },
     address: {
       "@type": "PostalAddress",

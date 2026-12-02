@@ -294,7 +294,6 @@ export const CMS_ROUTE_BASE: Record<string, string> = {
    build a breadcrumb without importing React. */
 export const SECTION_TITLES: Record<string, string> = {
   "/evidence": "Evidence",
-
   "/knowledge": "Knowledge",
 
   "/method": "Method",

@@ -140,10 +140,13 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
     ? liveClients
         .slice()
         .sort((a, b) => a.order - b.order)
-        .map((x) => [
-          ar ? x.nameAr : x.name,
-          ar ? x.descriptionAr : x.description,
-        ] as const)
+        .map(
+          (x) =>
+            [
+              ar ? x.nameAr : x.name,
+              ar ? x.descriptionAr : x.description,
+            ] as const,
+        )
     : clientsFallback.map(([name, nameAr]) => (ar ? [nameAr, ""] : [name, ""]))
 
   const whoWeAre = (siteSettings?.whoWeAre ?? {}) as Record<string, unknown>
@@ -153,17 +156,12 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
   }
 
   const hasDirectory =
-    livePartners.length > 0 ||
-    liveInitiatives.length > 0 ||
-    clients.live
+    livePartners.length > 0 || liveInitiatives.length > 0 || clients.live
 
   const [t, setT] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(
-      () => setT((x) => (x + 1) % quotes.length),
-      5500,
-    )
+    const id = setInterval(() => setT((x) => (x + 1) % quotes.length), 5500)
     return () => clearInterval(id)
   }, [quotes.length])
 
@@ -182,8 +180,8 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
           </p>
           <h2 className="mt-4 text-h2 font-medium">
             {ar
-              ? "نحن مستشارون — سهل التعامل معنا جدًا، لكن يصعب خداعنا."
-              : "We are consultants — and we are very easy to deal with, but very tough to mess with."}
+              ? "نحن مستشارون، يسهل التعاون معنا ونحرص على تقديم مشورة دقيقة ومدروسة."
+              : "We are consultants: approachable in our work and rigorous in our advice."}
           </h2>
           <p className="mt-6 max-w-lg leading-relaxed text-navy-2">
             {ar
@@ -232,8 +230,8 @@ export function WhoWeAre({ lang }: { lang: Lang }) {
           {!liveTestimonials.length && (
             <p className="mt-1 mb-4 text-xs text-slate">
               {ar
-                ? "شهادات توضيحية مستندة إلى تعليقات عملاء حقيقيين. تم إخفاء الأسماء والهيئات لحماية الخصوصية."
-                : "Illustrative testimonials based on real client feedback. Names and organizations withheld to protect privacy."}
+                ? "تعليقات توضيحية من عملاء؛ يمكن تقديم المراجع عند الطلب."
+                : "Illustrative client feedback; references are available on request."}
             </p>
           )}
           {quotes.map((x, k) => (

@@ -30,6 +30,7 @@ export interface CookieConsentState {
 
 const CONSENT_KEY = "cookie_consent"
 const CONSENT_VERSION = 1
+const GTM_CONTAINER_IDS = ["GTM-WPPBWZ2K"] as const
 
 const DEFAULT_CONSENT: CookieConsentState = {
   essential: true,
@@ -213,6 +214,12 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     if (consent.marketing) loadMarketing()
     else unloadMarketing()
   }, [hydrated, consent.marketing])
+
+  // The container IDs are not mapped to categories, so require both opt-ins.
+  useEffect(() => {
+    if (!hydrated || !consent.analytics || !consent.marketing) return
+    loadTagManagers()
+  }, [hydrated, consent.analytics, consent.marketing])
 
   const updateConsent = useCallback((updates: Partial<CookieConsentState>) => {
     const next: CookieConsentState = {
@@ -568,7 +575,25 @@ function CookiePreferencesModal({ open, onClose }: { open: boolean; onClose: () 
   )
 }
 
-/* Script loaders — forward the stored choice to the analytics stack. */
+/* Consent signals and deferred tag-manager loading. */
+function loadTagManagers() {
+  if (typeof window === "undefined" || typeof document === "undefined") return
+
+  const win = window as Window & { dataLayer?: unknown[] }
+  const dataLayer = win.dataLayer ?? (win.dataLayer = [])
+
+  for (const id of GTM_CONTAINER_IDS) {
+    if (document.querySelector(`script[data-tm-gtm-id="${id}"]`)) continue
+
+    dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js", "gtm.id": id })
+    const script = document.createElement("script")
+    script.async = true
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}`
+    script.dataset.tmGtmId = id
+    document.head.appendChild(script)
+  }
+}
+
 function loadAnalytics() {
   if (typeof window === "undefined") return
   const win = window as Window & { gtag?: (...args: unknown[]) => void }

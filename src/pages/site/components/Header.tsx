@@ -22,7 +22,6 @@ import { SearchOverlay } from "@/pages/site/home"
 import {
   mapAudience,
   usePublicCollection,
-  usePublicSettings,
 } from "@/lib/publicContent"
 
 import { canonicalPath } from "@/content/publicRoutes"
@@ -31,43 +30,21 @@ import { sectionFromPath } from "@/lib/routes"
 import type { Lang } from "../types"
 
 const nav = [
-  { id: "evidence", path: "/evidence", en: "Evidence", ar: "الأدلة" },
-
-  { id: "cause", path: "/method", en: "Method", ar: "المنهج" },
-
-  { id: "knowledge", path: "/knowledge", en: "Knowledge", ar: "المعرفة" },
-
-  { id: "learning", path: "/learning", en: "Learning", ar: "التعلّم" },
-
-  { id: "about", path: "/about", en: "About", ar: "من نحن" },
-
-  { id: "join-board", path: "/join", en: "Join", ar: "انضم" },
+  { id: "for", en: "Services", ar: "الخدمات" },
+  { id: "cause", en: "Method", ar: "المنهج" },
+  { id: "about", en: "About", ar: "من نحن" },
+  { id: "join", en: "Join", ar: "انضم" },
 ]
 
 /* Each primary nav item reveals its column's dedicated pages on hover/focus. */
 
-function setting(
-  obj: Record<string, unknown> | null | undefined,
-  key: string,
-): string {
-  const value = obj?.[key]
-
-  return typeof value === "string" && value.trim() ? value : ""
-}
-
 const navColumn: Record<string, ColumnKey> = {
-  evidence: "Evidence",
-
   cause: "Method",
-
-  knowledge: "Knowledge",
-
-  learning: "Learning",
-
   about: "About",
-
-  "join-board": "Join",
+  join: "Join",
 }
+
+const HIDDEN_MENU_PAGES = new Set(["glossary", "newsletter"])
 
 function useActiveSection(ids: string[]) {
   const [active, setActive] = useState("")
@@ -164,16 +141,14 @@ function LangSwitch({
 
 function Header({
   lang,
-
   setLang,
+  onOpenMorphe,
 }: {
   lang: Lang
-
   setLang: (l: Lang) => void
+  onOpenMorphe: (prompt?: string) => void
 }) {
   const { urlPathname } = usePageContext()
-
-  const { settings, live } = usePublicSettings()
 
   /* The audience rail follows the CMS when it answers; the static list stays as
      the prerendered fallback. `pollMs: 0` keeps the header to one request per
@@ -194,14 +169,8 @@ function Header({
           .sort((a, b) => a.order - b.order)
       : audiences
 
-  const contact =
-    live && settings ? settings.contact as Record<string, unknown> : {}
-
-  const contactEmail = setting(contact, "email")
-
-  /* Every tab targets a real canonical page. The old hash behavior made tabs
-     inert on the dedicated section routes, which render only their own body. */
-  const navHref = (n: { path: string }): string => canonicalPath(n.path)
+  /* Primary tabs move to their matching sections on the homepage. */
+  const navHref = (n: { id: string }): string => `/#${n.id}`
 
   const [scrolled, setScrolled] = useState(false)
 
@@ -215,7 +184,8 @@ function Header({
 
   const observedSection = useActiveSection(useMemo(() => nav.map((n) => n.id), []))
   const routeSection = sectionFromPath(urlPathname)
-  const active = routeSection ?? observedSection
+  const active =
+    routeSection === "join-board" ? "join" : routeSection ?? observedSection
 
   useEffect(() => {
     setHydrated(true)
@@ -328,9 +298,9 @@ function Header({
 
               const column = navColumn[n.id]
 
-              const pages = (column ? pagesInColumn(column) : []).map((p) =>
-                localizedPage(p, lang),
-              )
+              const pages = (column ? pagesInColumn(column) : [])
+                .filter((page) => !HIDDEN_MENU_PAGES.has(page.slug))
+                .map((p) => localizedPage(p, lang))
 
               return (
                 <div key={n.id} className="group relative">
@@ -449,12 +419,17 @@ function Header({
             <div className="hidden shrink-0 sm:block">
               <LangSwitch lang={lang} setLang={setLang} dark />
             </div>
-            <a
-              href={contactEmail ? `mailto:${contactEmail}` : canonicalPath("/contact")}
+            <button
+              type="button"
+              onClick={() =>
+                onOpenMorphe(
+                  "Help me choose the right TerraMorph service and identify a next step.",
+                )
+              }
               className="hidden bg-gold-light px-5 py-2.5 text-label font-medium tracking-cta text-navy uppercase transition hover:bg-ivory min-[1320px]:block"
             >
-              {ar ? "تواصل" : "Contact"}
-            </a>
+              {ar ? "اسأل مورفي" : "Ask Morphe"}
+            </button>
             <button
               className="grid h-9 w-9 min-h-[44px] min-w-[44px] place-items-center xl:hidden"
               onClick={() => setOpen(!open)}
@@ -517,9 +492,9 @@ function Header({
           {nav.map((n, i) => {
             const column = navColumn[n.id]
 
-            const pages = (column ? pagesInColumn(column) : []).map((p) =>
-              localizedPage(p, lang),
-            )
+            const pages = (column ? pagesInColumn(column) : [])
+              .filter((page) => !HIDDEN_MENU_PAGES.has(page.slug))
+              .map((p) => localizedPage(p, lang))
 
             return (
               <div
@@ -572,13 +547,20 @@ function Header({
           </div>
           <div className="mt-auto flex items-center justify-between pt-10">
             <LangSwitch lang={lang} setLang={setLang} dark />
-            <a
-              href={contactEmail ? `mailto:${contactEmail}` : canonicalPath("/contact")}
-              onClick={() => setOpen(false)}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                onOpenMorphe(
+                  ar
+                    ? "ساعدني في اختيار خدمة TerraMorph المناسبة وتحديد الخطوة التالية."
+                    : "Help me choose the right TerraMorph service and identify a next step.",
+                )
+              }}
               className="bg-gold-light px-5 py-3 text-xs tracking-cta text-navy uppercase"
             >
-              {ar ? "تواصل" : "Contact"}
-            </a>
+              {ar ? "اسأل مورفي" : "Ask Morphe"}
+            </button>
           </div>
         </nav>
       </div>

@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { chatOpenStore } from "@/lib/chatOpen"
 import "@/styles/section-rail.css"
 
-/* Section navigator for the homepage. It replaces the thumb scrollbar with a
-   long rail of labelled stops: hover reveals the section, a 10s dwell scrolls
-   there, and click/Enter goes immediately. Hidden while nav/hero own the view. */
+/* Section navigator for the homepage. Click or keyboard activation goes
+   directly to a labelled stop. Hidden while nav/hero own the view. */
 
 type Lang = "en" | "ar"
 
@@ -16,8 +15,6 @@ type Stop = {
 }
 
 const HERO_SELECTOR = "[data-tm-hero]"
-const DWELL_MS = 10_000
-
 const STOPS: Stop[] = [
   { id: "top", target: null, label: { en: "Top", ar: "الأعلى" } },
   { id: "for", target: "for", label: { en: "For", ar: "لمن" } },
@@ -26,10 +23,7 @@ const STOPS: Stop[] = [
     target: "whats-new",
     label: { en: "What's New", ar: "ما الجديد" },
   },
-  { id: "evidence", target: "evidence", label: { en: "Evidence", ar: "الأدلة" } },
-  { id: "cause", target: "cause", label: { en: "Cause", ar: "القضية" } },
-  { id: "knowledge", target: "knowledge", label: { en: "Knowledge", ar: "المعرفة" } },
-  { id: "learning", target: "learning", label: { en: "Learning", ar: "التعلّم" } },
+  { id: "cause", target: "cause", label: { en: "Method", ar: "المنهج" } },
   { id: "about", target: "about", label: { en: "About", ar: "من نحن" } },
   { id: "join", target: "join", label: { en: "Join", ar: "انضم إلينا" } },
   {
@@ -39,23 +33,15 @@ const STOPS: Stop[] = [
   },
 ]
 
-const HINT: Record<Lang, string> = {
-  en: "hold 10s",
-  ar: "انتظر ١٠ ثوانٍ",
-}
-
 const NAV_LABEL: Record<Lang, string> = {
   en: "Section navigation",
   ar: "التنقل بين الأقسام",
 }
 
 export default function SectionRail({ lang = "en" }: { lang?: Lang }) {
-  const dwellTimer = useRef<number | null>(null)
-  const dwellSeq = useRef(0)
   const [visible, setVisible] = useState(false)
   const [chatOpen, setChatOpen] = useState(() => chatOpenStore.get())
   const [active, setActive] = useState(STOPS[0].id)
-  const [dwell, setDwell] = useState<{ id: string; key: number } | null>(null)
 
   // The rail gives way completely while the Morphe chat is open.
   useEffect(() => chatOpenStore.subscribe(setChatOpen), [])
@@ -128,39 +114,6 @@ export default function SectionRail({ lang = "en" }: { lang?: Lang }) {
     })
   }, [])
 
-  const cancelDwell = useCallback(() => {
-    if (dwellTimer.current !== null) {
-      window.clearTimeout(dwellTimer.current)
-      dwellTimer.current = null
-    }
-    setDwell(null)
-  }, [])
-
-  const startDwell = useCallback(
-    (stop: Stop) => {
-      cancelDwell()
-      dwellSeq.current += 1
-      setDwell({ id: stop.id, key: dwellSeq.current })
-      dwellTimer.current = window.setTimeout(() => {
-        dwellTimer.current = null
-        setDwell(null)
-        goTo(stop)
-      }, DWELL_MS)
-    },
-    [cancelDwell, goTo],
-  )
-
-  useEffect(() => {
-    if (!shown) cancelDwell()
-  }, [shown, cancelDwell])
-
-  useEffect(
-    () => () => {
-      if (dwellTimer.current !== null) window.clearTimeout(dwellTimer.current)
-    },
-    [],
-  )
-
   return (
     <nav
       className="tm-section-rail"
@@ -174,31 +127,19 @@ export default function SectionRail({ lang = "en" }: { lang?: Lang }) {
         {STOPS.map((stop) => {
           const label = stop.label[lang]
           const isActive = active === stop.id
-          const isDwelling = dwell?.id === stop.id
           return (
             <button
               key={stop.id}
               type="button"
-              className={`tm-section-rail__stop${isActive ? " is-active" : ""}${isDwelling ? " is-dwelling" : ""}`}
+              className={`tm-section-rail__stop${isActive ? " is-active" : ""}`}
               tabIndex={shown ? 0 : -1}
-              aria-label={`${label} — ${HINT[lang]}`}
+              aria-label={label}
               aria-current={isActive ? "location" : undefined}
-              onPointerEnter={() => startDwell(stop)}
-              onPointerLeave={cancelDwell}
-              onPointerCancel={cancelDwell}
-              onClick={() => {
-                cancelDwell()
-                goTo(stop)
-              }}
+              onClick={() => goTo(stop)}
             >
               <span className="tm-section-rail__tick" aria-hidden="true" />
               <span className="tm-section-rail__label" aria-hidden="true">
                 <span className="tm-section-rail__name">{label}</span>
-                <small>{HINT[lang]}</small>
-                <span
-                  key={isDwelling ? dwell.key : "idle"}
-                  className="tm-section-rail__progress"
-                />
               </span>
             </button>
           )

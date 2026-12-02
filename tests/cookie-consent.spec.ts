@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
 async function skipIntro(page: Page) {
   await page.addInitScript(() => {
     try {
-      sessionStorage.setItem("tm-intro", "1")
+      sessionStorage.setItem("tm_intro_seen", "1")
     } catch {
       /* ignore */
     }
@@ -43,34 +43,56 @@ async function openSite(page: Page) {
 }
 
 test.describe("Cookie consent", () => {
-  test("Consent Mode defaults deny tracking before GTM loads", async ({ page }) => {
+  test("GTM loads only after both optional consent categories are accepted", async ({ page }) => {
     await skipIntro(page)
-    await page.goto("/", { waitUntil: "domcontentloaded" })
+    const gtmRequests: string[] = []
+    page.on("request", (request) => {
+      if (request.url().includes("googletagmanager.com/gtm.js")) {
+        gtmRequests.push(request.url())
+      }
+    })
 
+    await page.goto("/", { waitUntil: "domcontentloaded" })
     const html = await page.content()
     const consentIndex = html.indexOf("'consent', 'default'")
-    const gtmIndex = html.indexOf("googletagmanager.com/gtm.js")
 
     expect(consentIndex).toBeGreaterThan(-1)
-    expect(gtmIndex).toBeGreaterThan(consentIndex)
     expect(html).toMatch(/analytics_storage:\s*['"]denied['"]/)
     expect(html).toMatch(/ad_user_data:\s*['"]denied['"]/)
     expect(html).toMatch(/ad_personalization:\s*['"]denied['"]/)
-    expect(html).toContain("GTM-WPPBWZ2K")
-    expect(html).toContain("GTM-PFCD4L4H")
+    expect(html).not.toContain("googletagmanager.com/gtm.js")
+    expect(gtmRequests).toHaveLength(0)
+
+    await banner(page).getByRole("button", { name: "Manage preferences" }).click()
+    const modal = page.getByTestId("cookie-preferences")
+    await modal.getByRole("switch", { name: "Analytics Cookies" }).click()
+    await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(0)
+    await modal.getByRole("switch", { name: "Marketing Cookies" }).click()
+
+    await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(1)
+    await expect.poll(() => gtmRequests.length).toBe(1)
+    expect(gtmRequests[0]).toContain("GTM-WPPBWZ2K")
+    expect(gtmRequests.some((url) => url.includes("GTM-PFCD4L4H"))).toBe(false)
   })
 
-  test("Morphe chat loads only after consent is dismissed", async ({ page }) => {
+  test("Morphe is the primary entry with direct website browsing available", async ({ page }) => {
     await skipIntro(page)
     await page.goto("/", { waitUntil: "domcontentloaded" })
     await expect(banner(page)).toBeVisible({ timeout: 15_000 })
 
-    const launcher = page.getByRole("button", { name: "Open Morphe chat" })
-    await expect(launcher).toHaveCount(0)
+    const morpheGuide = page.getByRole("button", { name: /Morphe briefing:/ })
+    await expect(morpheGuide).toHaveCount(0)
 
     await banner(page).getByRole("button", { name: "Accept all" }).click()
     await expect(banner(page)).toHaveCount(0)
-    await expect(launcher).toBeVisible({ timeout: 15_000 })
+    await expect(
+      page.getByRole("heading", { name: /Meet Morphe, your guide to TerraMorph/i }),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("button", { name: /Enter with Morphe/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Explore TerraMorph/ })).toBeVisible()
+
+    await page.getByRole("button", { name: /Explore TerraMorph/ }).click()
+    await expect(morpheGuide).toBeVisible({ timeout: 15_000 })
   })
 
   test("Accept all persists across reload and navigation", async ({ page }) => {
@@ -125,6 +147,8 @@ test.describe("Cookie consent", () => {
   test("footer preferences opens only the modal", async ({ page }) => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Accept all" }).click()
+    await page.goto("/evidence", { waitUntil: "domcontentloaded" })
+    await expect(banner(page)).toHaveCount(0)
 
     await page.getByRole("button", { name: "Cookie preferences" }).click()
     await expect(page.getByTestId("cookie-preferences")).toBeVisible()

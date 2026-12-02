@@ -5,30 +5,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import Site from "./Site"
 
 vi.mock("./components/IntroSequence", () => ({
-  default: ({
-    enabled,
-    onDone,
-    onReveal,
-  }: {
-    enabled: boolean
-    onDone: () => void
-    onReveal?: () => void
-  }) =>
+  default: ({ enabled, onDone }: { enabled: boolean; onDone: () => void }) =>
     enabled ? (
-      <button
-        type="button"
-        onClick={() => {
-          onReveal?.()
-          onDone()
-        }}
-      >
+      <button type="button" onClick={onDone}>
         Finish TerraMorph intro
       </button>
     ) : null,
 }))
 
 vi.mock("@/components/morphe/MorpheExperience", () => ({
-  default: () => <div>Choose a TerraMorph experience</div>,
+  default: ({ onExplore }: { onExplore: () => void }) => (
+    <div>
+      <h1>Morphe is the main guide</h1>
+      <button type="button" onClick={onExplore}>
+        Explore TerraMorph
+      </button>
+    </div>
+  ),
 }))
 
 vi.mock("@/components/morphe/MorpheSiteGuide", () => ({
@@ -48,7 +41,7 @@ vi.mock("./components/Hub", () => ({ Hub: () => null }))
 vi.mock("./pages/DetailPage", () => ({ DetailPage: () => null }))
 vi.mock("@/pages/site/additions", () => ({
   WhatsNew: () => null,
-  CauseExhibition: () => null,
+  HousesAndServices: () => null,
   WhoWeAre: () => null,
 }))
 vi.mock("@/pages/site/home", () => ({
@@ -64,7 +57,7 @@ describe("Site experience sequence", () => {
     vi.stubGlobal("scrollTo", vi.fn())
   })
 
-  it("finishes the TerraMorph intro before showing the experience choice", async () => {
+  it("opens with Morphe after the intro and keeps direct browsing available", async () => {
     const user = userEvent.setup()
     render(<Site lang="en" setLang={vi.fn()} />)
 
@@ -72,7 +65,7 @@ describe("Site experience sequence", () => {
       screen.getByRole("button", { name: "Finish TerraMorph intro" }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByText("Choose a TerraMorph experience"),
+      screen.queryByText("Morphe is the main guide"),
     ).not.toBeInTheDocument()
 
     await user.click(
@@ -80,7 +73,15 @@ describe("Site experience sequence", () => {
     )
 
     expect(
-      await screen.findByText("Choose a TerraMorph experience"),
+      await screen.findByText("Morphe is the main guide"),
     ).toBeInTheDocument()
+    expect(screen.queryByText("Morphe website guide")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Explore TerraMorph" }))
+
+    expect(await screen.findByText("Morphe website guide")).toBeInTheDocument()
+    expect(
+      screen.queryByText("Morphe is the main guide"),
+    ).not.toBeInTheDocument()
   })
 })

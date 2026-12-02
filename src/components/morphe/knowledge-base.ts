@@ -136,33 +136,53 @@ Every instrument can be licensed or transferred to the client.`,
 
   {
     id: "services",
-    triggers: ["service", "advisory", "strategy", "policy", "transformation", "what do you do", "offer", "services"],
+    triggers: ["service", "advisory", "strategy", "policy", "transformation", "what do you do", "offer", "services", "consultancy", "training", "trainings", "signals"],
     en: `TerraMorph advisory services
 
-We shape ideas into structured, fundable cases and guide them through LDIA.
+We shape ideas into structured, fundable cases and support them from diagnosis to delivery.
 
 Core services:
-• Diagnostics
-• Instrument design
-• Coalition building
-• Implementation support
-• Verification
+• Consultancy
+• Trainings
+• Signals
 
-Audiences served: governments · development partners · business · NGOs · consultancies`,
+Audiences served: governments · development partners · business · NGOs · consultancies
+
+Tell me who you are and I will point you to the right page.`,
     ar: `خدمات شركة تيرامورف الاستشارية
 
-نصوغ الأفكار إلى حالات منظمة وقابلة للتمويل ونوجهها عبر هندسة LDIA.
+نصوغ الأفكار إلى حالات منظمة وقابلة للتمويل وندعمها من التشخيص حتى التسليم.
 
 الخدمات الأساسية:
-• التشخيص
-• تصميم الأدوات
-• بناء التحالفات
-• دعم التنفيذ
-• التحقق
+• Consultancy — الاستشارات
+• Trainings — التدريبات
+• Signals — الإشارات
 
-الجمهور المستهدف: الحكومات · شركاء التنمية · الأعمال · منظمات المجتمع المدني · الاستشاريون`,
+الجمهور المستهدف: الحكومات · شركاء التنمية · الأعمال · منظمات المجتمع المدني · الاستشاريون
+
+أخبرني من أنت، وسأرشدك إلى الصفحة المناسبة.`,
     links: [
       { id: "services", url: "/for", label: "Advisory Services", labelAr: "خدمات الاستشارات" },
+    ],
+  },
+
+  {
+    id: "houses",
+    triggers: ["house", "houses", "development", "business", "youth", "precision", "systems thinking"],
+    en: `TerraMorph is organised around three houses:
+• Development
+• Business
+• Youth
+
+Precision and systems thinking guide how we work.`,
+    ar: `تُنظّم TerraMorph أعمالها عبر ثلاثة بيوت:
+• التنمية
+• الأعمال
+• الشباب
+
+تسترشد طريقة عملنا بالدقة والتفكير المنظومي.`,
+    links: [
+      { id: "services", url: "/for", label: "Our services", labelAr: "خدماتنا" },
     ],
   },
 
@@ -397,8 +417,6 @@ Field presences: Assiut (Upper Egypt) · Alexandria (Delta)
 Email:
 • hello@askterramorph.com — new engagements and general enquiries
 
-Phone: +20 115 000 0984
-
 Replies within one working day from a named person.`,
     ar: `تواصل مع شركة تيرامورف
 
@@ -407,8 +425,6 @@ Replies within one working day from a named person.`,
 
 البريد الإلكتروني:
 • hello@askterramorph.com — المشاريع الجديدة والاستفسارات العامة
-
-الهاتف: +20 115 000 0984
 
 الرد خلال يوم عمل واحد من شخص محدد الاسم.`,
     links: [

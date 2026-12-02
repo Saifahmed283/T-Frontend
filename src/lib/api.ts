@@ -1238,10 +1238,12 @@ export const api = {
     lang: "en" | "ar",
     useSearch?: boolean,
     attachments?: MorpheChatAttachment[],
-    voiceGender?: "female" | "male"
+    voiceGender?: "female" | "male",
+    signal?: AbortSignal,
   ) =>
     request<MorpheChatResponse>("/api/v1/morphe/chat", {
       method: "POST",
+      signal,
       body: JSON.stringify({
         session_id: sessionId,
         message,
