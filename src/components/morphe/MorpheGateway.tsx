@@ -38,8 +38,7 @@ const PRIMARY_PROMPT =
   "I am not sure where to start. Help me find the right TerraMorph next step."
 const PRIMARY_PROMPT_AR =
   "لست متأكداً من أين أبدأ. ساعدني في العثور على الخطوة التالية المناسبة مع تيرامورف."
-const CTA_PROMPT =
-  "Start with a question and help me shape the rest."
+const CTA_PROMPT = "Start with a question and help me shape the rest."
 const CTA_PROMPT_AR = "ابدأ بسؤال وساعدني في تشكيل ما تبقّى."
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)"

@@ -984,809 +984,795 @@ export default function MorpheExperience({
       </div>
 
       <main className="morphe-workspace">
-          <aside
-            className="morphe-workspace__sidebar"
-            data-open={sidebarOpen || undefined}
-            aria-label={t(
-              "Morphe workspace navigation",
-              "تنقل مساحة عمل مورفي",
-            )}
-          >
-            <div className="morphe-workspace__identity">
-              <button
-                type="button"
-                className="morphe-workspace__close-mobile"
-                onClick={() => setSidebarOpen(false)}
-                aria-label={t("Close navigation", "إغلاق التنقل")}
-              >
-                <X size={20} />
-              </button>
-              <div className="morphe-workspace__identity-mark">
-                <MorpheCharacter
-                  state={sending ? "thinking" : "listening"}
-                  compact
-                />
-                <span>
-                  <strong>MORPHE</strong>
-                  <small>{t("TerraMorph Intelligence", "ذكاء تيرامورف")}</small>
-                </span>
-              </div>
-            </div>
-
+        <aside
+          className="morphe-workspace__sidebar"
+          data-open={sidebarOpen || undefined}
+          aria-label={t("Morphe workspace navigation", "تنقل مساحة عمل مورفي")}
+        >
+          <div className="morphe-workspace__identity">
             <button
               type="button"
-              className="morphe-workspace__new"
-              onClick={newConversation}
+              className="morphe-workspace__close-mobile"
+              onClick={() => setSidebarOpen(false)}
+              aria-label={t("Close navigation", "إغلاق التنقل")}
             >
-              <Plus size={17} />
-              {t("New conversation", "محادثة جديدة")}
+              <X size={20} />
             </button>
-
-            <nav className="morphe-workspace__nav">
-              <button
-                type="button"
-                data-active={view === "chat" || undefined}
-                onClick={() => switchView("chat")}
-              >
-                <MessageSquare size={17} />
-                {t("Conversation", "المحادثة")}
-                <span>{userMessageCount ? 1 : 0}</span>
-              </button>
-              <button
-                type="button"
-                data-active={view === "memory" || undefined}
-                onClick={() => switchView("memory")}
-              >
-                <Brain size={17} />
-                {t("Conversation memory", "ذاكرة المحادثات")}
-                <span>{conversations.length}</span>
-              </button>
-              <button
-                type="button"
-                data-active={view === "settings" || undefined}
-                onClick={() => switchView("settings")}
-              >
-                <Settings size={17} />
-                {t("Settings", "الإعدادات")}
-              </button>
-            </nav>
-
-            <div className="morphe-workspace__recent">
-              <span>{t("Recent conversations", "المحادثات الأخيرة")}</span>
-              {conversations.length ? (
-                conversations.slice(0, 4).map((conversation) => (
-                  <button
-                    key={conversation.id}
-                    type="button"
-                    data-active={
-                      conversation.id === activeConversationId || undefined
-                    }
-                    onClick={() => openConversation(conversation)}
-                    aria-label={`${t("Open conversation", "افتح المحادثة")}: ${conversation.title}`}
-                  >
-                    <i aria-hidden="true" />
-                    <span>
-                      <strong>{conversation.title}</strong>
-                      <small>
-                        {t(
-                          `${conversation.totalMessages} saved messages`,
-                          `${conversation.totalMessages} رسائل محفوظة`,
-                        )}
-                      </small>
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p>
-                  {t(
-                    "Your conversations will appear here.",
-                    "ستظهر محادثاتك هنا.",
-                  )}
-                </p>
-              )}
+            <div className="morphe-workspace__identity-mark">
+              <MorpheCharacter
+                state={sending ? "thinking" : "listening"}
+                compact
+              />
+              <span>
+                <strong>MORPHE</strong>
+                <small>{t("TerraMorph Intelligence", "ذكاء تيرامورف")}</small>
+              </span>
             </div>
+          </div>
 
+          <button
+            type="button"
+            className="morphe-workspace__new"
+            onClick={newConversation}
+          >
+            <Plus size={17} />
+            {t("New conversation", "محادثة جديدة")}
+          </button>
+
+          <nav className="morphe-workspace__nav">
             <button
               type="button"
-              className="morphe-workspace__profile"
+              data-active={view === "chat" || undefined}
+              onClick={() => switchView("chat")}
+            >
+              <MessageSquare size={17} />
+              {t("Conversation", "المحادثة")}
+              <span>{userMessageCount ? 1 : 0}</span>
+            </button>
+            <button
+              type="button"
+              data-active={view === "memory" || undefined}
+              onClick={() => switchView("memory")}
+            >
+              <Brain size={17} />
+              {t("Conversation memory", "ذاكرة المحادثات")}
+              <span>{conversations.length}</span>
+            </button>
+            <button
+              type="button"
+              data-active={view === "settings" || undefined}
               onClick={() => switchView("settings")}
             >
-              <span>TM</span>
-              <span>
-                <strong>{t("Guest workspace", "مساحة ضيف")}</strong>
-                <small>
-                  {t(
-                    "Saved on this device · Guest",
-                    "محفوظة على هذا الجهاز · ضيف",
-                  )}
-                </small>
-              </span>
-              <Settings size={16} />
+              <Settings size={17} />
+              {t("Settings", "الإعدادات")}
             </button>
-          </aside>
+          </nav>
 
-          {sidebarOpen ? (
+          <div className="morphe-workspace__recent">
+            <span>{t("Recent conversations", "المحادثات الأخيرة")}</span>
+            {conversations.length ? (
+              conversations.slice(0, 4).map((conversation) => (
+                <button
+                  key={conversation.id}
+                  type="button"
+                  data-active={
+                    conversation.id === activeConversationId || undefined
+                  }
+                  onClick={() => openConversation(conversation)}
+                  aria-label={`${t("Open conversation", "افتح المحادثة")}: ${conversation.title}`}
+                >
+                  <i aria-hidden="true" />
+                  <span>
+                    <strong>{conversation.title}</strong>
+                    <small>
+                      {t(
+                        `${conversation.totalMessages} saved messages`,
+                        `${conversation.totalMessages} رسائل محفوظة`,
+                      )}
+                    </small>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p>
+                {t(
+                  "Your conversations will appear here.",
+                  "ستظهر محادثاتك هنا.",
+                )}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="morphe-workspace__profile"
+            onClick={() => switchView("settings")}
+          >
+            <span>TM</span>
+            <span>
+              <strong>{t("Guest workspace", "مساحة ضيف")}</strong>
+              <small>
+                {t(
+                  "Saved on this device · Guest",
+                  "محفوظة على هذا الجهاز · ضيف",
+                )}
+              </small>
+            </span>
+            <Settings size={16} />
+          </button>
+        </aside>
+
+        {sidebarOpen ? (
+          <button
+            type="button"
+            className="morphe-workspace__scrim"
+            aria-label={t("Close navigation", "إغلاق التنقل")}
+            onClick={() => setSidebarOpen(false)}
+          />
+        ) : null}
+
+        <section
+          ref={workspaceMainRef}
+          className="morphe-workspace__main"
+          tabIndex={-1}
+        >
+          <header className="morphe-workspace__header">
             <button
               type="button"
-              className="morphe-workspace__scrim"
-              aria-label={t("Close navigation", "إغلاق التنقل")}
-              onClick={() => setSidebarOpen(false)}
-            />
-          ) : null}
-
-          <section
-            ref={workspaceMainRef}
-            className="morphe-workspace__main"
-            tabIndex={-1}
-          >
-            <header className="morphe-workspace__header">
+              className="morphe-workspace__menu"
+              onClick={() => setSidebarOpen(true)}
+              aria-label={t("Open navigation", "فتح التنقل")}
+            >
+              <Menu size={20} />
+            </button>
+            <p>
+              MORPHE /{" "}
+              <strong>
+                {view === "chat"
+                  ? (activeConversation?.title ??
+                    t("New conversation", "محادثة جديدة"))
+                  : view === "memory"
+                    ? t("Conversation memory", "ذاكرة المحادثات")
+                    : t("Settings", "الإعدادات")}
+              </strong>
+            </p>
+            <div>
+              <button type="button" onClick={() => switchView("memory")}>
+                <Brain size={15} />
+                {t("Memory", "الذاكرة")}
+              </button>
               <button
                 type="button"
-                className="morphe-workspace__menu"
-                onClick={() => setSidebarOpen(true)}
-                aria-label={t("Open navigation", "فتح التنقل")}
+                onClick={() => setMotionPaused((value) => !value)}
               >
-                <Menu size={20} />
+                {motionPaused ? <Play size={15} /> : <Pause size={15} />}
+                {motionPaused
+                  ? t("Resume motion", "استئناف الحركة")
+                  : t("Pause motion", "إيقاف الحركة")}
               </button>
-              <p>
-                MORPHE /{" "}
-                <strong>
-                  {view === "chat"
-                    ? (activeConversation?.title ??
-                      t("New conversation", "محادثة جديدة"))
-                    : view === "memory"
-                      ? t("Conversation memory", "ذاكرة المحادثات")
-                      : t("Settings", "الإعدادات")}
-                </strong>
-              </p>
-              <div>
-                <button type="button" onClick={() => switchView("memory")}>
-                  <Brain size={15} />
-                  {t("Memory", "الذاكرة")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMotionPaused((value) => !value)}
-                >
-                  {motionPaused ? <Play size={15} /> : <Pause size={15} />}
-                  {motionPaused
-                    ? t("Resume motion", "استئناف الحركة")
-                    : t("Pause motion", "إيقاف الحركة")}
-                </button>
-                <button type="button" onClick={onExplore}>
-                  {t("Main website", "الموقع الرئيسي")}
-                  <ArrowUpRight size={15} />
-                </button>
-              </div>
-            </header>
+              <button type="button" onClick={onExplore}>
+                {t("Main website", "الموقع الرئيسي")}
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          </header>
 
-            {persistenceError ? (
-              <p className="morphe-workspace__storage-alert" role="alert">
-                {persistenceError}
-              </p>
-            ) : null}
+          {persistenceError ? (
+            <p className="morphe-workspace__storage-alert" role="alert">
+              {persistenceError}
+            </p>
+          ) : null}
 
-            {view === "chat" ? (
-              <div className="morphe-chat">
-                <div className="morphe-chat__scroll" data-lenis-prevent>
-                  {activeConversation?.compactedMessageCount ? (
-                    <aside className="morphe-chat__compacted">
-                      <p>
-                        {t(
-                          `${activeConversation.compactedMessageCount} older messages were compacted. Restore points are available in conversation memory.`,
-                          `تم ضغط ${activeConversation.compactedMessageCount} رسائل أقدم. تتوفر نقاط الاستعادة في ذاكرة المحادثات.`,
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => switchView("memory")}
-                      >
-                        {t("View restore points", "عرض نقاط الاستعادة")}
-                      </button>
-                    </aside>
-                  ) : null}
-                  {!messages.length ? (
-                    <section className="morphe-chat__welcome">
-                      <div className="morphe-chat__welcome-hero">
-                        <span className="morphe-chat__character">
-                          <MorpheCharacter
-                            state={characterState}
-                            paused={motionPaused}
-                          />
-                        </span>
-                        <div>
-                          <p className="morphe-character-status" role="status">
-                            {CHARACTER_STATUS[characterState][lang]}
-                          </p>
-                          <p className="morphe-eyebrow">
-                            {t(
-                              "TerraMorph Intelligence · Workspace",
-                              "ذكاء تيرامورف · مساحة العمل",
-                            )}
-                          </p>
-                          <h1>
-                            {t("Good evening.", "مساء الخير.")}
-                            <br />
-                            {t("What shall we explore?", "ماذا سنستكشف؟")}
-                          </h1>
-                          <p>
-                            {t(
-                              "Research, understand, and navigate TerraMorph with a little more intelligence.",
-                              "ابحث وافهم وتنقّل في تيرامورف بقدر أكبر من الذكاء.",
-                            )}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="morphe-chat__starters">
-                        {starterPrompts[lang].map((prompt) => (
-                          <button
-                            type="button"
-                            key={prompt.label}
-                            onClick={() => void send(prompt.label)}
-                          >
-                            <span>{prompt.label}</span>
-                            <small>
-                              {prompt.meta} <ArrowUpRight size={13} />
-                            </small>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  ) : (
-                    <div className="morphe-chat__thread" aria-live="polite">
-                      <div
-                        className="morphe-chat__companion"
-                        data-state={characterState}
-                      >
-                        <span className="morphe-chat__companion-character">
-                          <MorpheCharacter
-                            state={characterState}
-                            paused={motionPaused}
-                          />
-                        </span>
-                        <span role="status">
-                          {CHARACTER_STATUS[characterState][lang]}
-                        </span>
-                      </div>
-                      {messages.map((message) => (
-                        <article key={message.id} data-role={message.role}>
-                          <span>
-                            {message.role === "morphe" &&
-                            message.id === messages[messages.length - 1]?.id &&
-                            (characterState === "speaking" ||
-                              characterState === "happy") ? (
-                              <MorpheCharacter state={characterState} compact />
-                            ) : null}
-                            {message.role === "user"
-                              ? t("You", "أنت")
-                              : "Morphe"}
-                          </span>
-                          <div>
-                            <p>{message.content}</p>
-                            {message.citations?.length ? (
-                              <section
-                                className="morphe-chat__references"
-                                aria-label={t("References", "المراجع")}
-                              >
-                                <strong>{t("References", "المراجع")}</strong>
-                                <ol>
-                                  {message.citations.map((citation) => (
-                                    <li key={citation.id}>
-                                      {citation.url ? (
-                                        <a
-                                          href={citation.url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                        >
-                                          {citation.title}
-                                        </a>
-                                      ) : (
-                                        citation.title
-                                      )}
-                                    </li>
-                                  ))}
-                                </ol>
-                              </section>
-                            ) : null}
-                          </div>
-                        </article>
-                      ))}
-                      {sending ? (
-                        <article data-role="morphe" data-thinking>
-                          <span>Morphe</span>
-                          <div>
-                            <p>
-                              {t(
-                                "Reading across TerraMorph’s knowledge…",
-                                "أقرأ عبر معرفة تيرامورف…",
-                              )}
-                            </p>
-                          </div>
-                        </article>
-                      ) : null}
-                      <div ref={endRef} />
-                    </div>
-                  )}
-                </div>
-
-                <form className="morphe-composer" onSubmit={onSubmit}>
-                  {voiceActive ? (
-                    <div className="morphe-voice-status" role="status">
-                      <span
-                        className={`morphe-voice-status__pulse${
-                          voiceListening ? " is-listening" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <strong>
-                          {voiceListening
-                            ? t("Listening", "أستمع إليك")
-                            : sending
-                              ? t("Morphe is thinking", "مورفي يفكر")
-                              : t(
-                                  "Voice conversation on",
-                                  "المحادثة الصوتية مفعّلة",
-                                )}
-                        </strong>
-                        <small>
-                          {voiceTranscript ||
-                            t(
-                              "Speak naturally. Morphe will reply aloud, then listen again.",
-                              "تحدث بطبيعتك. سيرد مورفي بصوت مسموع ثم سيستمع مجددًا.",
-                            )}
-                        </small>
-                      </span>
-                    </div>
-                  ) : null}
-                  {attachments.length ? (
-                    <div className="morphe-composer__attachments">
-                      {attachments.map((attachment) => (
-                        <span key={attachment.name}>
-                          {attachment.name}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAttachments((current) =>
-                                current.filter((item) => item !== attachment),
-                              )
-                            }
-                            aria-label={t("Remove attachment", "إزالة المرفق")}
-                          >
-                            <X size={12} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className="morphe-composer__box">
-                    <label htmlFor="morphe-message">
-                      {t("Ask Morphe", "اسأل مورفي")}
-                    </label>
-                    <textarea
-                      id="morphe-message"
-                      value={input}
-                      onChange={(event) => setInput(event.target.value)}
-                      onFocus={() => setCharacterState("listening")}
-                      onBlur={() => {
-                        if (!sending) setCharacterState("idle")
-                      }}
-                      onKeyDown={onComposerKeyDown}
-                      placeholder={t(
-                        "Ask about TerraMorph's work, methods, services or partnerships…",
-                        "اسأل عن أعمال TerraMorph أو منهجيتها أو خدماتها أو الشراكات…",
+          {view === "chat" ? (
+            <div className="morphe-chat">
+              <div className="morphe-chat__scroll" data-lenis-prevent>
+                {activeConversation?.compactedMessageCount ? (
+                  <aside className="morphe-chat__compacted">
+                    <p>
+                      {t(
+                        `${activeConversation.compactedMessageCount} older messages were compacted. Restore points are available in conversation memory.`,
+                        `تم ضغط ${activeConversation.compactedMessageCount} رسائل أقدم. تتوفر نقاط الاستعادة في ذاكرة المحادثات.`,
                       )}
-                      rows={2}
-                      disabled={sending}
-                    />
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => fileRef.current?.click()}
-                        aria-label={t("Attach a file", "إرفاق ملف")}
-                      >
-                        <Paperclip size={17} />
-                        {t("Attach", "إرفاق")}
-                      </button>
-                      <button
-                        type="button"
-                        className="morphe-composer__voice"
-                        data-active={voiceActive || undefined}
-                        onClick={voiceActive ? stopVoice : startVoice}
-                        disabled={!voiceSupported && !voiceActive}
-                        aria-pressed={voiceActive}
-                        aria-label={
-                          voiceActive
-                            ? t(
-                                "End voice conversation",
-                                "إنهاء المحادثة الصوتية",
-                              )
-                            : t(
-                                "Start voice conversation",
-                                "بدء المحادثة الصوتية",
-                              )
-                        }
-                        title={
-                          voiceActive
-                            ? t(
-                                "End voice conversation",
-                                "إنهاء المحادثة الصوتية",
-                              )
-                            : voiceSupported
-                              ? t(
-                                  "Start live voice conversation",
-                                  "بدء المحادثة الصوتية المباشرة",
-                                )
-                              : t(
-                                  "Live voice is not supported in this browser",
-                                  "المحادثة الصوتية غير مدعومة في هذا المتصفح",
-                                )
-                        }
-                      >
-                        {voiceActive ? <MicOff size={17} /> : <Mic size={17} />}
-                        {voiceActive
-                          ? t("End voice", "إنهاء الصوت")
-                          : t("Voice", "صوت")}
-                      </button>
-                      <button
-                        type="button"
-                        data-active={deepThinking || undefined}
-                        onClick={() => setDeepThinking((value) => !value)}
-                        aria-pressed={deepThinking}
-                      >
-                        <Brain size={17} />
-                        {t("Deep Thinking", "تفكير عميق")}
-                      </button>
-                      {sending ? (
+                    </p>
+                    <button type="button" onClick={() => switchView("memory")}>
+                      {t("View restore points", "عرض نقاط الاستعادة")}
+                    </button>
+                  </aside>
+                ) : null}
+                {!messages.length ? (
+                  <section className="morphe-chat__welcome">
+                    <div className="morphe-chat__welcome-hero">
+                      <span className="morphe-chat__character">
+                        <MorpheCharacter
+                          state={characterState}
+                          paused={motionPaused}
+                        />
+                      </span>
+                      <div>
+                        <p className="morphe-character-status" role="status">
+                          {CHARACTER_STATUS[characterState][lang]}
+                        </p>
+                        <p className="morphe-eyebrow">
+                          {t(
+                            "TerraMorph Intelligence · Workspace",
+                            "ذكاء تيرامورف · مساحة العمل",
+                          )}
+                        </p>
+                        <h1>
+                          {t("Good evening.", "مساء الخير.")}
+                          <br />
+                          {t("What shall we explore?", "ماذا سنستكشف؟")}
+                        </h1>
+                        <p>
+                          {t(
+                            "Research, understand, and navigate TerraMorph with a little more intelligence.",
+                            "ابحث وافهم وتنقّل في تيرامورف بقدر أكبر من الذكاء.",
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="morphe-chat__starters">
+                      {starterPrompts[lang].map((prompt) => (
                         <button
                           type="button"
-                          className="morphe-composer__send"
-                          onClick={stopResponse}
-                          aria-label={t(
-                            "Stop Morphe response",
-                            "إيقاف استجابة مورفي",
-                          )}
-                          title={t("Stop response", "إيقاف الاستجابة")}
+                          key={prompt.label}
+                          onClick={() => void send(prompt.label)}
                         >
-                          <Square size={15} />
+                          <span>{prompt.label}</span>
+                          <small>
+                            {prompt.meta} <ArrowUpRight size={13} />
+                          </small>
                         </button>
-                      ) : (
-                        <button
-                          type="submit"
-                          className="morphe-composer__send"
-                          disabled={!input.trim() && !attachments.length}
-                          aria-label={t("Send message", "إرسال الرسالة")}
-                        >
-                          <ArrowUp size={18} />
-                        </button>
-                      )}
+                      ))}
                     </div>
-                  </div>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    multiple
-                    hidden
-                    accept="image/*,.txt,.md,.json,.csv,.xml,.yaml,.yml,.pdf"
-                    onChange={(event) => void onFiles(event)}
-                  />
-                  {error ? (
-                    <p className="morphe-composer__error" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-                  <p className="morphe-composer__voice-note">
-                    {voiceSupported
-                      ? t(
-                          "Voice starts only when you activate it. Speech recognition is handled by your browser and may use its speech service.",
-                          "يبدأ الصوت عند تفعيله فقط. يتولى المتصفح التعرّف على الكلام وقد يستخدم خدمة الصوت التابعة له.",
-                        )
-                      : t(
-                          "Live voice is unavailable in this browser; text chat remains available.",
-                          "المحادثة الصوتية غير متاحة في هذا المتصفح؛ ويمكنك استخدام المحادثة النصية.",
-                        )}
-                  </p>
-                  <p className="morphe-composer__notice">
-                    {t(
-                      "TerraMorph knowledge response · Verify important information against approved sources.",
-                      "استجابة من معرفة تيرامورف · تحقّق من المعلومات المهمة عبر المصادر المعتمدة.",
-                    )}
-                  </p>
-                </form>
-              </div>
-            ) : null}
-
-            {view === "memory" ? (
-              <section
-                className="morphe-workspace__view"
-                data-lenis-prevent
-                aria-labelledby="memory-title"
-              >
-                <p className="morphe-eyebrow">
-                  {t("Your context · Under your control", "سياقك · تحت سيطرتك")}
-                </p>
-                <h1 id="memory-title">
-                  {t("Conversation memory", "ذاكرة المحادثات")}
-                </h1>
-                <p>
-                  {t(
-                    "Morphe automatically saves each conversation using the title from your first message. You do not need to add it manually.",
-                    "يحفظ مورفي كل محادثة تلقائياً بعنوان مستمد من رسالتك الأولى. لا حاجة لإضافتها يدوياً.",
-                  )}
-                </p>
-
-                <div className="morphe-conversation-library">
-                  {conversations.length ? (
-                    conversations.map((conversation) => (
-                      <article
-                        key={conversation.id}
-                        className="morphe-conversation-card"
-                      >
-                        <div className="morphe-conversation-card__heading">
-                          <button
-                            type="button"
-                            onClick={() => openConversation(conversation)}
-                            aria-label={`${t("Open conversation", "افتح المحادثة")}: ${conversation.title}`}
-                          >
-                            <strong>{conversation.title}</strong>
-                            <small>
-                              {t(
-                                `${conversation.totalMessages} messages · last saved ${new Date(conversation.updatedAt).toLocaleString("en-US")}`,
-                                `${conversation.totalMessages} رسائل · آخر حفظ ${new Date(conversation.updatedAt).toLocaleString("ar-EG")}`,
-                              )}
-                            </small>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              deleteSavedConversation(conversation.id)
-                            }
-                            aria-label={`${t("Delete saved conversation", "احذف المحادثة المحفوظة")}: ${conversation.title}`}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                  </section>
+                ) : (
+                  <div className="morphe-chat__thread" aria-live="polite">
+                    <div
+                      className="morphe-chat__companion"
+                      data-state={characterState}
+                    >
+                      <span className="morphe-chat__companion-character">
+                        <MorpheCharacter
+                          state={characterState}
+                          paused={motionPaused}
+                        />
+                      </span>
+                      <span role="status">
+                        {CHARACTER_STATUS[characterState][lang]}
+                      </span>
+                    </div>
+                    {messages.map((message) => (
+                      <article key={message.id} data-role={message.role}>
+                        <span>
+                          {message.role === "morphe" &&
+                          message.id === messages[messages.length - 1]?.id &&
+                          (characterState === "speaking" ||
+                            characterState === "happy") ? (
+                            <MorpheCharacter state={characterState} compact />
+                          ) : null}
+                          {message.role === "user" ? t("You", "أنت") : "Morphe"}
+                        </span>
+                        <div>
+                          <p>{message.content}</p>
+                          {message.citations?.length ? (
+                            <section
+                              className="morphe-chat__references"
+                              aria-label={t("References", "المراجع")}
+                            >
+                              <strong>{t("References", "المراجع")}</strong>
+                              <ol>
+                                {message.citations.map((citation) => (
+                                  <li key={citation.id}>
+                                    {citation.url ? (
+                                      <a
+                                        href={citation.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        {citation.title}
+                                      </a>
+                                    ) : (
+                                      citation.title
+                                    )}
+                                  </li>
+                                ))}
+                              </ol>
+                            </section>
+                          ) : null}
                         </div>
-
-                        {conversation.compactedMessageCount ? (
-                          <p className="morphe-conversation-card__compacted">
+                      </article>
+                    ))}
+                    {sending ? (
+                      <article data-role="morphe" data-thinking>
+                        <span>Morphe</span>
+                        <div>
+                          <p>
                             {t(
-                              `${conversation.compactedMessageCount} older messages were compacted; restore points keep them recoverable.`,
-                              `تم ضغط ${conversation.compactedMessageCount} رسائل أقدم؛ وتحفظ نقاط الاستعادة إمكانية استرجاعها.`,
+                              "Reading across TerraMorph’s knowledge…",
+                              "أقرأ عبر معرفة تيرامورف…",
                             )}
                           </p>
-                        ) : null}
-
-                        {conversation.restorePoints.length ? (
-                          <div className="morphe-conversation-card__points">
-                            <strong>
-                              {t("Restore points", "نقاط الاستعادة")}
-                            </strong>
-                            {conversation.restorePoints.map((point) => (
-                              <div key={point.id}>
-                                <span>
-                                  <b>
-                                    {point.reason === "compaction"
-                                      ? t(
-                                          "Before compaction",
-                                          "قبل ضغط المحادثة",
-                                        )
-                                      : point.reason === "before-restore"
-                                        ? t("Before restore", "قبل الاستعادة")
-                                        : t(
-                                            "Automatic backup",
-                                            "نسخة احتياطية تلقائية",
-                                          )}
-                                  </b>
-                                  <small>
-                                    {t(
-                                      `${point.messageCount} messages · ${new Date(point.createdAt).toLocaleString("en-US")}`,
-                                      `${point.messageCount} رسائل · ${new Date(point.createdAt).toLocaleString("ar-EG")}`,
-                                    )}
-                                  </small>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    restoreCheckpoint(conversation.id, point.id)
-                                  }
-                                  aria-label={`${t("Restore point for", "استعد نقطة")}: ${conversation.title}`}
-                                >
-                                  {t("Restore", "استعادة")}
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        ) : null}
+                        </div>
                       </article>
-                    ))
-                  ) : (
-                    <p className="morphe-memory-list__empty">
-                      {t(
-                        "Your conversations will be saved here automatically after your first message.",
-                        "ستُحفظ محادثاتك هنا تلقائياً بعد رسالتك الأولى.",
-                      )}
-                    </p>
-                  )}
-                </div>
+                    ) : null}
+                    <div ref={endRef} />
+                  </div>
+                )}
+              </div>
 
-                <div className="morphe-memory-list">
-                  <h2>{t("Previously saved notes", "ملاحظات محفوظة سابقاً")}</h2>
-                  <p>
-                    {t(
-                      "These existing notes stay on this device. Conversation memory is saved automatically above.",
-                      "تبقى هذه الملاحظات الموجودة على هذا الجهاز. وتُحفظ ذاكرة المحادثات تلقائياً أعلاه.",
-                    )}
-                  </p>
-                  {memories.length ? (
-                    memories.map((memory, index) => (
-                      <article key={`${memory}-${index}`}>
-                        <Check size={17} />
-                        <p>{memory}</p>
+              <form className="morphe-composer" onSubmit={onSubmit}>
+                {voiceActive ? (
+                  <div className="morphe-voice-status" role="status">
+                    <span
+                      className={`morphe-voice-status__pulse${
+                        voiceListening ? " is-listening" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong>
+                        {voiceListening
+                          ? t("Listening", "أستمع إليك")
+                          : sending
+                            ? t("Morphe is thinking", "مورفي يفكر")
+                            : t(
+                                "Voice conversation on",
+                                "المحادثة الصوتية مفعّلة",
+                              )}
+                      </strong>
+                      <small>
+                        {voiceTranscript ||
+                          t(
+                            "Speak naturally. Morphe will reply aloud, then listen again.",
+                            "تحدث بطبيعتك. سيرد مورفي بصوت مسموع ثم سيستمع مجددًا.",
+                          )}
+                      </small>
+                    </span>
+                  </div>
+                ) : null}
+                {attachments.length ? (
+                  <div className="morphe-composer__attachments">
+                    {attachments.map((attachment) => (
+                      <span key={attachment.name}>
+                        {attachment.name}
                         <button
                           type="button"
                           onClick={() =>
-                            setMemories((current) =>
-                              current.filter(
-                                (_, itemIndex) => itemIndex !== index,
-                              ),
+                            setAttachments((current) =>
+                              current.filter((item) => item !== attachment),
                             )
                           }
-                          aria-label={t(
-                            "Forget this detail",
-                            "نسيان هذا التفصيل",
-                          )}
+                          aria-label={t("Remove attachment", "إزالة المرفق")}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="morphe-composer__box">
+                  <label htmlFor="morphe-message">
+                    {t("Ask Morphe", "اسأل مورفي")}
+                  </label>
+                  <textarea
+                    id="morphe-message"
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onFocus={() => setCharacterState("listening")}
+                    onBlur={() => {
+                      if (!sending) setCharacterState("idle")
+                    }}
+                    onKeyDown={onComposerKeyDown}
+                    placeholder={t(
+                      "Ask about TerraMorph's work, methods, services or partnerships…",
+                      "اسأل عن أعمال TerraMorph أو منهجيتها أو خدماتها أو الشراكات…",
+                    )}
+                    rows={2}
+                    disabled={sending}
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      aria-label={t("Attach a file", "إرفاق ملف")}
+                    >
+                      <Paperclip size={17} />
+                      {t("Attach", "إرفاق")}
+                    </button>
+                    <button
+                      type="button"
+                      className="morphe-composer__voice"
+                      data-active={voiceActive || undefined}
+                      onClick={voiceActive ? stopVoice : startVoice}
+                      disabled={!voiceSupported && !voiceActive}
+                      aria-pressed={voiceActive}
+                      aria-label={
+                        voiceActive
+                          ? t(
+                              "End voice conversation",
+                              "إنهاء المحادثة الصوتية",
+                            )
+                          : t(
+                              "Start voice conversation",
+                              "بدء المحادثة الصوتية",
+                            )
+                      }
+                      title={
+                        voiceActive
+                          ? t(
+                              "End voice conversation",
+                              "إنهاء المحادثة الصوتية",
+                            )
+                          : voiceSupported
+                            ? t(
+                                "Start live voice conversation",
+                                "بدء المحادثة الصوتية المباشرة",
+                              )
+                            : t(
+                                "Live voice is not supported in this browser",
+                                "المحادثة الصوتية غير مدعومة في هذا المتصفح",
+                              )
+                      }
+                    >
+                      {voiceActive ? <MicOff size={17} /> : <Mic size={17} />}
+                      {voiceActive
+                        ? t("End voice", "إنهاء الصوت")
+                        : t("Voice", "صوت")}
+                    </button>
+                    <button
+                      type="button"
+                      data-active={deepThinking || undefined}
+                      onClick={() => setDeepThinking((value) => !value)}
+                      aria-pressed={deepThinking}
+                    >
+                      <Brain size={17} />
+                      {t("Deep Thinking", "تفكير عميق")}
+                    </button>
+                    {sending ? (
+                      <button
+                        type="button"
+                        className="morphe-composer__send"
+                        onClick={stopResponse}
+                        aria-label={t(
+                          "Stop Morphe response",
+                          "إيقاف استجابة مورفي",
+                        )}
+                        title={t("Stop response", "إيقاف الاستجابة")}
+                      >
+                        <Square size={15} />
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        className="morphe-composer__send"
+                        disabled={!input.trim() && !attachments.length}
+                        aria-label={t("Send message", "إرسال الرسالة")}
+                      >
+                        <ArrowUp size={18} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/*,.txt,.md,.json,.csv,.xml,.yaml,.yml,.pdf"
+                  onChange={(event) => void onFiles(event)}
+                />
+                {error ? (
+                  <p className="morphe-composer__error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <p className="morphe-composer__voice-note">
+                  {voiceSupported
+                    ? t(
+                        "Voice starts only when you activate it. Speech recognition is handled by your browser and may use its speech service.",
+                        "يبدأ الصوت عند تفعيله فقط. يتولى المتصفح التعرّف على الكلام وقد يستخدم خدمة الصوت التابعة له.",
+                      )
+                    : t(
+                        "Live voice is unavailable in this browser; text chat remains available.",
+                        "المحادثة الصوتية غير متاحة في هذا المتصفح؛ ويمكنك استخدام المحادثة النصية.",
+                      )}
+                </p>
+                <p className="morphe-composer__notice">
+                  {t(
+                    "TerraMorph knowledge response · Verify important information against approved sources.",
+                    "استجابة من معرفة تيرامورف · تحقّق من المعلومات المهمة عبر المصادر المعتمدة.",
+                  )}
+                </p>
+              </form>
+            </div>
+          ) : null}
+
+          {view === "memory" ? (
+            <section
+              className="morphe-workspace__view"
+              data-lenis-prevent
+              aria-labelledby="memory-title"
+            >
+              <p className="morphe-eyebrow">
+                {t("Your context · Under your control", "سياقك · تحت سيطرتك")}
+              </p>
+              <h1 id="memory-title">
+                {t("Conversation memory", "ذاكرة المحادثات")}
+              </h1>
+              <p>
+                {t(
+                  "Morphe automatically saves each conversation using the title from your first message. You do not need to add it manually.",
+                  "يحفظ مورفي كل محادثة تلقائياً بعنوان مستمد من رسالتك الأولى. لا حاجة لإضافتها يدوياً.",
+                )}
+              </p>
+
+              <div className="morphe-conversation-library">
+                {conversations.length ? (
+                  conversations.map((conversation) => (
+                    <article
+                      key={conversation.id}
+                      className="morphe-conversation-card"
+                    >
+                      <div className="morphe-conversation-card__heading">
+                        <button
+                          type="button"
+                          onClick={() => openConversation(conversation)}
+                          aria-label={`${t("Open conversation", "افتح المحادثة")}: ${conversation.title}`}
+                        >
+                          <strong>{conversation.title}</strong>
+                          <small>
+                            {t(
+                              `${conversation.totalMessages} messages · last saved ${new Date(conversation.updatedAt).toLocaleString("en-US")}`,
+                              `${conversation.totalMessages} رسائل · آخر حفظ ${new Date(conversation.updatedAt).toLocaleString("ar-EG")}`,
+                            )}
+                          </small>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            deleteSavedConversation(conversation.id)
+                          }
+                          aria-label={`${t("Delete saved conversation", "احذف المحادثة المحفوظة")}: ${conversation.title}`}
                         >
                           <Trash2 size={16} />
                         </button>
-                      </article>
-                    ))
-                  ) : (
-                    <p className="morphe-memory-list__empty">
-                      {t("No saved details yet.", "لا توجد تفاصيل محفوظة بعد.")}
-                    </p>
-                  )}
-                </div>
+                      </div>
 
-                <aside className="morphe-workspace__privacy">
-                  <strong>
-                    {t("Privacy in this release", "الخصوصية في هذا الإصدار")}
-                  </strong>
-                  <p>
+                      {conversation.compactedMessageCount ? (
+                        <p className="morphe-conversation-card__compacted">
+                          {t(
+                            `${conversation.compactedMessageCount} older messages were compacted; restore points keep them recoverable.`,
+                            `تم ضغط ${conversation.compactedMessageCount} رسائل أقدم؛ وتحفظ نقاط الاستعادة إمكانية استرجاعها.`,
+                          )}
+                        </p>
+                      ) : null}
+
+                      {conversation.restorePoints.length ? (
+                        <div className="morphe-conversation-card__points">
+                          <strong>
+                            {t("Restore points", "نقاط الاستعادة")}
+                          </strong>
+                          {conversation.restorePoints.map((point) => (
+                            <div key={point.id}>
+                              <span>
+                                <b>
+                                  {point.reason === "compaction"
+                                    ? t("Before compaction", "قبل ضغط المحادثة")
+                                    : point.reason === "before-restore"
+                                      ? t("Before restore", "قبل الاستعادة")
+                                      : t(
+                                          "Automatic backup",
+                                          "نسخة احتياطية تلقائية",
+                                        )}
+                                </b>
+                                <small>
+                                  {t(
+                                    `${point.messageCount} messages · ${new Date(point.createdAt).toLocaleString("en-US")}`,
+                                    `${point.messageCount} رسائل · ${new Date(point.createdAt).toLocaleString("ar-EG")}`,
+                                  )}
+                                </small>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  restoreCheckpoint(conversation.id, point.id)
+                                }
+                                aria-label={`${t("Restore point for", "استعد نقطة")}: ${conversation.title}`}
+                              >
+                                {t("Restore", "استعادة")}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </article>
+                  ))
+                ) : (
+                  <p className="morphe-memory-list__empty">
                     {t(
-                      "The latest 12 conversation titles, transcripts and up to 3 restore points each are stored in this browser only. They are not synced to an account; clearing this browser's site data removes them.",
-                      "تُخزّن أحدث 12 محادثة ونصوصها وما يصل إلى 3 نقاط استعادة لكل محادثة في هذا المتصفح فقط. لا تتم مزامنتها مع حساب، وسيؤدي مسح بيانات الموقع إلى حذفها.",
+                      "Your conversations will be saved here automatically after your first message.",
+                      "ستُحفظ محادثاتك هنا تلقائياً بعد رسالتك الأولى.",
                     )}
                   </p>
-                </aside>
-              </section>
-            ) : null}
+                )}
+              </div>
 
-            {view === "settings" ? (
-              <section
-                className="morphe-workspace__view"
-                data-lenis-prevent
-                aria-labelledby="settings-title"
-              >
-                <p className="morphe-eyebrow">
-                  {t("Workspace preferences", "تفضيلات مساحة العمل")}
-                </p>
-                <h1 id="settings-title">{t("Settings", "الإعدادات")}</h1>
+              <div className="morphe-memory-list">
+                <h2>{t("Previously saved notes", "ملاحظات محفوظة سابقاً")}</h2>
                 <p>
                   {t(
-                    "Adjust how Morphe feels and how this prototype behaves on this device.",
-                    "اضبط طريقة عمل مورفي وسلوك هذا النموذج على هذا الجهاز.",
+                    "These existing notes stay on this device. Conversation memory is saved automatically above.",
+                    "تبقى هذه الملاحظات الموجودة على هذا الجهاز. وتُحفظ ذاكرة المحادثات تلقائياً أعلاه.",
                   )}
                 </p>
-
-                <div className="morphe-settings">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={deepThinking}
-                    onClick={() => setDeepThinking((value) => !value)}
-                  >
-                    <span>
-                      <strong>{t("Deep Thinking", "تفكير عميق")}</strong>
-                      <small>
-                        {t(
-                          "Search approved sources when forming a response.",
-                          "ابحث في المصادر المعتمدة عند صياغة الاستجابة.",
-                        )}
-                      </small>
-                    </span>
-                    <i data-on={deepThinking || undefined} />
-                  </button>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={motionPaused}
-                    onClick={() => setMotionPaused((value) => !value)}
-                  >
-                    <span>
-                      <strong>
-                        {t("Pause background motion", "إيقاف حركة الخلفية")}
-                      </strong>
-                      <small>
-                        {t(
-                          "Freeze the ambient field and transitions.",
-                          "جمّد المجال المحيط والانتقالات.",
-                        )}
-                      </small>
-                    </span>
-                    <i data-on={motionPaused || undefined} />
-                  </button>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={rememberDevice}
-                    onClick={() => setRememberDevice((value) => !value)}
-                  >
-                    <span>
-                      <strong>
-                        {t("Remember this device", "تذكّر هذا الجهاز")}
-                      </strong>
-                      <small>
-                        {t(
-                          "Keep workspace preferences in this browser.",
-                          "احتفظ بتفضيلات مساحة العمل في هذا المتصفح.",
-                        )}
-                      </small>
-                    </span>
-                    <i data-on={rememberDevice || undefined} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLang(ar ? "en" : "ar")}
-                  >
-                    <span>
-                      <strong>{t("Language", "اللغة")}</strong>
-                      <small>{t("Interface language", "لغة الواجهة")}</small>
-                    </span>
-                    <b>{ar ? "English" : "العربية"}</b>
-                  </button>
-                </div>
-
-                <div className="morphe-settings__danger">
-                  <strong>
-                    {t("Clear conversation history", "مسح سجل المحادثة")}
-                  </strong>
-                  <p>
-                    {t(
-                      "Delete this conversation and its restore points from this browser.",
-                      "احذف هذه المحادثة ونقاط استعادتها من هذا المتصفح.",
-                    )}
-                  </p>
-                  {confirmClear ? (
-                    <div className="morphe-settings__confirm">
-                      <span>
-                        {t(
-                          "This removes the saved conversation and its restore points.",
-                          "سيؤدي ذلك إلى حذف المحادثة المحفوظة ونقاط استعادتها.",
-                        )}
-                      </span>
-                      <button type="button" onClick={forgetCurrentConversation}>
-                        <Trash2 size={16} />
-                        {t("Delete conversation", "حذف المحادثة")}
-                      </button>
+                {memories.length ? (
+                  memories.map((memory, index) => (
+                    <article key={`${memory}-${index}`}>
+                      <Check size={17} />
+                      <p>{memory}</p>
                       <button
                         type="button"
-                        onClick={() => setConfirmClear(false)}
+                        onClick={() =>
+                          setMemories((current) =>
+                            current.filter(
+                              (_, itemIndex) => itemIndex !== index,
+                            ),
+                          )
+                        }
+                        aria-label={t(
+                          "Forget this detail",
+                          "نسيان هذا التفصيل",
+                        )}
                       >
-                        {t("Keep conversation", "الاحتفاظ بالمحادثة")}
+                        <Trash2 size={16} />
                       </button>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => setConfirmClear(true)}>
-                      <Trash2 size={16} />
-                      {t("Clear conversation", "مسح المحادثة")}
-                    </button>
+                    </article>
+                  ))
+                ) : (
+                  <p className="morphe-memory-list__empty">
+                    {t("No saved details yet.", "لا توجد تفاصيل محفوظة بعد.")}
+                  </p>
+                )}
+              </div>
+
+              <aside className="morphe-workspace__privacy">
+                <strong>
+                  {t("Privacy in this release", "الخصوصية في هذا الإصدار")}
+                </strong>
+                <p>
+                  {t(
+                    "The latest 12 conversation titles, transcripts and up to 3 restore points each are stored in this browser only. They are not synced to an account; clearing this browser's site data removes them.",
+                    "تُخزّن أحدث 12 محادثة ونصوصها وما يصل إلى 3 نقاط استعادة لكل محادثة في هذا المتصفح فقط. لا تتم مزامنتها مع حساب، وسيؤدي مسح بيانات الموقع إلى حذفها.",
                   )}
-                </div>
-              </section>
-            ) : null}
-          </section>
-        </main>
+                </p>
+              </aside>
+            </section>
+          ) : null}
+
+          {view === "settings" ? (
+            <section
+              className="morphe-workspace__view"
+              data-lenis-prevent
+              aria-labelledby="settings-title"
+            >
+              <p className="morphe-eyebrow">
+                {t("Workspace preferences", "تفضيلات مساحة العمل")}
+              </p>
+              <h1 id="settings-title">{t("Settings", "الإعدادات")}</h1>
+              <p>
+                {t(
+                  "Adjust how Morphe feels and how this prototype behaves on this device.",
+                  "اضبط طريقة عمل مورفي وسلوك هذا النموذج على هذا الجهاز.",
+                )}
+              </p>
+
+              <div className="morphe-settings">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={deepThinking}
+                  onClick={() => setDeepThinking((value) => !value)}
+                >
+                  <span>
+                    <strong>{t("Deep Thinking", "تفكير عميق")}</strong>
+                    <small>
+                      {t(
+                        "Search approved sources when forming a response.",
+                        "ابحث في المصادر المعتمدة عند صياغة الاستجابة.",
+                      )}
+                    </small>
+                  </span>
+                  <i data-on={deepThinking || undefined} />
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={motionPaused}
+                  onClick={() => setMotionPaused((value) => !value)}
+                >
+                  <span>
+                    <strong>
+                      {t("Pause background motion", "إيقاف حركة الخلفية")}
+                    </strong>
+                    <small>
+                      {t(
+                        "Freeze the ambient field and transitions.",
+                        "جمّد المجال المحيط والانتقالات.",
+                      )}
+                    </small>
+                  </span>
+                  <i data-on={motionPaused || undefined} />
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={rememberDevice}
+                  onClick={() => setRememberDevice((value) => !value)}
+                >
+                  <span>
+                    <strong>
+                      {t("Remember this device", "تذكّر هذا الجهاز")}
+                    </strong>
+                    <small>
+                      {t(
+                        "Keep workspace preferences in this browser.",
+                        "احتفظ بتفضيلات مساحة العمل في هذا المتصفح.",
+                      )}
+                    </small>
+                  </span>
+                  <i data-on={rememberDevice || undefined} />
+                </button>
+                <button type="button" onClick={() => setLang(ar ? "en" : "ar")}>
+                  <span>
+                    <strong>{t("Language", "اللغة")}</strong>
+                    <small>{t("Interface language", "لغة الواجهة")}</small>
+                  </span>
+                  <b>{ar ? "English" : "العربية"}</b>
+                </button>
+              </div>
+
+              <div className="morphe-settings__danger">
+                <strong>
+                  {t("Clear conversation history", "مسح سجل المحادثة")}
+                </strong>
+                <p>
+                  {t(
+                    "Delete this conversation and its restore points from this browser.",
+                    "احذف هذه المحادثة ونقاط استعادتها من هذا المتصفح.",
+                  )}
+                </p>
+                {confirmClear ? (
+                  <div className="morphe-settings__confirm">
+                    <span>
+                      {t(
+                        "This removes the saved conversation and its restore points.",
+                        "سيؤدي ذلك إلى حذف المحادثة المحفوظة ونقاط استعادتها.",
+                      )}
+                    </span>
+                    <button type="button" onClick={forgetCurrentConversation}>
+                      <Trash2 size={16} />
+                      {t("Delete conversation", "حذف المحادثة")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                    >
+                      {t("Keep conversation", "الاحتفاظ بالمحادثة")}
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmClear(true)}>
+                    <Trash2 size={16} />
+                    {t("Clear conversation", "مسح المحادثة")}
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : null}
+        </section>
+      </main>
     </div>
   )
 }

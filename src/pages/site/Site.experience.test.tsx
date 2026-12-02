@@ -4,8 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import Site from "./Site"
 
+type IntroSequenceMockProps = {
+  enabled: boolean
+  onDone: () => void
+}
+
 vi.mock("./components/IntroSequence", () => ({
-  default: ({ enabled, onDone }: { enabled: boolean; onDone: () => void }) =>
+  default: ({ enabled, onDone }: IntroSequenceMockProps) =>
     enabled ? (
       <button type="button" onClick={onDone}>
         Finish TerraMorph intro
@@ -53,9 +58,7 @@ describe("Site experience sequence", () => {
     expect(
       screen.getByRole("button", { name: "Finish TerraMorph intro" }),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByText("Morphe website guide"),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Morphe website guide")).not.toBeInTheDocument()
 
     await user.click(
       screen.getByRole("button", { name: "Finish TerraMorph intro" }),
@@ -64,8 +67,6 @@ describe("Site experience sequence", () => {
     expect(await screen.findByText("Morphe website guide")).toBeInTheDocument()
     /* The workspace is a route now; the homepage never mounts it as an
        overlay, so direct browsing stays available. */
-    expect(
-      document.querySelector(".morphe-experience"),
-    ).not.toBeInTheDocument()
+    expect(document.querySelector(".morphe-experience")).not.toBeInTheDocument()
   })
 })

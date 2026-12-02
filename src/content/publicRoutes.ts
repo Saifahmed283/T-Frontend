@@ -102,42 +102,54 @@ export const CMS_SLUGS: PublicSlugMap = {
    URLs titled and indexable without inventing content. `description: ""` means
    the published page genuinely has no meta description — do not fill it in
    without owner approval. */
-export const DETAIL_META: Record<string, { title: string; description: string }> = {
+export const DETAIL_META: Record<string, {
+  title: string
+  description: string
+}> = {
   "/evidence/blended-finance-case": {
-    title: "Blended-finance structure for a women-led agri-processing cooperative",
+    title:
+      "Blended-finance structure for a women-led agri-processing cooperative",
     description: "",
   },
   "/evidence/governorate-investment-map-case": {
-    title: "A governorate investment map that moved EGP 1.2bn into three industrial zones",
+    title:
+      "A governorate investment map that moved EGP 1.2bn into three industrial zones",
     description: "",
   },
   "/evidence/tvet-curricula-case": {
-    title: "Re-tooling 14 technical schools around employer-validated curricula",
+    title:
+      "Re-tooling 14 technical schools around employer-validated curricula",
     description: "",
   },
   "/knowledge/governorate-investment-climate-reform": {
     title: "Investment climate reform at the governorate level",
-    description: "What a governorate can change without waiting for national legislation.",
+    description:
+      "What a governorate can change without waiting for national legislation.",
   },
   "/knowledge/led-diagnostic-toolkit": {
     title: "LED diagnostic toolkit — open licence",
-    description: "The diagnostic we use to name a binding constraint, released under an open licence.",
+    description:
+      "The diagnostic we use to name a binding constraint, released under an open licence.",
   },
   "/knowledge/leverage-ratios-tvet-partnerships": {
     title: "Leverage ratios in public–private TVET partnerships",
-    description: "A working paper on what public money actually leverages in employer-led skills partnerships.",
+    description:
+      "A working paper on what public money actually leverages in employer-led skills partnerships.",
   },
   "/knowledge/mandate-note-survives-reshuffle": {
     title: "Writing a mandate note that survives a ministerial reshuffle",
-    description: "The mandate note is the cheapest insurance a public engagement can buy.",
+    description:
+      "The mandate note is the cheapest insurance a public engagement can buy.",
   },
   "/knowledge/mandate-note-template": {
     title: "Mandate note template",
-    description: "A four-page template for fixing the question, the client and the decision before work starts.",
+    description:
+      "A four-page template for fixing the question, the client and the decision before work starts.",
   },
   "/knowledge/small-firms-large-outcomes": {
     title: "Ep. 12 — Small firms, large outcomes",
-    description: "A conversation about why small firms can move large public outcomes.",
+    description:
+      "A conversation about why small firms can move large public outcomes.",
   },
   "/method/binding-constraint-diagnostic": {
     title: "Binding-constraint diagnostic",
@@ -161,43 +173,53 @@ export const DETAIL_META: Record<string, { title: string; description: string }>
   },
   "/learning/local-economic-development-practitioner": {
     title: "Local economic development — practitioner course",
-    description: "A practitioner course in reading a local economy and choosing the lever that moves it.",
+    description:
+      "A practitioner course in reading a local economy and choosing the lever that moves it.",
   },
   "/learning/tailored-diagnostics-public-institutions": {
     title: "Tailored diagnostics for public institutions",
-    description: "A closed cohort for one institution, built around one live decision.",
+    description:
+      "A closed cohort for one institution, built around one live decision.",
   },
   "/learning/train-the-trainer-terramorph-method": {
     title: "Train-the-trainer: the TerraMorph method",
-    description: "Certification for people who will teach the method inside their own institution.",
+    description:
+      "Certification for people who will teach the method inside their own institution.",
   },
   "/learning/welcome-method-onboarding": {
     title: "Welcome method — onboarding for new teams",
-    description: "Orientation for a client team joining a TerraMorph engagement.",
+    description:
+      "Orientation for a client team joining a TerraMorph engagement.",
   },
   "/join/hanaa-soliman": {
     title: "Dr. Hanaa Soliman",
-    description: "Education systems specialist with a focus on employer-validated TVET curricula.",
+    description:
+      "Education systems specialist with a focus on employer-validated TVET curricula.",
   },
   "/join/ingrid-lindqvist": {
     title: "Dr. Ingrid Lindqvist",
-    description: "Labour economist working on skills matching and activation policy.",
+    description:
+      "Labour economist working on skills matching and activation policy.",
   },
   "/join/kwame-mensah": {
     title: "Dr. Kwame Mensah",
-    description: "Agribusiness specialist in cooperative structures and value-chain finance.",
+    description:
+      "Agribusiness specialist in cooperative structures and value-chain finance.",
   },
   "/join/leila-haddad": {
     title: "Dr. Leila Haddad",
-    description: "Public-health systems specialist focused on delivery in fragile settings.",
+    description:
+      "Public-health systems specialist focused on delivery in fragile settings.",
   },
   "/join/marcus-adeyemi": {
     title: "Prof. Marcus Adeyemi",
-    description: "Economist working on investment climate and public-finance reform.",
+    description:
+      "Economist working on investment climate and public-finance reform.",
   },
   "/join/tariq-mansour": {
     title: "Eng. Tariq Mansour",
-    description: "Energy engineer with corridor and utility-scale project experience.",
+    description:
+      "Energy engineer with corridor and utility-scale project experience.",
   },
   "/join/data-analyst-gis": {
     title: "Data analyst (GIS)",
@@ -209,27 +231,33 @@ export const DETAIL_META: Record<string, { title: string; description: string }>
   },
   "/join/led-field-coordinator": {
     title: "LED field coordinator",
-    description: "Runs field delivery for governorate engagements in Upper Egypt.",
+    description:
+      "Runs field delivery for governorate engagements in Upper Egypt.",
   },
   "/join/senior-policy-analyst": {
     title: "Senior policy analyst",
-    description: "Owns regulatory and investment-climate briefs. Reports to the Director, Policy & Governance.",
+    description:
+      "Owns regulatory and investment-climate briefs. Reports to the Director, Policy & Governance.",
   },
   "/about/aast-academy": {
     title: "AAST Academy",
-    description: "Academic partner for train-the-trainer certification and paid internships.",
+    description:
+      "Academic partner for train-the-trainer certification and paid internships.",
   },
   "/about/delta-impact-fund": {
     title: "Delta Impact Fund",
-    description: "Impact investor in women-led agri-processing cooperatives in the Delta.",
+    description:
+      "Impact investor in women-led agri-processing cooperatives in the Delta.",
   },
   "/about/giz-programme": {
     title: "GIZ programme",
-    description: "Delivery partner on employer-validated TVET reform across fourteen technical schools.",
+    description:
+      "Delivery partner on employer-validated TVET reform across fourteen technical schools.",
   },
   "/about/landell-mills": {
     title: "Landell Mills",
-    description: "Prime contractor on regional local-economic-development frameworks.",
+    description:
+      "Prime contractor on regional local-economic-development frameworks.",
   },
   "/about/investment-climate-tracker": {
     title: "Investment Climate Tracker",
@@ -237,7 +265,8 @@ export const DETAIL_META: Record<string, { title: string; description: string }>
   },
   "/about/local-leverage-index": {
     title: "Local Leverage Index",
-    description: "A comparable measure of how much public money leverages per governorate.",
+    description:
+      "A comparable measure of how much public money leverages per governorate.",
   },
   "/about/tvet-demand-register": {
     title: "TVET Demand Register",

@@ -64,7 +64,9 @@ describe("MorpheGateway", () => {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument()
     }
 
-    const capabilities = screen.getAllByRole("link", { name: /Open in Morphe/i })
+    const capabilities = screen.getAllByRole("link", {
+      name: /Open in Morphe/i,
+    })
     expect(capabilities).toHaveLength(4)
     for (const capability of capabilities) {
       expect(capability).toHaveAttribute(

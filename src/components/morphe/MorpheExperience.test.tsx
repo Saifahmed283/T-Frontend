@@ -220,13 +220,7 @@ describe("MorpheExperience", () => {
       citations: [],
     })
 
-    render(
-      <MorpheExperience
-        lang="en"
-        setLang={vi.fn()}
-        onExplore={vi.fn()}
-      />,
-    )
+    render(<MorpheExperience lang="en" setLang={vi.fn()} onExplore={vi.fn()} />)
 
     const startButton = await screen.findByRole("button", {
       name: "Start voice conversation",
@@ -289,13 +283,7 @@ describe("MorpheExperience", () => {
       },
     )
 
-    render(
-      <MorpheExperience
-        lang="en"
-        setLang={vi.fn()}
-        onExplore={vi.fn()}
-      />,
-    )
+    render(<MorpheExperience lang="en" setLang={vi.fn()} onExplore={vi.fn()} />)
 
     const composer = screen.getByLabelText("Ask Morphe")
     fireEvent.change(composer, { target: { value: "Explain LDIA" } })
@@ -319,13 +307,7 @@ describe("MorpheExperience", () => {
   it("shows a gentle error reaction when the knowledge service fails", async () => {
     vi.mocked(api.morpheChat).mockRejectedValue(new Error("network error"))
 
-    render(
-      <MorpheExperience
-        lang="en"
-        setLang={vi.fn()}
-        onExplore={vi.fn()}
-      />,
-    )
+    render(<MorpheExperience lang="en" setLang={vi.fn()} onExplore={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText("Ask Morphe"), {
       target: { value: "Explain LDIA" },

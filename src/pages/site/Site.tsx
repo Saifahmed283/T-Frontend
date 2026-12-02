@@ -1,26 +1,12 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
 import { morpheChatHref } from "@/lib/morpheRoutes"
 
 import IntroSequence from "./components/IntroSequence"
 
-import {
-  HousesAndServices,
-  WhatsNew,
-  WhoWeAre,
-} from "@/pages/site/additions"
+import { HousesAndServices, WhatsNew, WhoWeAre } from "@/pages/site/additions"
 
-import {
-  Join,
-  Conversation,
-} from "@/pages/site/home"
+import { Join, Conversation } from "@/pages/site/home"
 
 import { Header } from "./components/Header"
 
@@ -103,7 +89,8 @@ export default function Site(props: Props) {
     mounted.current = true
   }, [section, props.hub, props.page])
 
-  const introEnabled = !props.section && !props.hub && !props.page && !props.children
+  const introEnabled =
+    !props.section && !props.hub && !props.page && !props.children
   const showSiteGuide = introDone && consentMounted && !showBanner
 
   const onIntroDone = useCallback(() => setIntroDone(true), [])
@@ -114,7 +101,8 @@ export default function Site(props: Props) {
   const openMorphe = useCallback((prompt?: string) => {
     window.location.assign(
       morpheChatHref(
-        prompt ?? "Help me identify the right TerraMorph service and next step.",
+        prompt ??
+          "Help me identify the right TerraMorph service and next step.",
       ),
     )
   }, [])
@@ -135,7 +123,9 @@ export default function Site(props: Props) {
           <Suspense
             fallback={
               <p className="mx-auto max-w-[1320px] px-5 py-16" role="status">
-                {props.lang === "ar" ? "جارٍ تحميل الصفحة..." : "Loading page..."}
+                {props.lang === "ar"
+                  ? "جارٍ تحميل الصفحة..."
+                  : "Loading page..."}
               </p>
             }
           >
@@ -145,7 +135,9 @@ export default function Site(props: Props) {
           <Suspense
             fallback={
               <p className="mx-auto max-w-[1320px] px-5 py-16" role="status">
-                {props.lang === "ar" ? "جارٍ تحميل الصفحة..." : "Loading page..."}
+                {props.lang === "ar"
+                  ? "جارٍ تحميل الصفحة..."
+                  : "Loading page..."}
               </p>
             }
           >

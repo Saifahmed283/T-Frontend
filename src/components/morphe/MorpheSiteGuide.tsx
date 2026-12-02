@@ -633,10 +633,7 @@ export function MorpheSiteGuide({
             <HelpCircle size={15} />
             {ar ? "كيفية استخدام مورفي" : "How to use Morphe"}
           </button>
-          <a
-            className="morphe-guide-card__secondary"
-            href={MORPHE_GUIDE_PATH}
-          >
+          <a className="morphe-guide-card__secondary" href={MORPHE_GUIDE_PATH}>
             {ar ? "تعرّف إلى مورفي" : "Meet Morphe"}
             <ArrowRight size={15} />
           </a>

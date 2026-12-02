@@ -2,7 +2,11 @@ import { pageForPath, pageBySlug, columnMeta } from "@/content/pages"
 import { hubBySlug } from "@/content/hubs"
 import { canonicalPath } from "@/content/publicRoutes"
 import { SECTION_PATHS } from "@/lib/routes"
-import { localizedPage, columnLabelAr, columnMetaAr } from "@/content/pages.i18n"
+import {
+  localizedPage,
+  columnLabelAr,
+  columnMetaAr,
+} from "@/content/pages.i18n"
 import { localizedHub } from "@/content/hubs.i18n"
 import type { Lang } from "@/pages/site/types"
 
@@ -82,23 +86,28 @@ export const SECTIONS: Record<string, { title: string; description: string }> = 
   },
   "/legal/terms-of-service": {
     title: "Terms of Service | TerraMorph",
-    description: "Terms governing use of our website, client portal, and advisory services.",
+    description:
+      "Terms governing use of our website, client portal, and advisory services.",
   },
   "/legal/cookie-policy": {
     title: "Cookie Policy | TerraMorph",
-    description: "How we use cookies and similar technologies, and how to manage your preferences.",
+    description:
+      "How we use cookies and similar technologies, and how to manage your preferences.",
   },
   "/legal/dmca-policy": {
     title: "DMCA Policy | TerraMorph",
-    description: "How to submit a copyright notice or counter-notice to TerraMorph.",
+    description:
+      "How to submit a copyright notice or counter-notice to TerraMorph.",
   },
   "/legal/sub-processors": {
     title: "Sub-processors | TerraMorph",
-    description: "The sub-processors TerraMorph uses to deliver its services, and what each one does.",
+    description:
+      "The sub-processors TerraMorph uses to deliver its services, and what each one does.",
   },
   "/data-request": {
     title: "Data Subject Request | TerraMorph",
-    description: "Exercise your data protection rights under GDPR and Egypt PDPL.",
+    description:
+      "Exercise your data protection rights under GDPR and Egypt PDPL.",
   },
   "/unsubscribe": {
     title: "Unsubscribe | TerraMorph",
@@ -118,7 +127,10 @@ export const SECTIONS: Record<string, { title: string; description: string }> = 
   },
 }
 
-export const SECTIONS_AR: Record<string, { title: string; description: string }> = {
+export const SECTIONS_AR: Record<string, {
+  title: string
+  description: string
+}> = {
   "/": {
     title: "تيرامورف — استشارات الاستراتيجية والسياسات والتحول | مصر",
     description:
@@ -166,8 +178,7 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
   },
   "/morphe/chat": {
     title: "مساحة عمل مورفي | TerraMorph",
-    description:
-      "مساحة خاصة للأسئلة والبحث والاستكشاف الموجّه عبر تيرامورف.",
+    description: "مساحة خاصة للأسئلة والبحث والاستكشاف الموجّه عبر تيرامورف.",
   },
   "/contact": {
     title: "تواصل | TerraMorph",
@@ -186,7 +197,8 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
   },
   "/legal/terms-of-service": {
     title: "شروط الخدمة | TerraMorph",
-    description: "الشروط المنظمة لاستخدام موقعنا وبوابة العملاء والخدمات الاستشارية.",
+    description:
+      "الشروط المنظمة لاستخدام موقعنا وبوابة العملاء والخدمات الاستشارية.",
   },
   "/legal/cookie-policy": {
     title: "سياسة ملفات تعريف الارتباط | TerraMorph",
@@ -199,11 +211,13 @@ export const SECTIONS_AR: Record<string, { title: string; description: string }>
   },
   "/legal/sub-processors": {
     title: "المعالجون الفرعيون | TerraMorph",
-    description: "المعالجون الفرعيون الذين تستخدمهم تيرامورف لتقديم خدماتها، ودور كل منهم.",
+    description:
+      "المعالجون الفرعيون الذين تستخدمهم تيرامورف لتقديم خدماتها، ودور كل منهم.",
   },
   "/data-request": {
     title: "طلب حقوق صاحب البيانات | TerraMorph",
-    description: "مارس حقوقك في حماية البيانات بموجب GDPR وقانون حماية البيانات الشخصية المصري.",
+    description:
+      "مارس حقوقك في حماية البيانات بموجب GDPR وقانون حماية البيانات الشخصية المصري.",
   },
   "/unsubscribe": {
     title: "إلغاء الاشتراك | TerraMorph",
@@ -242,7 +256,10 @@ export function resolve(pathname: string, lang: Lang): Resolved {
         ? undefined
         : path.startsWith("/legal/")
           ? [
-              { name: stripBrand(legalParent.title), path: canonicalPath("/legal") },
+              {
+                name: stripBrand(legalParent.title),
+                path: canonicalPath("/legal"),
+              },
               { name: stripBrand(localized.title), path: canonicalPath(path) },
             ]
           : [{ name: stripBrand(localized.title), path: canonicalPath(path) }]
@@ -260,7 +277,7 @@ export function resolve(pathname: string, lang: Lang): Resolved {
       const page = localizedPage(basePage, lang)
       const sectionPath = SECTION_PATHS[columnMeta[page.column].section]
       const sectionTitle = ar
-        ? columnLabelAr[page.column] ?? page.column
+        ? (columnLabelAr[page.column] ?? page.column)
         : stripBrand(SECTIONS[sectionPath]?.title ?? page.column)
       return {
         title: `${page.label} | ${BRAND}`,
@@ -281,7 +298,10 @@ export function resolve(pathname: string, lang: Lang): Resolved {
         title: `${hub.label} | ${BRAND}`,
         description: hub.meta,
         trail: [
-          { name: ar ? "من نخدمه" : "Who we serve", path: canonicalPath("/for") },
+          {
+            name: ar ? "من نخدمه" : "Who we serve",
+            path: canonicalPath("/for"),
+          },
           { name: hub.label, path: canonicalPath(path) },
         ],
       }
