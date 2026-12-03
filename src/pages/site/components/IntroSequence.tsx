@@ -11,7 +11,9 @@ type Phase = "undecided" | "playing" | "revealing" | "reduced" | "done"
 const LETTERS = "TERRAMORPH".split("")
 
 type Props = {
-  onDone: () => void
+  /** `played` is false when the intro was skipped because it was already seen
+      (or because it is disabled on a non-entry route). */
+  onDone: (played: boolean) => void
   enabled: boolean
   lang: Lang
 }
@@ -25,10 +27,13 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
   const [phase, setPhase] = useState<Phase>("undecided")
   const [skipEnabled, setSkipEnabled] = useState(false)
 
-  const finish = useCallback(() => {
-    setPhase("done")
-    onDone()
-  }, [onDone])
+  const finish = useCallback(
+    (played: boolean) => {
+      setPhase("done")
+      onDone(played)
+    },
+    [onDone],
+  )
 
   const reveal = useCallback(() => {
     setPhase("revealing")
@@ -43,7 +48,7 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
     }
 
     if (!enabled || seen) {
-      finish()
+      finish(false)
       return
     }
 
@@ -53,7 +58,9 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
       /* storage unavailable */
     }
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
     setPhase(reduced ? "reduced" : "playing")
   }, [enabled, finish])
 
@@ -70,12 +77,12 @@ export default function IntroSequence({ onDone, enabled, lang }: Props) {
     }
 
     if (phase === "revealing") {
-      const doneTimer = window.setTimeout(finish, 1350)
+      const doneTimer = window.setTimeout(() => finish(true), 1350)
       return () => window.clearTimeout(doneTimer)
     }
 
     if (phase === "reduced") {
-      const doneTimer = window.setTimeout(finish, 500)
+      const doneTimer = window.setTimeout(() => finish(true), 500)
       return () => window.clearTimeout(doneTimer)
     }
   }, [phase, finish, reveal])

@@ -43,7 +43,9 @@ async function openSite(page: Page) {
 }
 
 test.describe("Cookie consent", () => {
-  test("GTM loads only after both optional consent categories are accepted", async ({ page }) => {
+  test("GTM loads only after both optional consent categories are accepted", async ({
+    page,
+  }) => {
     await skipIntro(page)
     const gtmRequests: string[] = []
     page.on("request", (request) => {
@@ -63,7 +65,9 @@ test.describe("Cookie consent", () => {
     expect(html).not.toContain("googletagmanager.com/gtm.js")
     expect(gtmRequests).toHaveLength(0)
 
-    await banner(page).getByRole("button", { name: "Manage preferences" }).click()
+    await banner(page)
+      .getByRole("button", { name: "Manage preferences" })
+      .click()
     const modal = page.getByTestId("cookie-preferences")
     await modal.getByRole("switch", { name: "Analytics Cookies" }).click()
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(0)
@@ -75,7 +79,9 @@ test.describe("Cookie consent", () => {
     expect(gtmRequests.some((url) => url.includes("GTM-PFCD4L4H"))).toBe(false)
   })
 
-  test("Morphe is the primary entry with direct website browsing available", async ({ page }) => {
+  test("Morphe is the primary entry with direct website browsing available", async ({
+    page,
+  }) => {
     await skipIntro(page)
     await page.goto("/", { waitUntil: "domcontentloaded" })
     await expect(banner(page)).toBeVisible({ timeout: 15_000 })
@@ -85,14 +91,26 @@ test.describe("Cookie consent", () => {
 
     await banner(page).getByRole("button", { name: "Accept all" }).click()
     await expect(banner(page)).toHaveCount(0)
-    await expect(
-      page.getByRole("heading", { name: /Meet Morphe, your guide to TerraMorph/i }),
-    ).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole("button", { name: /Enter with Morphe/ })).toBeVisible()
-    await expect(page.getByRole("button", { name: /Explore TerraMorph/ })).toBeVisible()
 
-    await page.getByRole("button", { name: /Explore TerraMorph/ }).click()
+    /* Intro already seen this session: the site is directly available and the
+       chooser does not reappear on every navigation. */
+    await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect(morpheGuide).toBeVisible({ timeout: 15_000 })
+
+    /* The single two-experience opening is the /morphe document. */
+    await page.goto("/morphe", { waitUntil: "domcontentloaded" })
+    await expect(
+      page.getByRole("heading", {
+        name: /Meet Morphe, your guide to TerraMorph/i,
+      }),
+    ).toBeVisible({ timeout: 15_000 })
+
+    const enter = page.getByRole("link", { name: /Enter with Morphe/ })
+    await expect(enter).toBeVisible()
+    await expect(enter).toHaveAttribute("href", /^\/morphe\/chat\?prompt=/)
+    await expect(
+      page.getByRole("link", { name: /Explore TerraMorph/ }),
+    ).toHaveAttribute("href", "/")
   })
 
   test("Accept all persists across reload and navigation", async ({ page }) => {
@@ -100,7 +118,9 @@ test.describe("Cookie consent", () => {
     await el.getByRole("button", { name: "Accept all" }).click()
     await expect(banner(page)).toHaveCount(0)
 
-    const stored = await page.evaluate(() => localStorage.getItem("cookie_consent"))
+    const stored = await page.evaluate(() =>
+      localStorage.getItem("cookie_consent"),
+    )
     expect(stored).toBeTruthy()
     expect(JSON.parse(stored!)).toMatchObject({
       essential: true,
@@ -123,21 +143,33 @@ test.describe("Cookie consent", () => {
     await el.getByRole("button", { name: "Reject all" }).click()
     await expect(banner(page)).toHaveCount(0)
 
-    const stored = await page.evaluate(() => localStorage.getItem("cookie_consent"))
-    expect(JSON.parse(stored!)).toMatchObject({ analytics: false, marketing: false })
+    const stored = await page.evaluate(() =>
+      localStorage.getItem("cookie_consent"),
+    )
+    expect(JSON.parse(stored!)).toMatchObject({
+      analytics: false,
+      marketing: false,
+    })
 
     await page.reload({ waitUntil: "domcontentloaded" })
     await page.waitForTimeout(2200)
     await expect(banner(page)).toHaveCount(0)
   })
 
-  test("Dismissing the banner persists essential-only consent", async ({ page }) => {
+  test("Dismissing the banner persists essential-only consent", async ({
+    page,
+  }) => {
     const el = await openSite(page)
     await el.getByRole("button", { name: /dismiss banner/i }).click()
     await expect(banner(page)).toHaveCount(0)
 
-    const stored = await page.evaluate(() => localStorage.getItem("cookie_consent"))
-    expect(JSON.parse(stored!)).toMatchObject({ analytics: false, marketing: false })
+    const stored = await page.evaluate(() =>
+      localStorage.getItem("cookie_consent"),
+    )
+    expect(JSON.parse(stored!)).toMatchObject({
+      analytics: false,
+      marketing: false,
+    })
 
     await page.reload({ waitUntil: "domcontentloaded" })
     await page.waitForTimeout(2200)
@@ -162,7 +194,9 @@ test.describe("Cookie consent", () => {
     await expect(banner(page)).toHaveCount(0)
   })
 
-  test("preference switches are named and persist changes", async ({ page }) => {
+  test("preference switches are named and persist changes", async ({
+    page,
+  }) => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Manage preferences" }).click()
 
@@ -175,11 +209,15 @@ test.describe("Cookie consent", () => {
     await modal.getByTestId("cookie-toggle-analytics").click()
     await expect(analytics).toHaveAttribute("aria-checked", "true")
 
-    const stored = await page.evaluate(() => localStorage.getItem("cookie_consent"))
+    const stored = await page.evaluate(() =>
+      localStorage.getItem("cookie_consent"),
+    )
     expect(JSON.parse(stored!).analytics).toBe(true)
   })
 
-  test("consent survives localStorage loss via the cookie fallback", async ({ page }) => {
+  test("consent survives localStorage loss via the cookie fallback", async ({
+    page,
+  }) => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Accept all" }).click()
 
@@ -205,7 +243,9 @@ test.describe("Cookie consent", () => {
     await expect(banner(page)).toBeVisible({ timeout: 8000 })
   })
 
-  test("consent UI has no serious or critical a11y violations", async ({ page }) => {
+  test("consent UI has no serious or critical a11y violations", async ({
+    page,
+  }) => {
     const el = await openSite(page)
 
     const bannerScan = await new AxeBuilder({ page })
@@ -283,7 +323,9 @@ test.describe("Cookie consent", () => {
   }
 
   for (const width of [320, 390]) {
-    test(`header wordmark is visible at ${width}px without overflow`, async ({ page }) => {
+    test(`header wordmark is visible at ${width}px without overflow`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 800 })
       await skipIntro(page)
       await page.goto("/", { waitUntil: "domcontentloaded" })
@@ -315,9 +357,9 @@ test.describe("Cookie consent", () => {
         .first()
         .boundingBox()
       if (controls) {
-        expect(Math.max(box!.x + box!.width, tagBox!.x + tagBox!.width)).toBeLessThanOrEqual(
-          controls.x,
-        )
+        expect(
+          Math.max(box!.x + box!.width, tagBox!.x + tagBox!.width),
+        ).toBeLessThanOrEqual(controls.x)
       }
 
       const overflow = await page.evaluate(
@@ -332,12 +374,15 @@ test.describe("Cookie consent", () => {
       await page.waitForFunction(() => {
         const header = document.querySelector("header")
         const token = parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--tm-header-h"),
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--tm-header-h",
+          ),
         )
         return (
           !!header &&
           Number.isFinite(token) &&
-          Math.abs(token - Math.round(header.getBoundingClientRect().height)) <= 1
+          Math.abs(token - Math.round(header.getBoundingClientRect().height)) <=
+            1
         )
       })
 
@@ -347,14 +392,20 @@ test.describe("Cookie consent", () => {
         return {
           rendered: header?.getBoundingClientRect().height ?? 0,
           token: parseFloat(
-            getComputedStyle(document.documentElement).getPropertyValue("--tm-header-h"),
+            getComputedStyle(document.documentElement).getPropertyValue(
+              "--tm-header-h",
+            ),
           ),
           spacer: main?.getBoundingClientRect().top ?? 0,
         }
       })
       expect(headerHeights.rendered).toBeGreaterThan(0)
-      expect(Math.abs(headerHeights.token - headerHeights.rendered)).toBeLessThanOrEqual(1)
-      expect(Math.abs(headerHeights.spacer - headerHeights.rendered)).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs(headerHeights.token - headerHeights.rendered),
+      ).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs(headerHeights.spacer - headerHeights.rendered),
+      ).toBeLessThanOrEqual(1)
     })
   }
 })

@@ -1,17 +1,16 @@
 import { CookieConsentProvider } from "@/components/ui/CookieBanner"
-import { MorpheGateway } from "@/components/morphe/MorpheGateway"
+import { MorpheOpening } from "@/components/morphe/MorpheOpening"
 import { LiveHeadMeta } from "@/pages/site/LiveHeadMeta"
-import { morpheChatHref } from "@/lib/morpheRoutes"
 
 import { useMorphePageLang } from "./useMorphePageLang"
 
 /**
  * `/morphe` — the guide.
  *
- * This is a normal document so the page scrolls with the window (and Lenis)
- * instead of trapping wheel input inside a fixed overlay. Every destination is
- * a real link: the workspace, the public site, and the per-capability
- * deep-links that prefill the chat composer.
+ * This is the same motion composition that opens over the site after the brand
+ * intro, rendered as a normal document so it can be linked, bookmarked and
+ * scrolled with Lenis. Both destinations are real links: the workspace
+ * (prefilled with a “where do I start?” prompt) and the public site.
  */
 export default function MorpheGuidePage() {
   const { lang, setLang } = useMorphePageLang()
@@ -20,11 +19,11 @@ export default function MorpheGuidePage() {
     <>
       <LiveHeadMeta />
       <CookieConsentProvider>
-        <MorpheGateway
+        <MorpheOpening
           lang={lang}
-          onToggleLang={() => setLang(lang === "ar" ? "en" : "ar")}
-          workspaceHref={morpheChatHref()}
+          mode="page"
           siteHref="/"
+          onToggleLang={() => setLang(lang === "ar" ? "en" : "ar")}
         />
       </CookieConsentProvider>
     </>

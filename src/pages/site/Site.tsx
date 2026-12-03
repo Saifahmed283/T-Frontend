@@ -1,12 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
-import { ArrowRight, ArrowUpRight, Compass } from "lucide-react"
-
 import { morpheChatHref } from "@/lib/morpheRoutes"
 
 import IntroSequence from "./components/IntroSequence"
-
-import "@/components/morphe/MorpheExperience.css"
 
 import { HousesAndServices, WhatsNew, WhoWeAre } from "@/pages/site/additions"
 
@@ -30,6 +26,14 @@ import type { Lang } from "./types"
 const MorpheSiteGuide = lazy(() =>
   import("@/components/morphe/MorpheSiteGuide").then((module) => ({
     default: module.MorpheSiteGuide,
+  })),
+)
+/* The opening is only needed once the intro has played. Keeping it out of the
+   initial bundle lets the hero paint first, and the chunk is warmed while the
+   intro is still on screen. */
+const MorpheOpening = lazy(() =>
+  import("@/components/morphe/MorpheOpening").then((module) => ({
+    default: module.MorpheOpening,
   })),
 )
 const Hub = lazy(() =>
@@ -65,7 +69,7 @@ export default function Site(props: Props) {
   const [showMorpheChoice, setShowMorpheChoice] = useState(false)
 
   const mounted = useRef(false)
-  const ar = props.lang === "ar"
+  const choiceTimer = useRef<number | null>(null)
 
   useEffect(() => {
     if (section) {
@@ -99,11 +103,35 @@ export default function Site(props: Props) {
     !props.section && !props.hub && !props.page && !props.children
   const showSiteGuide = introDone && consentMounted && !showBanner
 
-  const onIntroDone = useCallback(() => {
-    setIntroDone(true)
-    /* After the intro animation settles, present the two choices smoothly. */
-    setTimeout(() => setShowMorpheChoice(true), 500)
-  }, [])
+  const onIntroDone = useCallback(
+    (played: boolean) => {
+      setIntroDone(true)
+      /* Only the entry route's actual intro hands over to the two-experience
+         choice. Returning visitors (intro already seen this session) and deep
+         links go straight to content. */
+      if (!played || !introEnabled) return
+      choiceTimer.current = window.setTimeout(() => {
+        choiceTimer.current = null
+        setShowMorpheChoice(true)
+      }, 500)
+    },
+    [introEnabled],
+  )
+
+  useEffect(
+    () => () => {
+      if (choiceTimer.current !== null) window.clearTimeout(choiceTimer.current)
+    },
+    [],
+  )
+
+  /* Warm the opening chunk while the brand intro is playing. */
+  useEffect(() => {
+    if (!introEnabled) return
+    void import("@/components/morphe/MorpheOpening")
+  }, [introEnabled])
+
+  const closeChoice = useCallback(() => setShowMorpheChoice(false), [])
 
   /* The workspace is its own route now. Entry points navigate instead of
      mounting a full-screen overlay on top of the homepage, so the browser
@@ -190,51 +218,14 @@ export default function Site(props: Props) {
       </Suspense>
 
       {showMorpheChoice ? (
-        <div
-          className="morphe-choice-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="morphe-choice-title"
-        >
-          <div className="morphe-choice__backdrop" aria-hidden />
-          <div className="morphe-choice__panel">
-            <div className="morphe-choice__orb" aria-hidden />
-            <h2 id="morphe-choice-title">
-              {ar
-                ? "ماذا تريد أن تفعل بعد ذلك؟"
-                : "What would you like to do next?"}
-            </h2>
-            <p className="morphe-choice__lede">
-              {ar
-                ? "استكمل تصفح الموقع، أو افتح مساحة مورفي للبدء بسؤال."
-                : "Keep browsing the site, or open Morphe to start with a question."}
-            </p>
-            <div className="morphe-choice__actions">
-              <button
-                type="button"
-                onClick={() => setShowMorpheChoice(false)}
-                className="morphe-choice__button morphe-choice__button--website"
-              >
-                <ArrowUpRight size={17} strokeWidth={1.5} aria-hidden />
-                {ar ? "استكمل استكشاف الموقع" : "Go to website"}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  openMorphe(
-                    ar
-                      ? "ساعدني في اختيار الخدمة المناسبة وتحديد الخطوة التالية."
-                      : "Help me choose the right TerraMorph service and identify a next step.",
-                  )
-                }
-                className="morphe-choice__button morphe-choice__button--morphe"
-              >
-                <Compass size={17} strokeWidth={1.5} aria-hidden />
-                {ar ? "افتح مساحة مورفي" : "Use Morphe"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <MorpheOpening
+            lang={props.lang}
+            mode="overlay"
+            siteHref="/"
+            onExplore={closeChoice}
+          />
+        </Suspense>
       ) : null}
     </div>
   )

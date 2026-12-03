@@ -6,13 +6,13 @@ import Site from "./Site"
 
 type IntroSequenceMockProps = {
   enabled: boolean
-  onDone: () => void
+  onDone: (played: boolean) => void
 }
 
 vi.mock("./components/IntroSequence", () => ({
   default: ({ enabled, onDone }: IntroSequenceMockProps) =>
     enabled ? (
-      <button type="button" onClick={onDone}>
+      <button type="button" onClick={() => onDone(true)}>
         Finish TerraMorph intro
       </button>
     ) : null,
@@ -68,5 +68,27 @@ describe("Site experience sequence", () => {
     /* The workspace is a route now; the homepage never mounts it as an
        overlay, so direct browsing stays available. */
     expect(document.querySelector(".morphe-experience")).not.toBeInTheDocument()
+  })
+
+  it("offers the two experiences after the intro and closes on choice", async () => {
+    const user = userEvent.setup()
+    render(<Site lang="en" setLang={vi.fn()} />)
+
+    await user.click(
+      screen.getByRole("button", { name: "Finish TerraMorph intro" }),
+    )
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Meet Morphe, your guide to TerraMorph.",
+    })
+    expect(dialog).toHaveAttribute("aria-modal", "true")
+    expect(
+      screen.getByRole("link", { name: /Enter with Morphe/i }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/morphe\/chat\?prompt=/))
+
+    await user.click(
+      screen.getByRole("button", { name: /Explore TerraMorph/i }),
+    )
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 })
