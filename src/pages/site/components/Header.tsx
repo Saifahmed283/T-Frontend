@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
 import { usePageContext } from "vike-react/usePageContext"
 
@@ -17,8 +17,6 @@ import { loadHubsAr } from "@/content/hubs.i18n"
 
 import { Logo } from "@/components/motion/fx"
 
-import { SearchOverlay } from "@/pages/site/home"
-
 import {
   mapAudience,
   usePublicCollection,
@@ -29,6 +27,10 @@ import { localePair } from "@/content/arabicRoutes"
 import { sectionFromPath, pathForSection, type SectionId } from "@/lib/routes"
 
 import type { Lang } from "../types"
+
+const SearchOverlay = lazy(() => import("../home/SearchOverlay").then(({ SearchOverlay }) => ({
+  default: SearchOverlay,
+})))
 
 const nav = [
   { id: "evidence", en: "Evidence", ar: "الأدلة" },
@@ -299,7 +301,7 @@ function Header({
       <header
         ref={headerRef}
         data-hydrated={hydrated ? "true" : "false"}
-        className="fixed top-0 left-0 right-0 z-50 bg-navy-3 text-ivory"
+        className="sticky top-0 z-50 bg-navy-3 text-ivory"
       >
         <div
           aria-hidden
@@ -590,7 +592,11 @@ function Header({
           </div>
         </nav>
       </div>
-      {search && <SearchOverlay onClose={() => setSearch(false)} lang={lang} />}
+      {search && (
+        <Suspense fallback={null}>
+          <SearchOverlay onClose={() => setSearch(false)} lang={lang} />
+        </Suspense>
+      )}
     </>
   )
 }

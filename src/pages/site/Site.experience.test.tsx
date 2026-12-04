@@ -55,14 +55,10 @@ describe("Site experience sequence", () => {
     const user = userEvent.setup()
     render(<Site lang="en" setLang={vi.fn()} />)
 
-    expect(
-      screen.getByRole("button", { name: "Finish TerraMorph intro" }),
-    ).toBeInTheDocument()
+    const finishIntro = await screen.findByRole("button", { name: "Finish TerraMorph intro" })
     expect(screen.queryByText("Morphe website guide")).not.toBeInTheDocument()
 
-    await user.click(
-      screen.getByRole("button", { name: "Finish TerraMorph intro" }),
-    )
+    await user.click(finishIntro)
 
     expect(await screen.findByText("Morphe website guide")).toBeInTheDocument()
     /* The workspace is a route now; the homepage never mounts it as an
@@ -75,7 +71,7 @@ describe("Site experience sequence", () => {
     render(<Site lang="en" setLang={vi.fn()} />)
 
     await user.click(
-      screen.getByRole("button", { name: "Finish TerraMorph intro" }),
+      await screen.findByRole("button", { name: "Finish TerraMorph intro" }),
     )
 
     const dialog = await screen.findByRole("dialog", {

@@ -34,3 +34,18 @@ test('the language switch lands on the matching URL in both directions', async (
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/evidence\/?$/)
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
 })
+
+test('search filters by category and links to the Arabic government hub', async ({ page }) => {
+  await page.goto('/ar/evidence/')
+  await expect(page.locator('header')).toHaveAttribute('data-hydrated', 'true', { timeout: 30_000 })
+  await page.getByRole('button', { name: 'بحث (Ctrl K)' }).click()
+  const dialog = page.getByRole('dialog', { name: 'بحث' })
+  await dialog.getByLabel('نوع المحتوى').selectOption('Audience')
+  await dialog.getByRole('textbox', { name: 'ابحث في الموقع' }).fill('الحكومات')
+  await expect(dialog.getByRole('link')).toHaveCount(1)
+  await expect(dialog.getByRole('link')).toHaveAttribute('href', '/ar/hub/governments/')
+  await dialog.getByLabel('نوع المحتوى').selectOption('Learning')
+  await expect(dialog.getByRole('status')).toHaveText('عدد النتائج: 0')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})

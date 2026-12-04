@@ -2,8 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
 import { morpheChatHref } from "@/lib/morpheRoutes"
 
-import IntroSequence from "./components/IntroSequence"
-
 import { HousesAndServices, WhatsNew, WhoWeAre } from "@/pages/site/additions"
 
 import { Join, Conversation } from "@/pages/site/home"
@@ -23,6 +21,7 @@ import type { SectionId } from "@/lib/routes"
 
 import type { Lang } from "./types"
 
+const IntroSequence = lazy(() => import("./components/IntroSequence"))
 const MorpheSiteGuide = lazy(() =>
   import("@/components/morphe/MorpheSiteGuide").then((module) => ({
     default: module.MorpheSiteGuide,
@@ -67,6 +66,7 @@ export default function Site(props: Props) {
 
   const [introDone, setIntroDone] = useState(false)
   const [showMorpheChoice, setShowMorpheChoice] = useState(false)
+  const [interactive, setInteractive] = useState(false)
 
   const mounted = useRef(false)
   const choiceTimer = useRef<number | null>(null)
@@ -102,6 +102,11 @@ export default function Site(props: Props) {
   const introEnabled =
     !props.section && !props.hub && !props.page && !props.children
   const showSiteGuide = introDone && consentMounted && !showBanner
+
+  useEffect(() => {
+    setInteractive(true)
+    if (!introEnabled) setIntroDone(true)
+  }, [introEnabled])
 
   const onIntroDone = useCallback(
     (played: boolean) => {
@@ -147,13 +152,12 @@ export default function Site(props: Props) {
 
   return (
     <div dir={props.lang === "ar" ? "rtl" : "ltr"}>
-      <IntroSequence
-        onDone={onIntroDone}
-        enabled={introEnabled}
-        lang={props.lang}
-      />
+      {interactive && introEnabled && (
+        <Suspense fallback={null}>
+          <IntroSequence onDone={onIntroDone} enabled lang={props.lang} />
+        </Suspense>
+      )}
       <Header {...props} onOpenMorphe={openMorphe} />
-      <div style={{ height: "var(--tm-header-h)" }} aria-hidden />
       <main id="main" tabIndex={-1}>
         {props.children ? (
           props.children
