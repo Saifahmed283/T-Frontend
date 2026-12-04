@@ -10,6 +10,7 @@ import {
 import { api } from "@/lib/api"
 import { ensureArabicFonts } from "@/lib/fonts"
 import { messageForError, getMessage } from "@/lib/messages"
+import { mountTurnstileWidget, TURNSTILE_SITEKEY } from "@/lib/turnstile"
 import { VALIDATION_MESSAGES, validateEmail } from "@/lib/validation"
 
 import "@/styles/dashboard.css"
@@ -24,8 +25,6 @@ import {
   ArrowRight,
   ArrowLeft,
 } from "lucide-react"
-
-const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
 
 /* SignInPage — the login screen at /dashboard/login.
 
@@ -194,6 +193,11 @@ export function SignInPage({
   const formRef = useRef<HTMLFormElement>(null)
   const signinTurnstileRef = useRef<HTMLDivElement>(null)
   const forgotTurnstileRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (mode === "signin") return mountTurnstileWidget(signinTurnstileRef.current)
+    if (mode === "forgot") return mountTurnstileWidget(forgotTurnstileRef.current)
+  }, [mode])
 
   const ar = lang === "ar"
   const t = ar ? AR : EN
@@ -601,7 +605,6 @@ export function SignInPage({
             {mode === "signin" && (
               <div
                 ref={signinTurnstileRef}
-                className="cf-turnstile"
                 data-sitekey={TURNSTILE_SITEKEY}
                 data-action="login"
                 data-theme="dark"
@@ -611,7 +614,6 @@ export function SignInPage({
             {mode === "forgot" && (
               <div
                 ref={forgotTurnstileRef}
-                className="cf-turnstile"
                 data-sitekey={TURNSTILE_SITEKEY}
                 data-action="forgot_password"
                 data-theme="dark"

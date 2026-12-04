@@ -13,7 +13,7 @@ import { ToastProvider } from "./ui"
 function renderEditor(ui: ReactNode) {
   return render(<RealtimeProvider identity={null}>{ui}</RealtimeProvider>)
 }
-import ContentEditor from "./ContentEditor"
+import { ContentEditor } from "./ContentEditor"
 import type { Collection } from "./content-model"
 
 const mocks = vi.hoisted(() => ({

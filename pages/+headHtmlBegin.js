@@ -2,6 +2,7 @@
 // GTM containers are inserted by the consent provider only after opt-in.
 export default function headHtmlBegin() {
   return `
+<script data-turnstile-api src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script>
   /* Vike renders the document shell, so this lives in +headHtmlBegin instead
      of index.html. Apply the saved direction before first paint; the app's

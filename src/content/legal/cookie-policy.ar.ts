@@ -36,11 +36,6 @@ export const cookiePolicyAr = {
           domain: "askterramorph.com / api.askterramorph.com",
         },
         {
-          name: "csrf_token",
-          purpose: "حماية CSRF للطلبات التي تغير الحالة. تُجدد لكل جلسة.",
-          domain: "askterramorph.com",
-        },
-        {
           name: "cookie_consent",
           purpose: "تخزن اختيارات موافقتك على ملفات تعريف الارتباط (الفئات المقبولة/المرفوضة). تنتهي في سنة واحدة.",
           domain: "askterramorph.com",
@@ -96,7 +91,6 @@ export const cookiePolicyAr = {
       heading: "ملخص الاحتفاظ",
       items: [
         { name: "tm_session", retention: "١٤ يومًا (متجدد)" },
-        { name: "csrf_token", retention: "جلسة" },
         { name: "cookie_consent", retention: "سنة واحدة" },
         { name: "ملفات تعريف الارتباط التحليلية", retention: "١٤ شهرًا (Google) / حسب المزود" },
         { name: "ملفات تعريف الارتباط التسويقية", retention: "حسب المزود (أقصى ١٣ شهرًا)" },

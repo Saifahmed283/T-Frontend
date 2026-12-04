@@ -69,6 +69,8 @@ export type Block = {
   note?: string
   columns: string[]
   rows: string[][]
+  rowDeadlines?: (string | null)[]
+  statusColumn?: number
 } | {
   kind: "cards"
   heading?: string
@@ -1796,6 +1798,11 @@ export const PAGES: PageDef[] = [
     updated: "September 2026",
     blocks: [
       {
+        kind: "prose",
+        heading: "Mahmoud Abdalla Baraka",
+        body: ["Founder & Principal"],
+      },
+      {
         kind: "team",
         heading: "Founder & core team",
         aside: "The named people who lead and deliver every engagement.",
@@ -1911,9 +1918,9 @@ export const PAGES: PageDef[] = [
         ],
       },
       {
-        kind: "quote",
-        text: "We would rather be the small firm that is checkable than the big one that is not.",
-        attribution: "Dr. Sherif El-Masry, Founder",
+        kind: "prose",
+        heading: "Our founder",
+        body: ["Mahmoud Abdalla Baraka — Founder & Principal."],
       },
       {
         kind: "prose",
@@ -2269,6 +2276,8 @@ export const PAGES: PageDef[] = [
         aside:
           "Open to registered experts. Windows close at 17:00 EET on the stated date.",
         columns: ["Opportunity", "Sector", "Country", "Window", "Status"],
+        rowDeadlines: ["2026-10-30T17:00:00+02:00", "2026-11-14T17:00:00+02:00", null, "2026-11-21T17:00:00+02:00", "2026-12-05T17:00:00+02:00"],
+        statusColumn: 4,
         rows: [
           [
             "Urban mobility diagnostic",

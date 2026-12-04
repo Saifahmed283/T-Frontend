@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { Turnstile } from "@/components/ui/Turnstile"
+import { consumeTurnstileToken } from "@/lib/turnstile"
 
 import { SplitText } from "@/components/motion/fx"
 
@@ -321,6 +323,7 @@ function callStatus(item: NewsItem, ar: boolean): string {
 
 export function WhatsNew({ lang }: { lang: Lang }) {
   const ar = lang === "ar"
+  const verification = useRef<HTMLDivElement>(null)
 
   const [i, setI] = useState(0)
 
@@ -391,6 +394,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
 
       try {
         await api.submit({
+          cfTurnstileResponse: consumeTurnstileToken(verification.current, lang),
           kind: action.kind,
           email: emailVal || undefined,
           source: "whatsnew",
@@ -923,6 +927,7 @@ export function WhatsNew({ lang }: { lang: Lang }) {
                     </p>
                   )}
 
+                  {open !== null && <Turnstile key={open} containerRef={verification} theme="dark" />}
                   {form.submitError && (
                     <p role="alert" className="eyebrow mt-4 text-error">
                       ✕ {form.submitError}

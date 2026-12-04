@@ -36,11 +36,6 @@ export const cookiePolicy = {
           domain: "askterramorph.com / api.askterramorph.com",
         },
         {
-          name: "csrf_token",
-          purpose: "CSRF protection for state-changing requests. Rotated per session.",
-          domain: "askterramorph.com",
-        },
-        {
           name: "cookie_consent",
           purpose: "Stores your cookie consent choices (categories accepted/declined). 1 year expiry.",
           domain: "askterramorph.com",
@@ -96,7 +91,6 @@ export const cookiePolicy = {
       heading: "Retention Summary",
       items: [
         { name: "tm_session", retention: "14 days (rolling)" },
-        { name: "csrf_token", retention: "Session" },
         { name: "cookie_consent", retention: "1 year" },
         { name: "Analytics cookies", retention: "14 months (Google) / per provider" },
         { name: "Marketing cookies", retention: "Per provider (max 13 months)" },

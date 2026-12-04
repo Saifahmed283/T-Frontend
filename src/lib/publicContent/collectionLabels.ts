@@ -1,0 +1,15 @@
+export const collectionLabels = {
+  cases: "case studies",
+  publications: "publications",
+  instruments: "instruments",
+  courses: "courses",
+  experts: "experts",
+  partners: "partners",
+  vacancies: "vacancies",
+  initiatives: "initiatives",
+  audiences: "audiences",
+  team: "team members",
+  testimonials: "testimonials",
+  awards: "awards",
+  clients: "clients",
+} as const

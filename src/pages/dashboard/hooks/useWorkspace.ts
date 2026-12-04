@@ -126,8 +126,8 @@ export function useWorkspace() {
   return {
     ...state,
     reload: load,
-    login: async (email: string, password: string) => {
-      await api.login(email, password)
+    login: async (email: string, password: string, cfTurnstileResponse?: string) => {
+      await api.login(email, password, cfTurnstileResponse)
       await load()
     },
     logout: async () => {

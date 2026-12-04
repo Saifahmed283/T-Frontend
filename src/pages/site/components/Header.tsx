@@ -25,13 +25,15 @@ import {
 } from "@/lib/publicContent"
 
 import { canonicalPath } from "@/content/publicRoutes"
-import { sectionFromPath } from "@/lib/routes"
+import { sectionFromPath, pathForSection, type SectionId } from "@/lib/routes"
 
 import type { Lang } from "../types"
 
 const nav = [
-  { id: "for", en: "Services", ar: "الخدمات" },
+  { id: "evidence", en: "Evidence", ar: "الأدلة" },
   { id: "cause", en: "Method", ar: "المنهج" },
+  { id: "knowledge", en: "Knowledge", ar: "المعرفة" },
+  { id: "learning", en: "Learning", ar: "التعلّم" },
   { id: "about", en: "About", ar: "من نحن" },
   { id: "join", en: "Join", ar: "انضم" },
 ]
@@ -39,12 +41,15 @@ const nav = [
 /* Each primary nav item reveals its column's dedicated pages on hover/focus. */
 
 const navColumn: Record<string, ColumnKey> = {
+  evidence: "Evidence",
   cause: "Method",
+  knowledge: "Knowledge",
+  learning: "Learning",
   about: "About",
   join: "Join",
 }
 
-const HIDDEN_MENU_PAGES = new Set(["glossary", "newsletter"])
+const HIDDEN_MENU_PAGES = new Set<string>()
 
 function useActiveSection(ids: string[]) {
   const [active, setActive] = useState("")
@@ -170,7 +175,7 @@ function Header({
       : audiences
 
   /* Primary tabs move to their matching sections on the homepage. */
-  const navHref = (n: { id: string }): string => `/#${n.id}`
+  const navHref = (n: { id: string }): string => canonicalPath(pathForSection((n.id === "join" ? "join-board" : n.id) as SectionId))
 
   const [scrolled, setScrolled] = useState(false)
 
@@ -310,7 +315,7 @@ function Header({
                       on ? (routeSection ? "page" : "location") : undefined
                     }
                     aria-haspopup={pages.length > 0 || undefined}
-                    className={`relative flex items-center gap-1.5 px-4 py-2 text-label tracking-cta uppercase transition-colors ${
+                    className={`relative flex items-center gap-1.5 px-2 py-2 text-label tracking-cta uppercase transition-colors ${
                       on ? "text-ivory" : "text-ivory/60 hover:text-ivory"
                     } ${
                       ar ? "font-sans tracking-normal text-sm normal-case" : ""

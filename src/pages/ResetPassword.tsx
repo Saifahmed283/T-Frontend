@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { LockKeyhole } from "lucide-react"
 import { api } from "@/lib/api"
+import { mountTurnstileWidget, TURNSTILE_SITEKEY } from "@/lib/turnstile"
 import { messageForError } from "@/lib/messages"
 import {
   passwordStrength,
@@ -9,8 +10,6 @@ import {
 } from "@/lib/validation"
 import { useFormValidation } from "@/lib/useFormValidation"
 import { Button, Field, Heading, Input } from "@/pages/dashboard/ui"
-
-const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
 
 /* Landing page for the single-use link in a password-reset email. Rendered
    client-only (see pages/reset-password/+config.ts) so the token stays in the
@@ -26,6 +25,8 @@ export default function ResetPassword() {
     setToken(params.get("token"))
     setReady(true)
   }, [])
+
+  useEffect(() => mountTurnstileWidget(turnstileRef.current), [ready, token, done])
 
   const form = useFormValidation({
     fields: {
@@ -174,7 +175,6 @@ export default function ResetPassword() {
                 )}
                 <div
                   ref={turnstileRef}
-                  className="cf-turnstile"
                   data-sitekey={TURNSTILE_SITEKEY}
                   data-action="reset_password"
                   data-theme="dark"

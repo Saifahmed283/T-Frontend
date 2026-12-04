@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 import { ChevronLeft, Shield, FileText, Cookie, Gavel } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { privacyPolicy } from "@/content/legal/privacy-policy.en";
+import { termsOfService } from "@/content/legal/terms-of-service.en";
+import { cookiePolicy } from "@/content/legal/cookie-policy.en";
+import { dmcaPolicy } from "@/content/legal/dmca-policy.en";
 
 import SitePage, { useLang } from "@/pages/site/SitePage";
 import { labelPath } from "@/content/pages";
@@ -43,25 +47,25 @@ type LegalContent = {
 
 const LEGAL_PAGES = {
   "privacy-policy": {
-    en: () => import("@/content/legal/privacy-policy.en").then((m) => m.privacyPolicy),
+    en: privacyPolicy,
     ar: () => import("@/content/legal/privacy-policy.ar").then((m) => m.privacyPolicyAr),
     icon: Shield,
     fallbackTitle: { en: "Privacy Policy", ar: "سياسة الخصوصية" },
   },
   "terms-of-service": {
-    en: () => import("@/content/legal/terms-of-service.en").then((m) => m.termsOfService),
+    en: termsOfService,
     ar: () => import("@/content/legal/terms-of-service.ar").then((m) => m.termsOfServiceAr),
     icon: FileText,
     fallbackTitle: { en: "Terms of Service", ar: "شروط الخدمة" },
   },
   "cookie-policy": {
-    en: () => import("@/content/legal/cookie-policy.en").then((m) => m.cookiePolicy),
+    en: cookiePolicy,
     ar: () => import("@/content/legal/cookie-policy.ar").then((m) => m.cookiePolicyAr),
     icon: Cookie,
     fallbackTitle: { en: "Cookie Policy", ar: "سياسة ملفات تعريف الارتباط" },
   },
   "dmca-policy": {
-    en: () => import("@/content/legal/dmca-policy.en").then((m) => m.dmcaPolicy),
+    en: dmcaPolicy,
     ar: () => import("@/content/legal/dmca-policy.ar").then((m) => m.dmcaPolicy),
     icon: Gavel,
     fallbackTitle: { en: "DMCA Policy", ar: "سياسة DMCA" },
@@ -95,10 +99,10 @@ function SectionBody({ section, lang }: { section: LegalSection; lang: Lang }) {
                     <p className="font-medium text-navy">{item.name}</p>
                     <p className="mt-1 text-sm text-navy-2">{item.purpose}</p>
                     <p className="mt-1 text-xs text-slate-strong">
-                      Domain: <code className="font-mono text-navy-2">{item.domain}</code>
+                      {lang === "ar" ? "النطاق:" : "Domain:"} <code className="font-mono text-navy-2">{item.domain}</code>
                       {item.retention && (
                         <>
-                          <span className="mx-2">·</span> Retention: <code className="font-mono text-navy-2">{item.retention}</code>
+                          <span className="mx-2">·</span> {lang === "ar" ? "الاحتفاظ:" : "Retention:"} <code className="font-mono text-navy-2">{item.retention}</code>
                         </>
                       )}
                     </p>
@@ -187,26 +191,38 @@ export default function LegalPage() {
   const { lang } = useLang();
   const resolvedLang = lang;
   const pageConfig = slug ? LEGAL_PAGES[slug] : undefined;
-  const [content, setContent] = useState<LegalContent | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Policy text is in the prerendered document; readers and crawlers do not
+  // need JavaScript to read it. Arabic loads as a separate translated chunk.
+  const [content, setContent] = useState<LegalContent | null>(pageConfig?.en ?? null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    setError(null);
     if (!slug || !pageConfig) {
       setError(resolvedLang === "ar" ? "الصفحة القانونية غير موجودة" : "Legal page not found");
       setLoading(false);
       return;
     }
-    const loader = pageConfig[resolvedLang] ?? pageConfig.en;
-    loader()
-      .then((mod: { default?: LegalContent }) => {
-        setContent(mod.default ?? mod as LegalContent);
+    if (resolvedLang === "en") {
+      setContent(pageConfig.en);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    pageConfig.ar()
+      .then((mod) => {
+        if (cancelled) return;
+        setContent(mod as LegalContent);
         setLoading(false);
       })
       .catch(() => {
+        if (cancelled) return;
         setError(resolvedLang === "ar" ? "تعذّر تحميل المحتوى القانوني" : "Failed to load legal content");
         setLoading(false);
       });
+    return () => { cancelled = true; };
   }, [slug, resolvedLang, pageConfig]);
 
   const pageTitle = pageConfig?.fallbackTitle[resolvedLang] ?? pageConfig?.fallbackTitle.en ?? "Legal";

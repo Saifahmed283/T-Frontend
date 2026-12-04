@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { Turnstile } from "@/components/ui/Turnstile"
+import { consumeTurnstileToken } from "@/lib/turnstile"
 import { Dialog } from "@/components/ui"
 import { api, type SubmissionKind } from "@/lib/api"
 import {
@@ -30,6 +32,7 @@ export function RequestDialog({
   lang?: "en" | "ar"
 }) {
   const ar = lang === "ar"
+  const verification = useRef<HTMLDivElement>(null)
 
   const [done, setDone] = useState(false)
 
@@ -65,6 +68,7 @@ export function RequestDialog({
         source: "site",
         payload: request.context,
         locale: lang,
+        cfTurnstileResponse: consumeTurnstileToken(verification.current, lang),
       })
 
       setDone(true)
@@ -264,6 +268,7 @@ export function RequestDialog({
                   )}
                 </div>
               </label>
+              {open && <Turnstile containerRef={verification} />}
               {form.submitError && (
                 <p role="alert" className="eyebrow mt-5 text-error">
                   {form.submitError}

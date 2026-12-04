@@ -17,8 +17,8 @@ const COLUMN_FALLBACK: Record<string, string> = {
   Join: "/join",
 }
 
-const VISIBLE_SECTIONS = new Set(["Method", "About", "Join"])
-const HIDDEN_LINKS = new Set(["Glossary of domains", "Newsletter archive"])
+const VISIBLE_SECTIONS = new Set(["Evidence", "Method", "Knowledge", "Learning", "About", "Join"])
+const HIDDEN_LINKS = new Set<string>()
 
 const legalLinks = [
   { slug: "privacy-policy", label: { en: "Privacy Policy", ar: "سياسة الخصوصية" } },
@@ -51,7 +51,7 @@ function Footer({ lang }: { lang: Lang }) {
           </p>
         </div>
         <GoldLine className="mt-6 sm:mt-10" />
-        <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:gap-10">
+        <div className="mt-8 grid grid-cols-2 gap-6 sm:gap-8 sm:mt-10 md:grid-cols-3 lg:grid-cols-6 lg:gap-6">
           {Object.entries(footer)
             .filter(([heading]) => VISIBLE_SECTIONS.has(heading))
             .map(([h, ls]) => (

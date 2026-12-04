@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { Contours, Emblem } from "@/components/motion/fx"
 
 import { api } from "@/lib/api"
+import { mountTurnstileWidget, TURNSTILE_SITEKEY } from "@/lib/turnstile"
 import {
   validateEmail,
   validateTerms,
@@ -10,8 +11,6 @@ import {
 import { useFormValidation } from "@/lib/useFormValidation"
 
 import type { Lang } from "../types"
-
-const TURNSTILE_SITEKEY = "0x4AAAAAAGc2YEa9It5Y-qVi"
 
 // Conversation: one front door — "Hello! I am…" + which lists + contact
 
@@ -228,6 +227,8 @@ export function Conversation({ lang }: { lang: Lang }) {
   const [sent, setSent] = useState(false)
   const turnstileWidgetRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => mountTurnstileWidget(turnstileWidgetRef.current), [sent])
+
   const form = useFormValidation({
     fields: {
       email: {
@@ -253,6 +254,7 @@ export function Conversation({ lang }: { lang: Lang }) {
           : `I am a ${role}, and I would like to ${intent}. I'm looking forward to ${fw}.`,
         payload: { role, intent, forward: fw, lists: sel },
         cfTurnstileResponse: token,
+        locale: lang,
       })
 
       setSent(true)
@@ -439,7 +441,6 @@ export function Conversation({ lang }: { lang: Lang }) {
                 )}
                 <div
                   ref={turnstileWidgetRef}
-                  className="cf-turnstile"
                   data-sitekey={TURNSTILE_SITEKEY}
                   data-action="contact"
                   data-theme="dark"

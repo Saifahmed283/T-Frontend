@@ -26,6 +26,7 @@ describe("api request", () => {
       user: { id: "u1", name: "Mona", email: "mona@example.com" },
       workspace: { id: "w1", slug: "terramorph" },
       role: "admin",
+      csrfToken: "mock-csrf-token",
     }
 
     fetchMock.mockResolvedValue(fetchResponse(session))
@@ -177,6 +178,7 @@ describe("api request hardening", () => {
       user: { id: "u1", name: "Mona", email: "mona@example.com" },
       workspace: { id: "w1", slug: "terramorph" },
       role: "admin",
+      csrfToken: "mock-csrf-token",
     }
 
     let resolveFetch!: (value: Response) => void

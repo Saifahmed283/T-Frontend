@@ -1,4 +1,7 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { Turnstile } from "@/components/ui/Turnstile"
+import { consumeTurnstileToken } from "@/lib/turnstile"
+import { isDeadlineClosed } from "@/lib/deadlines"
 
 import { Contours } from "@/components/motion/fx"
 
@@ -167,6 +170,7 @@ const listsAr: Record<string, {
    renderer never has to care which source is on screen. */
 
 type JoinRow = {
+  vacancySlug?: string
   title: string
 
   titleAr: string
@@ -220,6 +224,7 @@ const areasAr = [
 
 export function Join({ lang }: { lang: Lang }) {
   const ar = lang === "ar"
+  const verification = useRef<HTMLDivElement>(null)
 
   const tabs = ["Expert network", ...Object.keys(lists)]
 
@@ -256,10 +261,11 @@ export function Join({ lang }: { lang: Lang }) {
       : [],
 
     Careers: vacancies.live
-      ? vacancies.items.map((item) => {
+      ? vacancies.items.filter((item) => !isDeadlineClosed(mapVacancy(item).deadline)).map((item) => {
           const v = mapVacancy(item)
 
           return {
+            vacancySlug: v.slug,
             title: v.title,
 
             titleAr: v.titleAr,
@@ -308,7 +314,7 @@ export function Join({ lang }: { lang: Lang }) {
       ? live
       : tabLive
         ? []
-        : staticRows(tab)
+        : tab === "Careers" ? [] : staticRows(tab)
 
   const [step, setStep] = useState(0)
 
@@ -373,6 +379,7 @@ export function Join({ lang }: { lang: Lang }) {
       const linkedinVal = String(values.linkedin).trim()
 
       const receipt = await api.submit({
+        cfTurnstileResponse: consumeTurnstileToken(verification.current, lang),
         kind: "EXPERT_REGISTRATION",
 
         email: emailVal,
@@ -806,6 +813,7 @@ export function Join({ lang }: { lang: Lang }) {
                       </div>
                     )}
                   </div>
+                  {step === 2 && <Turnstile containerRef={verification} theme="dark" />}
                   {form.submitError && (
                     <p role="alert" className="eyebrow mt-4 text-error-light">
                       {form.submitError}
@@ -875,7 +883,7 @@ export function Join({ lang }: { lang: Lang }) {
               )}
             </div>
           </div>
-        ) : tabLive && rows.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="mt-8">
             <EmptyState
               eyebrow={ar ? "لا عناصر منشورة" : "Nothing published"}
@@ -937,7 +945,7 @@ export function Join({ lang }: { lang: Lang }) {
 
                         intro: rt.meta,
 
-                        context: { item: row.title, category: tab },
+                        context: { item: row.title, category: tab, ...(row.vacancySlug ? { vacancySlug: row.vacancySlug } : {}) },
 
                         submitLabel: rt.cta,
                       })

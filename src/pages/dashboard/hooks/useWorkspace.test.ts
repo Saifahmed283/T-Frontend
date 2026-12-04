@@ -35,6 +35,7 @@ const session: SessionInfo = {
   workspace: { id: "w1", slug: "terramorph" },
 
   role: "member",
+  csrfToken: "mock-csrf-token",
 }
 
 const activity = { items: [], nextCursor: null }

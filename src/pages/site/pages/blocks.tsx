@@ -1,4 +1,5 @@
 import { Badge, Figure } from "@/components/ui"
+import { isDeadlineClosed } from "@/lib/deadlines"
 
 import { Contours, Portrait, Reveal, SplitText, Spotlight } from "@/components/motion/fx"
 
@@ -259,7 +260,8 @@ export function Block({
                             : "text-navy-2"
                         }`}
                       >
-                        {c}
+                        {j === block.statusColumn && isDeadlineClosed(block.rowDeadlines?.[i])
+                          ? (lang === "ar" ? "مغلق" : "Closed") : c}
                       </td>
                     ))}
                   </tr>

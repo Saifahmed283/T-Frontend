@@ -1490,6 +1490,11 @@ export const PAGES_AR: Record<string, PageAr> = {
     updated: "سبتمبر 2026",
     blocks: [
       {
+        kind: "prose",
+        heading: "محمود عبد الله بركة",
+        body: ["المؤسس والمستشار الرئيسي — Mahmoud Abdalla Baraka"],
+      },
+      {
         kind: "team",
         heading: "المؤسس والفريق الأساسي",
         aside: "الأشخاص المسمّون الذين يقودون كل ارتباط وينفذونه.",
@@ -1597,9 +1602,9 @@ export const PAGES_AR: Record<string, PageAr> = {
         ],
       },
       {
-        kind: "quote",
-        text: "نفضّل أن نكون الشركة الصغيرة القابلة للتدقيق على الشركة الكبيرة غير القابلة لذلك.",
-        attribution: "Dr. Sherif El-Masry، المؤسس",
+        kind: "prose",
+        heading: "مؤسسنا",
+        body: ["محمود عبد الله بركة — المؤسس والمستشار الرئيسي (Mahmoud Abdalla Baraka)."],
       },
       {
         kind: "prose",
@@ -1920,6 +1925,8 @@ export const PAGES_AR: Record<string, PageAr> = {
         aside:
           "متاحة للخبراء المسجّلين. وتُغلق النوافذ عند 17:00 بتوقيت شرق أوروبا في التاريخ المذكور.",
         columns: ["الارتباط", "القطاع", "البلد", "النافذة", "الحالة"],
+        rowDeadlines: ["2026-10-30T17:00:00+02:00", "2026-11-14T17:00:00+02:00", null, "2026-11-21T17:00:00+02:00", "2026-12-05T17:00:00+02:00"],
+        statusColumn: 4,
         rows: [
           [
             "تشخيص التنقل الحضري",
