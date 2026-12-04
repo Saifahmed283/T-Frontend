@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'mbaraka@askterramorph.com'
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'MB@terramorph2026'
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD
 
 // Run in a fresh unauthenticated context to avoid polluting the
 // authenticated browser context used by other test files.
@@ -24,16 +24,18 @@ test.describe('Dashboard authentication', () => {
   })
 
   test('signs in successfully with valid credentials', async ({ page }) => {
-    await page.fill('input[type="email"]', ADMIN_EMAIL)
-    await page.fill('input[type="password"]', ADMIN_PASSWORD)
+    test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Requires a test account')
+    await page.fill('input[type="email"]', ADMIN_EMAIL!)
+    await page.fill('input[type="password"]', ADMIN_PASSWORD!)
     await page.click('button[type="submit"]')
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 })
     await expect(page.locator('.tm-workspace')).toBeVisible({ timeout: 10000 })
   })
 
   test('session persists on refresh', async ({ page }) => {
-    await page.fill('input[type="email"]', ADMIN_EMAIL)
-    await page.fill('input[type="password"]', ADMIN_PASSWORD)
+    test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Requires a test account')
+    await page.fill('input[type="email"]', ADMIN_EMAIL!)
+    await page.fill('input[type="password"]', ADMIN_PASSWORD!)
     await page.click('button[type="submit"]')
     await expect(page).toHaveURL(/\/dashboard$/)
 
@@ -44,8 +46,9 @@ test.describe('Dashboard authentication', () => {
   })
 
   test('signs out and clears session', async ({ page }) => {
-    await page.fill('input[type="email"]', ADMIN_EMAIL)
-    await page.fill('input[type="password"]', ADMIN_PASSWORD)
+    test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Requires a test account')
+    await page.fill('input[type="email"]', ADMIN_EMAIL!)
+    await page.fill('input[type="password"]', ADMIN_PASSWORD!)
     await page.click('button[type="submit"]')
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 })
 
@@ -66,8 +69,9 @@ test.describe('Dashboard authentication', () => {
   })
 
   test('csrf protection blocks cross-origin state change', async ({ page }) => {
-    await page.fill('input[type="email"]', ADMIN_EMAIL)
-    await page.fill('input[type="password"]', ADMIN_PASSWORD)
+    test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Requires a test account')
+    await page.fill('input[type="email"]', ADMIN_EMAIL!)
+    await page.fill('input[type="password"]', ADMIN_PASSWORD!)
     await page.click('button[type="submit"]')
     await expect(page).toHaveURL(/\/dashboard$/)
 

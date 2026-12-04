@@ -19,6 +19,7 @@ logs/
 # Playwright test artifacts
 playwright-report/
 test-results/
+/tests/.auth/
 
 # Platform-managed agent state, not project source.
 /.plugins/

@@ -82,18 +82,23 @@ const scenarios = [
       {
         name: "dashboard (live, signed in)",
         action: async (page) => {
-          const res = await page.evaluate(async () => {
+          const { E2E_ADMIN_EMAIL: email, E2E_ADMIN_PASSWORD: password } = process.env
+          if (!email || !password) {
+            console.log('  ! no test account configured; scanning auth gate instead')
+            return
+          }
+          const res = await page.evaluate(async ({ email, password }) => {
             const r = await fetch("/api/v1/auth/login", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               credentials: "include",
               body: JSON.stringify({
-                email: "mbaraka@askterramorph.com",
-                password: "MB@terramorph2026",
+                email,
+                password,
               }),
             })
             return r.status
-          })
+          }, { email, password })
           if (res === 429) {
             console.warn(
               "  ! login rate-limited (429); scanning auth gate instead",
