@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useCallback,
@@ -278,7 +279,7 @@ export function useToast() {
 
 export function useToastActions() {
   const { addToast } = useToast()
-  return {
+  return useMemo(() => ({
     success: (title: string, body?: ReactNode, options?: { action?: { label: string; onClick: () => void }; duration?: number }) =>
       addToast({ tone: "success", title, body, dismissible: true, duration: options?.duration, action: options?.action }),
     error: (title: string, body?: ReactNode, options?: { action?: { label: string; onClick: () => void }; duration?: number }) =>
@@ -287,7 +288,7 @@ export function useToastActions() {
       addToast({ tone: "warning", title, body, dismissible: true, duration: options?.duration, action: options?.action }),
     info: (title: string, body?: ReactNode, options?: { action?: { label: string; onClick: () => void }; duration?: number }) =>
       addToast({ tone: "info", title, body, dismissible: true, duration: options?.duration, action: options?.action }),
-  }
+  }), [addToast])
 }
 
 export function Field({

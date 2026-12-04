@@ -101,11 +101,7 @@ export function DashboardLangProvider({ children }: { children: ReactNode }) {
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>
 }
 
-/** Access the dashboard language. Falls back to English outside the provider. */
-export function useDashboardLang(): DashboardI18n {
-  const ctx = useContext(LangContext)
-  if (ctx) return ctx
-  return {
+const englishFallback: DashboardI18n = {
     lang: "en",
     setLang: () => {},
     ar: false,
@@ -113,5 +109,9 @@ export function useDashboardLang(): DashboardI18n {
     t: (key, params) => getMessage(key, "en", params),
     pick: (en) => en,
     errorMessage: (err) => messageForError(err, "en").message,
-  }
+}
+
+/** Access the dashboard language. Falls back to English outside the provider. */
+export function useDashboardLang(): DashboardI18n {
+  return useContext(LangContext) ?? englishFallback
 }

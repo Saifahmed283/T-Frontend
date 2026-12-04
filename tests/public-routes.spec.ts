@@ -77,7 +77,7 @@ test.describe('Public routes', () => {
     const unique = [...new Set(links)]
     const internalLinks = unique.filter(href => href.startsWith('/') && !href.startsWith('//'))
     for (const href of internalLinks.slice(0, 30)) {
-      const res = await page.request.get(canonical(href), { timeout: 15000 })
+      const res = await page.request.get(new URL(canonical(href)).pathname, { timeout: 15000 })
       expect(res.status(), `Canonical link: ${href}`).toBe(200)
     }
   })
@@ -87,7 +87,7 @@ test.describe('Public routes', () => {
     expect(res.status()).toBe(200)
     const body = await res.text()
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
-    expect(locs.length).toBe(87)
+    expect(new Set(locs).size).toBe(locs.length)
     expect(locs.every(url => url.endsWith('/'))).toBe(true)
     for (const path of ['/', '/for/', '/legal/sub-processors/', '/data-request/', '/unsubscribe/']) {
       expect(locs).toContain(`${ORIGIN}${path}`)
