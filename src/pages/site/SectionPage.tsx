@@ -30,8 +30,12 @@ const BODIES: Record<SectionId, ComponentType<{ lang: "en" | "ar" }>> = {
   contact: Conversation,
 }
 
-export default function SectionPage({ section }: { section: SectionId }) {
-  const { lang } = useLang()
+export default function SectionPage({ section, lang: routeLang }: {
+  section: SectionId
+  lang?: "en" | "ar"
+}) {
+  const { lang: preferredLang } = useLang()
+  const lang = routeLang ?? preferredLang
   const Body = BODIES[section]
   const path = pathForSection(section)
   const source = lang === "ar" ? (SECTIONS_AR[path] ?? SECTIONS[path]) : SECTIONS[path]
@@ -43,13 +47,13 @@ export default function SectionPage({ section }: { section: SectionId }) {
   }, [section])
 
   return (
-    <SitePage>
+    <SitePage lang={routeLang}>
       <section
         id={section === "join-board" ? "join" : section}
         className="tm-section scroll-mt-40"
       >
         <div className="mx-auto max-w-[1320px] px-5 pt-12 md:px-10 md:pt-16">
-          <p className="eyebrow text-gold-light">{BRAND}</p>
+          <p className="eyebrow text-gold-strong">{BRAND}</p>
           <h1 className="mt-3 max-w-4xl text-h1 font-medium sm:text-h2">
             {stripBrand(source.title)}
           </h1>

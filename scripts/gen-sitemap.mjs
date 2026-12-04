@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { PAGES } from "../src/content/pages.ts"
 import { audiences } from "../src/content/data.ts"
+import { arabicPilotUrls } from "../src/content/arabicRoutes.ts"
 import {
   PUBLIC_ORIGIN,
   basePublicRoutes,
@@ -20,6 +21,7 @@ const urls = canonicalPaths([
   ...basePublicRoutes(),
   ...PAGES.map((p) => p.path),
   ...audiences.map((a) => `/hub/${a.slug}`),
+  ...arabicPilotUrls,
 ])
 
 const xml = [

@@ -19,9 +19,8 @@ type Props = {
 
 /* The language is owned by a module-level store (see langStore.ts) so that
    pages calling useLang() before SitePage renders — the legal pages, the data
-   request form, the cookie banner — all see the same live value. Arabic is
-   kept on the same URL; the store loads its copy chunks before flipping so the
-   switch is one repaint into fully translated content. */
+   request form, the cookie banner — all see the same live preference. The
+   Arabic pilot pages also set an explicit language in the route. */
 
 export default function SitePage(props: Props) {
   const { lang, setLang } = useLang()
@@ -34,6 +33,11 @@ export default function SitePage(props: Props) {
   // lang/dir effect run — otherwise the SSR "en" snapshot momentarily
   // overwrites the RTL that the pre-hydration script already applied.
   useEffect(() => {
+    if (props.lang) {
+      setLang(props.lang)
+      setRestored(true)
+      return
+    }
     let cancelled = false
     void restoreLang().then(() => {
       if (!cancelled) setRestored(true)
@@ -41,7 +45,7 @@ export default function SitePage(props: Props) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [props.lang, setLang])
 
   useEffect(() => {
     if (!restored) return
