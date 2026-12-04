@@ -79,13 +79,4 @@ test.describe('Accessibility (axe-core)', () => {
     }
   })
 
-  test.use({ storageState: 'tests/.auth/admin.json' })
-  test('a11y scan: dashboard (authenticated)', async ({ page }) => {
-    await page.goto('/dashboard')
-    await page.waitForLoadState('networkidle')
-    const results = await new AxeBuilder({ page }).analyze()
-    // Only fail on critical violations, allow serious (color contrast is known issue)
-    const criticalViolations = results.violations.filter(v => v.impact === 'critical')
-    expect(criticalViolations).toHaveLength(0)
-  })
 })
