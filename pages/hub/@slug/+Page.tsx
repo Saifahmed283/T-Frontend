@@ -3,5 +3,6 @@ import SitePage from "@/pages/site/SitePage"
 
 export default function Page() {
   const { routeParams } = usePageContext()
-  return <SitePage hub={routeParams.slug as string} />
+  const slug = routeParams.slug as string
+  return <SitePage hub={slug} lang={slug === "governments" ? "en" : undefined} />
 }

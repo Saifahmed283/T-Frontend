@@ -8,6 +8,7 @@ export default function headHtmlBegin() {
      of index.html. Apply the saved direction before first paint; the app's
      language store flips the copy after hydration to keep SSR markup stable. */
   (function () {
+    if (document.documentElement.hasAttribute('data-site-locale')) return;
     var lang = 'en';
     try { lang = localStorage.getItem('tm_lang') || ''; } catch (e) {}
     if (lang !== 'ar') {

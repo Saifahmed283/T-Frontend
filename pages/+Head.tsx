@@ -7,6 +7,7 @@ import {
   type DetailMeta,
 } from "@/content/publicRoutes"
 import { useLang } from "@/pages/site/langStore"
+import { localePair } from "@/content/arabicRoutes"
 import { BRAND, resolve, stripBrand } from "@/lib/headMeta"
 
 const ORIGIN = PUBLIC_ORIGIN
@@ -158,11 +159,13 @@ function pageJsonLd({
 export default function Head() {
   const pageContext = usePageContext()
   const { urlPathname, is404 } = pageContext
-  const { lang } = useLang()
+  const { lang: preferredLang } = useLang()
+  const pair = localePair(urlPathname)
+  const lang = pair ? (pair.isArabic ? "ar" : "en") : preferredLang
   /* `useData()` returns `undefined` on routes without a `+data.ts` (for
      example the home page), so guard against `undefined` before destructuring. */
   const detail = useData<{ detail: DetailMeta | null }>()?.detail
-  const base = resolve(urlPathname, lang)
+  const base = resolve(pair?.base ?? urlPathname, lang)
 
   /* CMS detail pages (partners, vacancies, cases, publications, …) resolve to
      "Page not found" in `resolve()` because they aren't static routes; the CMS
@@ -192,7 +195,15 @@ export default function Head() {
     jsonLd.push(organizationJsonLd())
     if (urlPathname === "/") jsonLd.push(websiteJsonLd())
     if (localBusiness) jsonLd.push(localBusinessJsonLd())
-    if (trail) jsonLd.push(breadcrumbJsonLd(canonical, trail))
+    if (trail) {
+      const localizedTrail = pair?.isArabic
+        ? trail.map((crumb) => ({
+            ...crumb,
+            path: localePair(crumb.path)?.ar ?? crumb.path,
+          }))
+        : trail
+      jsonLd.push(breadcrumbJsonLd(canonical, localizedTrail))
+    }
     jsonLd.push(
       pageJsonLd({
         canonical,
@@ -210,6 +221,13 @@ export default function Head() {
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
+      {pair && !is404 && (
+        <>
+          <link rel="alternate" hrefLang="en" href={`${ORIGIN}${canonicalPath(pair.base)}`} />
+          <link rel="alternate" hrefLang="ar" href={`${ORIGIN}${canonicalPath(pair.ar)}`} />
+          <link rel="alternate" hrefLang="x-default" href={`${ORIGIN}${canonicalPath(pair.base)}`} />
+        </>
+      )}
       {/* The intro and above-the-fold headings both use these two faces. Keep
           the URLs in sync with src/styles/fonts.css (including ?v=). */}
       <link

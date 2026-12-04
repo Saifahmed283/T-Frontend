@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
 import { usePageContext } from "vike-react/usePageContext"
 
@@ -17,17 +17,20 @@ import { loadHubsAr } from "@/content/hubs.i18n"
 
 import { Logo } from "@/components/motion/fx"
 
-import { SearchOverlay } from "@/pages/site/home"
-
 import {
   mapAudience,
   usePublicCollection,
 } from "@/lib/publicContent"
 
 import { canonicalPath } from "@/content/publicRoutes"
+import { localePair } from "@/content/arabicRoutes"
 import { sectionFromPath, pathForSection, type SectionId } from "@/lib/routes"
 
 import type { Lang } from "../types"
+
+const SearchOverlay = lazy(() => import("../home/SearchOverlay").then(({ SearchOverlay }) => ({
+  default: SearchOverlay,
+})))
 
 const nav = [
   { id: "evidence", en: "Evidence", ar: "الأدلة" },
@@ -98,12 +101,14 @@ function LangSwitch({
   setLang,
 
   dark,
+  pair,
 }: {
   lang: Lang
 
   setLang: (l: Lang) => void
 
   dark?: boolean
+  pair?: ReturnType<typeof localePair>
 }) {
   return (
     <div
@@ -119,27 +124,41 @@ function LangSwitch({
           lang === "ar" ? "translate-x-full rtl:-translate-x-full" : ""
         } start-0.5`}
       />
-      {(["en", "ar"] as const).map((l) => (
-        <button
-          key={l}
-          onClick={() => setLang(l)}
-          /* Warm the Arabic chunks on intent so the toggle lands on translated
-             content immediately instead of waiting on the network. */
-
-          onPointerEnter={l === "ar" ? prefetchArabic : undefined}
-          onFocus={l === "ar" ? prefetchArabic : undefined}
-          aria-pressed={lang === l}
-          className={`relative z-10 inline-flex min-h-6 w-full items-center justify-center px-3 py-1.5 transition-colors ${
-            lang === l
-              ? "text-navy"
-              : dark
-                ? "text-ivory/60 hover:text-ivory"
-                : "text-slate hover:text-navy"
-          }`}
-        >
-          {l === "en" ? "EN" : "AR"}
-        </button>
-      ))}
+      {(["en", "ar"] as const).map((l) => {
+        const label = l === "en" ? "EN" : "AR"
+        const className = `relative z-10 inline-flex min-h-6 w-full items-center justify-center px-3 py-1.5 transition-colors duration-300 ${
+          lang === l
+            ? "text-navy"
+            : dark
+              ? "text-ivory/60 hover:text-ivory"
+              : "text-slate hover:text-navy"
+        }`
+        if (pair) {
+          return (
+            <a
+              key={l}
+              href={canonicalPath(l === "ar" ? pair.ar : pair.base)}
+              hrefLang={l}
+              aria-current={lang === l ? "page" : undefined}
+              className={className}
+            >
+              {label}
+            </a>
+          )
+        }
+        return (
+          <button
+            key={l}
+            onClick={() => setLang(l)}
+            onPointerEnter={l === "ar" ? prefetchArabic : undefined}
+            onFocus={l === "ar" ? prefetchArabic : undefined}
+            aria-pressed={lang === l}
+            className={className}
+          >
+            {label}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -175,7 +194,11 @@ function Header({
       : audiences
 
   /* Primary tabs move to their matching sections on the homepage. */
-  const navHref = (n: { id: string }): string => canonicalPath(pathForSection((n.id === "join" ? "join-board" : n.id) as SectionId))
+  const routePair = localePair(urlPathname)
+  const toPublicPage = (path: string) =>
+    canonicalPath((routePair?.isArabic ? localePair(path)?.ar : null) ?? path)
+  const navHref = (n: { id: string }): string =>
+    toPublicPage(pathForSection((n.id === "join" ? "join-board" : n.id) as SectionId))
 
   const [scrolled, setScrolled] = useState(false)
 
@@ -188,7 +211,7 @@ function Header({
   const headerRef = useRef<HTMLElement>(null)
 
   const observedSection = useActiveSection(useMemo(() => nav.map((n) => n.id), []))
-  const routeSection = sectionFromPath(urlPathname)
+  const routeSection = sectionFromPath(routePair?.base ?? urlPathname)
   const active =
     routeSection === "join-board" ? "join" : routeSection ?? observedSection
 
@@ -278,7 +301,7 @@ function Header({
       <header
         ref={headerRef}
         data-hydrated={hydrated ? "true" : "false"}
-        className="fixed top-0 left-0 right-0 z-50 bg-navy-3 text-ivory"
+        className="sticky top-0 z-50 bg-navy-3 text-ivory"
       >
         <div
           aria-hidden
@@ -287,7 +310,7 @@ function Header({
           }`}
         />
         <div className="mx-auto flex max-w-[1320px] items-center gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4 md:gap-6 md:px-10">
-          <a href="/" className="shrink-0">
+          <a href={toPublicPage("/")} className="shrink-0">
             <Logo
               tone="ivory"
               wordmark="always"
@@ -422,7 +445,7 @@ function Header({
               </svg>
             </button>
             <div className="hidden shrink-0 sm:block">
-              <LangSwitch lang={lang} setLang={setLang} dark />
+              <LangSwitch lang={lang} setLang={setLang} pair={routePair} dark />
             </div>
             <button
               type="button"
@@ -474,7 +497,7 @@ function Header({
             {audienceItems.map((a) => (
               <a
                 key={a.slug}
-                href={canonicalPath(`/hub/${a.slug}`)}
+                href={toPublicPage(`/hub/${a.slug}`)}
                 className="shrink-0 rounded-full px-2.5 py-1 text-label text-ivory/60 transition hover:bg-ivory/10 hover:text-ivory min-h-[36px] flex items-center sm:px-3 sm:py-1.5"
               >
                 {ar ? a.ar : a.label}
@@ -542,7 +565,7 @@ function Header({
             {audienceItems.map((a) => (
               <a
                 key={a.slug}
-                href={canonicalPath(`/hub/${a.slug}`)}
+                href={toPublicPage(`/hub/${a.slug}`)}
                 onClick={() => setOpen(false)}
                 className="rounded-full border border-ivory/15 px-3 py-1.5 text-sm text-ivory/70"
               >
@@ -551,7 +574,7 @@ function Header({
             ))}
           </div>
           <div className="mt-auto flex items-center justify-between pt-10">
-            <LangSwitch lang={lang} setLang={setLang} dark />
+            <LangSwitch lang={lang} setLang={setLang} pair={routePair} dark />
             <button
               type="button"
               onClick={() => {
@@ -569,7 +592,11 @@ function Header({
           </div>
         </nav>
       </div>
-      {search && <SearchOverlay onClose={() => setSearch(false)} lang={lang} />}
+      {search && (
+        <Suspense fallback={null}>
+          <SearchOverlay onClose={() => setSearch(false)} lang={lang} />
+        </Suspense>
+      )}
     </>
   )
 }

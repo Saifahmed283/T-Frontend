@@ -61,6 +61,7 @@ jobs:
       - run: |
           pnpm exec playwright test \
             tests/public-routes.spec.ts \
+            tests/arabic-pilot.spec.ts \
             tests/navigation.spec.ts \
             tests/legal-pages.spec.ts \
             tests/regression-gate.spec.ts \

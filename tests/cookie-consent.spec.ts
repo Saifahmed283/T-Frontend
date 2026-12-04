@@ -6,11 +6,12 @@ test.setTimeout(90_000)
 
 /* The marketing pages pull remote imagery/fonts. The consent suite only needs
    the local app, and a slow third-party asset must not stall `load`. */
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:8443").origin
   await page.route("**/*", (route) => {
     const url = route.request().url()
     if (
-      url.startsWith("http://localhost:8443") ||
+      new URL(url).origin === origin ||
       url.startsWith("data:") ||
       url.startsWith("blob:")
     ) {
@@ -48,6 +49,9 @@ test.describe("Cookie consent", () => {
   }) => {
     await skipIntro(page)
     const gtmRequests: string[] = []
+    await page.route('https://www.googletagmanager.com/gtm.js?**', (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: '' }),
+    )
     page.on("request", (request) => {
       if (request.url().includes("googletagmanager.com/gtm.js")) {
         gtmRequests.push(request.url())
@@ -69,9 +73,9 @@ test.describe("Cookie consent", () => {
       .getByRole("button", { name: "Manage preferences" })
       .click()
     const modal = page.getByTestId("cookie-preferences")
-    await modal.getByRole("switch", { name: "Analytics Cookies" }).click()
+    await modal.getByTestId("cookie-toggle-analytics").click()
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(0)
-    await modal.getByRole("switch", { name: "Marketing Cookies" }).click()
+    await modal.getByTestId("cookie-toggle-marketing").click()
 
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(1)
     await expect.poll(() => gtmRequests.length).toBe(1)
@@ -134,6 +138,7 @@ test.describe("Cookie consent", () => {
     await expect(banner(page)).toHaveCount(0)
 
     await page.goto("/evidence", { waitUntil: "domcontentloaded" })
+    await expect(page.locator("header")).toHaveAttribute("data-hydrated", "true")
     await page.waitForTimeout(2200)
     await expect(banner(page)).toHaveCount(0)
   })
@@ -281,7 +286,7 @@ test.describe("Cookie consent", () => {
 
     await page
       .getByRole("group", { name: "Language" })
-      .getByRole("button", { name: "AR" })
+      .getByRole("link", { name: "AR" })
       .click()
     await expect(page.locator("html")).toHaveAttribute("lang", "ar")
 

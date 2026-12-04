@@ -11,6 +11,10 @@ type PageAr = Omit<PageDef, "slug" | "path" | "column">
 let PAGES_AR: Record<string, PageAr> | null = null
 let pending: Promise<void> | null = null
 
+export function registerPagesAr(pages: Record<string, PageAr>): void {
+  PAGES_AR = pages
+}
+
 export function hasPagesAr(): boolean {
   return PAGES_AR !== null
 }

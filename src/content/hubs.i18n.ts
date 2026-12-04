@@ -6,6 +6,10 @@ import { type Hub } from "@/content/hubs"
 let HUBS_AR: Record<string, Hub> | null = null
 let pending: Promise<void> | null = null
 
+export function registerHubsAr(hubs: Record<string, Hub>): void {
+  HUBS_AR = hubs
+}
+
 export function loadHubsAr(): Promise<void> {
   if (HUBS_AR) return Promise.resolve()
   if (pending) return pending

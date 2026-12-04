@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 
 import { resolve } from "@/lib/headMeta"
+import { localePair } from "@/content/arabicRoutes"
 import { useLang } from "./langStore"
 
 /* vike-react renders the `+Head` setting only on the server — its client `Head`
@@ -17,9 +18,11 @@ function setMeta(selector: string, content: string): void {
 }
 
 export function LiveHeadMeta() {
-  const { lang } = useLang()
+  const { lang: preferredLang } = useLang()
   const pathname = typeof window === "undefined" ? "/" : window.location.pathname
-  const { title, description } = resolve(pathname, lang)
+  const pair = localePair(pathname)
+  const lang = pair ? (pair.isArabic ? "ar" : "en") : preferredLang
+  const { title, description } = resolve(pair?.base ?? pathname, lang)
 
   useEffect(() => {
     document.title = title
