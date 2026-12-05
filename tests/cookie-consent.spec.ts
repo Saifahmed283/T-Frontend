@@ -180,6 +180,7 @@ test.describe("Cookie consent", () => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Accept all" }).click()
     await page.goto("/evidence", { waitUntil: "domcontentloaded" })
+    await expect(page.locator("header")).toHaveAttribute("data-hydrated", "true")
     await expect(banner(page)).toHaveCount(0)
 
     await page.getByRole("button", { name: "Cookie preferences" }).click()
