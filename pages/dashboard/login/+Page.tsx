@@ -1,26 +1,23 @@
 import { useState } from "react"
 
-import { api, ApiError } from "@/lib/api"
-import { messageForError, getMessage } from "@/lib/messages"
+import { api } from "@/lib/api"
+import { messageForError } from "@/lib/messages"
 
 import { SignInPage } from "@/pages/dashboard/components/SignIn"
 
 /* Dedicated login route at /dashboard/login. Unauthenticated visitors are
    redirected here from /dashboard. After a successful sign-in the visitor is
-   sent back to the `return` query parameter (default: /dashboard). */
+   sent back to the workspace. */
 export default function LoginPage() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
 
-  const params = new URLSearchParams(window.location.search)
-  const returnTo = params.get("return") ?? "/dashboard"
-
-  const handleLogin = async (email: string, password: string) => {
+  const handleLogin = async (email: string, password: string, cfTurnstileResponse?: string) => {
     setBusy(true)
     setError("")
     try {
-      await api.login(email, password)
-      window.location.replace(returnTo)
+      await api.login(email, password, cfTurnstileResponse)
+      window.location.replace("/dashboard")
     } catch (ex) {
       setBusy(false)
       const { message } = messageForError(ex)
