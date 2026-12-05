@@ -87,7 +87,7 @@ test.describe('Public routes', () => {
     expect(res.status()).toBe(200)
     const body = await res.text()
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
-    expect(locs.length).toBe(87)
+    expect(locs).toHaveLength(88)
     expect(locs.every(url => url.endsWith('/'))).toBe(true)
     for (const path of ['/', '/for/', '/legal/sub-processors/', '/data-request/', '/unsubscribe/']) {
       expect(locs).toContain(`${ORIGIN}${path}`)
