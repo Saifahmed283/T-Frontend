@@ -1,0 +1,4 @@
+overrides:
+  puppeteer-core>ws: 8.23.0
+minimumReleaseAgeExclude:
+  - ws@8.23.0

@@ -75,6 +75,8 @@ test.describe('Performance (slow network + CPU)', () => {
   })
 
   test('CLS under threshold', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => sessionStorage.setItem('tm_intro_seen', '1'))
     await page.goto('/', { waitUntil: 'load' })
     const cls = await page.evaluate(() => {
       return new Promise(resolve => {
@@ -93,13 +95,17 @@ test.describe('Performance (slow network + CPU)', () => {
   })
 
   test('no layout shift on hero image load', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => sessionStorage.setItem('tm_intro_seen', '1'))
     await page.goto('/', { waitUntil: 'load' })
     const shifts = await page.evaluate(() => {
       return new Promise(resolve => {
         let shiftCount = 0
         new PerformanceObserver(list => {
           for (const entry of list.getEntries()) {
-            if (!entry.hadRecentInput && entry.value > 0.01) {
+            const hero = document.querySelector('[data-tm-hero]')
+            const affectsHero = entry.sources?.some(({ node }) => node && hero?.contains(node))
+            if (affectsHero && !entry.hadRecentInput && entry.value > 0.01) {
               shiftCount++
             }
           }

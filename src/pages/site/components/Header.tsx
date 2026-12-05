@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
 import { usePageContext } from "vike-react/usePageContext"
 
@@ -17,7 +17,6 @@ import { loadHubsAr } from "@/content/hubs.i18n"
 
 import { Logo } from "@/components/motion/fx"
 
-import { SearchOverlay } from "@/pages/site/home"
 
 import {
   mapAudience,
@@ -28,6 +27,10 @@ import { canonicalPath } from "@/content/publicRoutes"
 import { sectionFromPath, pathForSection, type SectionId } from "@/lib/routes"
 
 import type { Lang } from "../types"
+
+const SearchOverlay = lazy(() => import("@/pages/site/home/SearchOverlay").then(
+  ({ SearchOverlay }) => ({ default: SearchOverlay }),
+))
 
 const nav = [
   { id: "evidence", en: "Evidence", ar: "الأدلة" },
@@ -569,7 +572,11 @@ function Header({
           </div>
         </nav>
       </div>
-      {search && <SearchOverlay onClose={() => setSearch(false)} lang={lang} />}
+      {search && (
+        <Suspense fallback={null}>
+          <SearchOverlay onClose={() => setSearch(false)} lang={lang} />
+        </Suspense>
+      )}
     </>
   )
 }

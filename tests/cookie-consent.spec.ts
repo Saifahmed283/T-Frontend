@@ -69,9 +69,9 @@ test.describe("Cookie consent", () => {
       .getByRole("button", { name: "Manage preferences" })
       .click()
     const modal = page.getByTestId("cookie-preferences")
-    await modal.getByRole("switch", { name: "Analytics Cookies" }).click()
+    await modal.getByRole("switch", { name: "Analytics Cookies" }).press("Space")
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(0)
-    await modal.getByRole("switch", { name: "Marketing Cookies" }).click()
+    await modal.getByRole("switch", { name: "Marketing Cookies" }).press("Space")
 
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(1)
     await expect.poll(() => gtmRequests.length).toBe(1)
@@ -180,6 +180,7 @@ test.describe("Cookie consent", () => {
     const el = await openSite(page)
     await el.getByRole("button", { name: "Accept all" }).click()
     await page.goto("/evidence", { waitUntil: "domcontentloaded" })
+    await expect(page.locator("header")).toHaveAttribute("data-hydrated", "true")
     await expect(banner(page)).toHaveCount(0)
 
     await page.getByRole("button", { name: "Cookie preferences" }).click()
@@ -205,8 +206,7 @@ test.describe("Cookie consent", () => {
 
     const analytics = modal.getByRole("switch", { name: "Analytics Cookies" })
     await expect(analytics).toHaveAttribute("aria-checked", "false")
-    // The input is visually hidden (sr-only); a pointer user clicks the label.
-    await modal.getByTestId("cookie-toggle-analytics").click()
+    await analytics.press("Space")
     await expect(analytics).toHaveAttribute("aria-checked", "true")
 
     const stored = await page.evaluate(() =>

@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev',
+    command: process.env.PLAYWRIGHT_PRODUCTION_BUILD === '1' ? 'pnpm preview' : 'pnpm dev',
     url: 'http://localhost:8443',
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

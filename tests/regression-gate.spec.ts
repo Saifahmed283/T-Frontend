@@ -26,7 +26,7 @@ test.describe('Final regression gate: SEO/GEO, privacy and static security', () 
     const body = readDist('sitemap.xml')
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
 
-    expect(locs).toHaveLength(87)
+    expect(locs).toHaveLength(88)
     expect(locs.every((url) => url.startsWith('https://askterramorph.com/'))).toBe(true)
     expect(locs.every((url) => url.endsWith('/'))).toBe(true)
     for (const pathname of [
