@@ -103,7 +103,7 @@ test.describe('Performance (slow network + CPU)', () => {
         let shiftCount = 0
         new PerformanceObserver(list => {
           for (const entry of list.getEntries()) {
-            const hero = document.querySelector('main > section')
+            const hero = document.querySelector('[data-tm-hero]')
             const affectsHero = entry.sources?.some(({ node }) => node && hero?.contains(node))
             if (affectsHero && !entry.hadRecentInput && entry.value > 0.01) {
               shiftCount++

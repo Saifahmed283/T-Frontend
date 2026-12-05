@@ -67,4 +67,13 @@ jobs:
             tests/a11y.spec.ts \
             tests/cookie-consent.spec.ts \
             tests/performance.spec.ts \
-            --project=chromium --no-deps --reporter=list
+            --project=chromium --no-deps --reporter=list \
+            --grep-invert 'CLS under threshold|no layout shift on hero image load'
+
+      - name: Measure layout stability on the production build
+        env:
+          PLAYWRIGHT_PRODUCTION_BUILD: '1'
+        run: |
+          pnpm exec playwright test tests/performance.spec.ts \
+            --project=chromium --no-deps --reporter=list \
+            --grep 'CLS under threshold|no layout shift on hero image load'
