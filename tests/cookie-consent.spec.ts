@@ -69,9 +69,9 @@ test.describe("Cookie consent", () => {
       .getByRole("button", { name: "Manage preferences" })
       .click()
     const modal = page.getByTestId("cookie-preferences")
-    await modal.getByRole("switch", { name: "Analytics Cookies" }).click()
+    await modal.getByTestId("cookie-toggle-analytics").click()
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(0)
-    await modal.getByRole("switch", { name: "Marketing Cookies" }).click()
+    await modal.getByTestId("cookie-toggle-marketing").click()
 
     await expect(page.locator("script[data-tm-gtm-id]")).toHaveCount(1)
     await expect.poll(() => gtmRequests.length).toBe(1)
