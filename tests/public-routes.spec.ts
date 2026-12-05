@@ -77,7 +77,7 @@ test.describe('Public routes', () => {
     const unique = [...new Set(links)]
     const internalLinks = unique.filter(href => href.startsWith('/') && !href.startsWith('//'))
     for (const href of internalLinks.slice(0, 30)) {
-      const res = await page.request.get(canonical(href), { timeout: 15000 })
+      const res = await page.request.get(new URL(canonical(href)).pathname, { timeout: 15000 })
       expect(res.status(), `Canonical link: ${href}`).toBe(200)
     }
   })
