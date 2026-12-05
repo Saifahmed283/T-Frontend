@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useState } from "react"
 
 import { api, type ContentItemDetail, type ContentStatus } from "@/lib/api"
 import { useToastActions } from "../ui"
@@ -66,7 +66,8 @@ export function useContentItem(
   const [loading, setLoading] = useState(isEdit)
 
   const { error: toastError } = useToastActions()
-  const { t, pick, lang } = useDashboardLang()
+  const { t } = useDashboardLang()
+  const reportLoadError = useEffectEvent(() => toastError(t("editor.loadError")))
 
   const draftKey = draftKeyFor(collection.id, itemId)
 
@@ -82,69 +83,68 @@ export function useContentItem(
     return () => window.removeEventListener("beforeunload", handler)
   }, [dirty])
 
-  const loadItem = useCallback(async () => {
-    if (!itemId) {
-      const draft = readDraft(draftKey)
-
-      setData(draft?.data ?? emptyData(collection.fields))
-      setSeo(draft?.seo ?? {})
-      setSlug(draft?.slug ?? "")
-      setSourceReference(draft?.sourceReference ?? "")
-      setScheduledPublishAt(draft?.scheduledPublishAt ?? "")
-      setScheduledUnpublishAt(draft?.scheduledUnpublishAt ?? "")
-      setDirty(Boolean(draft))
-      setRestoredDraft(Boolean(draft))
-      setLoading(false)
-
-      return
-    }
-
-    let active = true
-
-    setLoading(true)
-
-    try {
-      const item: ContentItemDetail | null = await api.contentGet(collection.id, itemId)
-
-      if (!active) return
-
-      setDetail(item)
-
-      /* A draft from this tab wins over the server copy: it is the person's
-         unsaved work, not a stale view. */
-      const draft = readDraft(draftKey)
-
-      setData(
-        draft
-          ? { ...emptyData(collection.fields), ...draft.data }
-          : item
-          ? { ...emptyData(collection.fields), ...item.data }
-          : emptyData(collection.fields),
-      )
-
-      setSeo(draft ? draft.seo : asSeo(item?.seo))
-      setSlug(draft ? draft.slug : item?.slug ?? "")
-      setSourceReference(draft ? draft.sourceReference : item?.sourceReference ?? "")
-      setScheduledPublishAt(
-        draft ? draft.scheduledPublishAt : item?.scheduledPublishAt?.slice(0, 16) ?? "",
-      )
-      setScheduledUnpublishAt(
-        draft ? draft.scheduledUnpublishAt : item?.scheduledUnpublishAt?.slice(0, 16) ?? "",
-      )
-      setDirty(Boolean(draft))
-      setRestoredDraft(Boolean(draft))
-    } catch (e) {
-      if (active) {
-        toastError(t("editor.loadError"))
-      }
-    } finally {
-      if (active) setLoading(false)
-    }
-  }, [collection, itemId, remoteRefresh, draftKey, toastError, t, lang])
-
   useEffect(() => {
-    loadItem()
-  }, [loadItem])
+    let active = true
+    async function loadItem() {
+      if (!itemId) {
+        const draft = readDraft(draftKey)
+
+        setData(draft?.data ?? emptyData(collection.fields))
+        setSeo(draft?.seo ?? {})
+        setSlug(draft?.slug ?? "")
+        setSourceReference(draft?.sourceReference ?? "")
+        setScheduledPublishAt(draft?.scheduledPublishAt ?? "")
+        setScheduledUnpublishAt(draft?.scheduledUnpublishAt ?? "")
+        setDirty(Boolean(draft))
+        setRestoredDraft(Boolean(draft))
+        setLoading(false)
+
+        return
+      }
+
+      setLoading(true)
+
+      try {
+        const item: ContentItemDetail | null = await api.contentGet(collection.id, itemId)
+
+        if (!active) return
+
+        setDetail(item)
+
+        /* A draft from this tab wins over the server copy: it is the person's
+           unsaved work, not a stale view. */
+        const draft = readDraft(draftKey)
+
+        setData(
+          draft
+            ? { ...emptyData(collection.fields), ...draft.data }
+            : item
+            ? { ...emptyData(collection.fields), ...item.data }
+            : emptyData(collection.fields),
+        )
+
+        setSeo(draft ? draft.seo : asSeo(item?.seo))
+        setSlug(draft ? draft.slug : item?.slug ?? "")
+        setSourceReference(draft ? draft.sourceReference : item?.sourceReference ?? "")
+        setScheduledPublishAt(
+          draft ? draft.scheduledPublishAt : item?.scheduledPublishAt?.slice(0, 16) ?? "",
+        )
+        setScheduledUnpublishAt(
+          draft ? draft.scheduledUnpublishAt : item?.scheduledUnpublishAt?.slice(0, 16) ?? "",
+        )
+        setDirty(Boolean(draft))
+        setRestoredDraft(Boolean(draft))
+      } catch (e) {
+        if (active) {
+          reportLoadError()
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void loadItem()
+    return () => { active = false }
+  }, [collection, itemId, remoteRefresh, draftKey])
 
   return {
     detail,
