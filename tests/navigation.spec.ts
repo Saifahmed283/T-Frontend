@@ -33,6 +33,7 @@ test("desktop navigation links to the six public sections", async ({ page }) => 
 test("mobile navigation opens the Knowledge page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/about/")
+  await expect(page.locator("header")).toHaveAttribute("data-hydrated", "true")
   await page.getByRole("button", { name: "Open menu" }).click()
   const link = page.locator("#mobile-menu nav > div > a").filter({ hasText: "Knowledge" })
   await expect(link).toHaveAttribute("href", "/knowledge/")
